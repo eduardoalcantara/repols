@@ -2,10 +2,14 @@
 
 pub mod cli;
 pub mod collect;
+pub mod compat;
 pub mod config;
 pub mod domain;
 pub mod git;
+pub mod init;
 pub mod managed;
 pub mod render;
+pub mod scan;
 pub mod status;
 pub mod tasks;
+pub mod update;

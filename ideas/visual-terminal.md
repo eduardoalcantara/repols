@@ -23,7 +23,7 @@ A primeira linha é:
 
 ## Lista
 
-A ordem padrão é a data e hora de atualização. Um parâmetro pode pedir outra ordem, ou outras. O nome desse parâmetro ainda não foi dado.
+A ordem padrão é a data e hora de atualização. `--sort` pede outra ordem, ou outras, separadas por vírgula.
 
 O repols já tem a lista, então calcula quantos caracteres alinham todos os nomes com espaços à direita. A coluna seguinte começa no mesmo ponto em todas as linhas.
 

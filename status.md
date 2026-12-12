@@ -26,7 +26,9 @@ Spec 04 concluída e em `specs/done/`: git via binário, contagem recursiva, sta
 
 Spec 05 concluída e em `specs/done/`: `repols list` com `--sort` (padrão `updated`) e `--fetch` desligado. Larguras diferentes cobertas por teste com largura injetada. O `list` no terminal real só mostrou o cabeçalho: o config ainda não tem repositórios, e o terminal não foi redimensionado à mão.
 
-Specs 03 e 06 seguem em `specs/to-do/`.
+Spec 03 concluída e em `specs/done/`: `init`, `scan` e `update`. O `update` troca só a seção 1. Testes em pasta temporária, com config temporário. Os irmãos de `core/tool` não foram inicializados. A procura no disco inteiro não foi executada.
+
+Spec 06 segue em `specs/to-do/`.
 
 ## Tarefas concluídas
 
@@ -38,20 +40,22 @@ Specs 03 e 06 seguem em `specs/to-do/`.
 - Spec 02: formato, leitura e criação única do `.managed-repo`.
 - Spec 04: git, tasks e status por dias.
 - Spec 05: `list`, barras, cores e `--sort`.
+- Spec 03: `init`, `scan` e `update`, sem apagar regra existente.
 
 ## Tarefas pendentes
 
-- Implementar as specs que restam, na ordem da macro (03 → 06).
+- Implementar a spec 06 (scripts de produto e relatório).
 - Mover cada spec para `specs/done/` ao concluir.
 
 ## Riscos
 
 ## Próximos passos
 
-- Implementar a spec 03 (`init`, `scan`, `update`) em pasta temporária, sem mexer nos irmãos.
+- Implementar a spec 06: `build`, `test` e `install` em `.ps1` e `.sh`, e o relatório em `reports/`.
 
 ## Mudanças recentes
 
+- 2026-12-11: spec 03 em `specs/done/`. `init`, `scan` e `update` testados em pasta temporária.
 - 2026-12-11: spec 05 em `specs/done/`. `list` alinhado, com barras que encolhem.
 - 2026-12-11: spec 04 em `specs/done/`. Coleta de git, tasks e status.
 - 2026-12-11: spec 02 em `specs/done/`. Leitura e criação única do `.managed-repo`.

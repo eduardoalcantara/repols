@@ -1,7 +1,8 @@
 //! Arquivo `.managed-repo`.
 //!
-//! A única escrita do repols aqui é [`ManagedFile::create`]. Não há função
-//! que grave a seção 2. Mudar `data` na struct não grava o arquivo.
+//! A criação é [`ManagedFile::create`]. [`ManagedFile::replace_rules`] troca
+//! só a seção 1 e a versão. Não há função que grave a seção 2 a partir de
+//! dados do chamador. Mudar `data` na struct não grava o arquivo.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -88,6 +89,15 @@ impl ManagedFile {
                 ..ManagedData::default()
             },
         };
+        write_file(path, &file)?;
+        Ok(file)
+    }
+
+    /// Substitui regras e versão. Relê a seção 2 do disco e grava ela de volta.
+    pub fn replace_rules(path: &Path, cli_version: &str) -> Result<Self, String> {
+        let mut file = Self::read(path)?;
+        file.version = cli_version.to_string();
+        file.rules = COMPAT_RULES.to_string();
         write_file(path, &file)?;
         Ok(file)
     }

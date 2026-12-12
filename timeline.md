@@ -2,6 +2,10 @@
 
 Entrada nova no topo.
 
+## 2026-12-11 — spec 03
+
+`init`, `scan` e `update`. A regra entra por acréscimo. O `update` preserva a seção 2. Testes em pasta temporária; irmãos de `core/tool` não foram inicializados. Spec em `specs/done/`.
+
 ## 2026-12-11 — spec 05
 
 `repols list` mede a largura, não corta o nome e encolhe as barras. `--sort` padrão `updated`; `--fetch` desligado. Spec em `specs/done/`.

@@ -31,7 +31,7 @@ Inclui todos os arquivos da pesquisa em `ideas/pesquisa-arquivos-de-agente.md`. 
 
 ### Procura
 
-`repols <procura> [pasta]` (nome do subcomando a definir; `scan` é a proposta):
+`repols scan [pasta]` (nome confirmado):
 
 - Procura repositórios git no disco inteiro ou numa pasta indicada, recursivamente.
 - Quem já tem `.managed-repo` é absorvido na lista de gerenciados (registrado no config se ainda não estiver).
@@ -69,12 +69,12 @@ Repositórios novos entram no gerenciamento sem risco para suas regras, e as reg
 
 ## Critérios de aceite
 
-- [ ] `init` idempotente e não destrutivo, coberto por teste.
-- [ ] Acréscimo correto em arquivo único e em pasta de regras.
-- [ ] `AGENTS.md` criado quando não há arquivo de agente.
-- [ ] Procura separa gerenciados de não gerenciados e oferece as três opções.
-- [ ] `update` preserva a seção 2.
-- [ ] Documentação atualizada (`status.md`, `timeline.md`).
+- [x] `init` idempotente e não destrutivo, coberto por teste.
+- [x] Acréscimo correto em arquivo único e em pasta de regras.
+- [x] `AGENTS.md` criado quando não há arquivo de agente.
+- [x] Procura separa gerenciados de não gerenciados e oferece as três opções.
+- [x] `update` preserva a seção 2.
+- [x] Documentação atualizada (`status.md`, `timeline.md`).
 
 ## Impacto
 
@@ -87,8 +87,8 @@ Repositórios novos entram no gerenciamento sem risco para suas regras, e as reg
 
 ## Validações
 
-- [ ] `cargo test` em repositório temporário.
-- [ ] Execução manual: inicializar um repositório irmão de `core/tool` e conferir que as regras antigas continuam.
+- [x] `cargo test` em repositório temporário.
+- [ ] Execução manual: inicializar um repositório irmão de `core/tool` e conferir que as regras antigas continuam. Não foi feita nesta etapa: o `init` do binário grava no config real do usuário, e a spec manda testar em pasta temporária antes de tocar nos irmãos. Os testes usaram pasta temporária e um config temporário.
 
 ## Riscos
 

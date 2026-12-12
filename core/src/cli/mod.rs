@@ -6,7 +6,11 @@ use clap::{CommandFactory, Parser, Subcommand};
 
 use crate::collect::load_all;
 use crate::config::Config;
+use crate::init::init_with;
+use crate::managed::COMPAT_RULES;
 use crate::render::{self, Layout};
+use crate::scan::{self, Choice, Menu};
+use crate::update;
 
 #[derive(Debug, Parser)]
 #[command(
@@ -32,11 +36,32 @@ pub enum Command {
         sort: String,
     },
     /// Cria o .managed-repo e registra o repositório.
-    Init { path: String },
+    Init {
+        path: String,
+    },
     /// Procura repositórios git e oferece inicializar os de fora.
-    Scan { path: Option<String> },
+    Scan {
+        path: Option<String>,
+        /// Não pergunta. Sem --force, termina sem inicializar.
+        #[arg(long)]
+        quiet: bool,
+        /// Com --quiet, inicializa todos os que estão de fora.
+        #[arg(long)]
+        force: bool,
+    },
     /// Atualiza as regras do .managed-repo quando a versão é anterior.
-    Update { path: Option<String> },
+    Update {
+        path: Option<String>,
+        /// Atualiza todos os repositórios do config.
+        #[arg(long)]
+        all: bool,
+        /// Não pergunta. Exige --force para gravar.
+        #[arg(long)]
+        quiet: bool,
+        /// Grava sem confirmação.
+        #[arg(long)]
+        force: bool,
+    },
 }
 
 pub fn run() -> Result<(), String> {
@@ -60,20 +85,98 @@ pub fn run() -> Result<(), String> {
             print!("{}", render::render(&repos, layout));
             Ok(())
         }
-        Some(command) => Err(format!(
-            "comando ainda não implementado: {}",
-            command_name(&command)
-        )),
+        Some(Command::Init { path }) => {
+            let registered = init_with(std::path::Path::new(&path), &Config::path())?;
+            println!("OK   {}", registered.display());
+            Ok(())
+        }
+        Some(Command::Scan { path, quiet, force }) => run_scan(path, quiet, force),
+        Some(Command::Update { path, all, quiet, force }) => run_update(path, all, quiet, force),
     }
 }
 
-fn command_name(command: &Command) -> &'static str {
-    match command {
-        Command::List { .. } => "list",
-        Command::Init { .. } => "init",
-        Command::Scan { .. } => "scan",
-        Command::Update { .. } => "update",
+fn run_scan(path: Option<String>, quiet: bool, force: bool) -> Result<(), String> {
+    let found = if let Some(path) = path {
+        scan::discover(std::path::Path::new(&path))?
+    } else {
+        scan::discover_all_drives()
+    };
+    println!("Gerenciados: {}", found.managed.len());
+    for repo in &found.managed {
+        println!("  {}", repo.display());
     }
+    println!("De fora: {}", found.outsiders.len());
+    for (index, repo) in found.outsiders.iter().enumerate() {
+        println!("  {} {}", index + 1, repo.display());
+    }
+    let choice = if let Some(choice) = scan::resolve_choice(quiet, force) {
+        choice
+    } else {
+        ask_scan(&found)?
+    };
+    scan::execute(&found, choice, &Config::path())?;
+    println!("OK");
+    Ok(())
+}
+
+fn ask_scan(found: &scan::Discovery) -> Result<Choice, String> {
+    loop {
+        println!("0 = terminar, 1 = inicializar todos os de fora, 2 = ticar na lista. Enter = 0.");
+        match scan::parse_menu(&read_line()?) {
+            Some(Menu::Stop) => return Ok(Choice::Stop),
+            Some(Menu::InitAll) => return Ok(Choice::InitAll),
+            Some(Menu::Pick) => {
+                println!("Números separados por espaço. Enter = nenhum.");
+                let picks = scan::parse_picks(&read_line()?, found.outsiders.len())?;
+                return Ok(Choice::Pick(picks));
+            }
+            None => println!("Opção inválida. Digite 0, 1 ou 2."),
+        }
+    }
+}
+
+fn run_update(path: Option<String>, all: bool, quiet: bool, force: bool) -> Result<(), String> {
+    let selected = update::select_paths(path.as_deref().map(std::path::Path::new), all, &Config::path())?;
+    let plans = update::plan(&selected, crate::domain::CLI_VERSION)?;
+    if plans.is_empty() {
+        println!("Nenhum .managed-repo precisa de atualização.");
+        return Ok(());
+    }
+    for plan in &plans {
+        println!("{}: {} -> {}", plan.path.display(), plan.from, plan.to);
+    }
+    println!("A seção 2 permanece. A seção 1 fica assim:");
+    println!("{COMPAT_RULES}");
+    let confirmed = if force {
+        true
+    } else if quiet {
+        return Err("atualização com --quiet exige --force".to_string());
+    } else {
+        ask_confirm()?
+    };
+    if !confirmed {
+        println!("SKIP");
+        return Ok(());
+    }
+    update::apply(&plans, crate::domain::CLI_VERSION)?;
+    println!("OK");
+    Ok(())
+}
+
+fn ask_confirm() -> Result<bool, String> {
+    loop {
+        println!("Atualizar as regras? 1 = sim, 0 = não. Enter = 0.");
+        if let Some(answer) = update::parse_confirm(&read_line()?) {
+            return Ok(answer);
+        }
+        println!("Opção inválida. Digite 1 ou 0.");
+    }
+}
+
+fn read_line() -> Result<String, String> {
+    let mut line = String::new();
+    io::stdin().read_line(&mut line).map_err(|e| format!("ler resposta: {e}"))?;
+    Ok(line)
 }
 
 #[cfg(test)]

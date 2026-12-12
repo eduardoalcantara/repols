@@ -86,7 +86,7 @@ O repols escreve o `.managed-repo` uma só vez, na criação pelo `init`. Depois
 - Barra extra só conta se mapeada a um dos três estados: confirmado.
 - URL do remoto não é guardada; lida ao vivo do git.
 
-As decisões estão nas specs em `specs/to-do/` (`spec-repols.md` + `spec-01` a `spec-06`). Ainda em aberto lá: nome do subcomando de procura e host fora de GitHub/GitLab.
+As decisões estão nas specs (`spec-repols.md` + `spec-01` a `spec-06`). O subcomando de procura se chama `scan`. Host fora de GitHub/GitLab, ou os dois no mesmo repo, usa a sigla `G2`.
 
 Repositório sem git inicializado fica com a sigla `G!`.
 
@@ -100,9 +100,9 @@ Um comando procura repositórios git no disco inteiro ou numa pasta indicada, de
 - Quem não tem é mostrado.
 - No final, a pergunta é: terminar aí, inicializar todos os que estão de fora, ou ticar na lista os que serão inicializados.
 
-O nome desse comando ainda não foi dado.
+O comando se chama `scan`.
 
-Em aberto: host que não é GitHub nem GitLab, e repo com os dois. Nenhuma sigla extra foi definida.
+Host que não é GitHub nem GitLab, e repo com os dois, usam a sigla `G2`.
 
 ## Git, para a lista
 
@@ -114,4 +114,4 @@ O repols lê isto com git, em qualquer pasta, sem o Cursor ou o VS Code abertos 
 
 `git fetch` atualiza essa foto em relação ao servidor. `git pull` não é necessário para contar. O IDE calcula o mesmo só para a pasta que está aberta.
 
-Ainda sem decisão: se a listagem do repols executa `fetch` ou mostra só o que o clone já buscou.
+A listagem não executa `fetch`. `--fetch` liga a busca.

@@ -1,0 +1,98 @@
+//! Atualiza a seção 1 quando a versão do arquivo é anterior à do CLI.
+
+use std::path::{Path, PathBuf};
+
+use crate::config::Config;
+use crate::managed::{needs_update, ManagedFile};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Plan {
+    pub path: PathBuf,
+    pub from: String,
+    pub to: String,
+}
+
+pub fn select_paths(path: Option<&Path>, all: bool, config_path: &Path) -> Result<Vec<PathBuf>, String> {
+    if path.is_some() && all {
+        return Err("informe um caminho ou --all, não os dois".to_string());
+    }
+    if all {
+        return Ok(Config::load_from(config_path)?.repos);
+    }
+    let Some(path) = path else {
+        return Err("informe um caminho ou --all".to_string());
+    };
+    if !path.is_dir() {
+        return Err(format!("não é uma pasta: {}", path.display()));
+    }
+    Ok(vec![path.canonicalize().map_err(|e| format!("caminho: {e}"))?])
+}
+
+pub fn plan(paths: &[PathBuf], cli_version: &str) -> Result<Vec<Plan>, String> {
+    let mut plans = Vec::new();
+    for path in paths {
+        let marker = path.join(".managed-repo");
+        if !marker.is_file() {
+            return Err(format!("sem .managed-repo: {}", path.display()));
+        }
+        let file = ManagedFile::read(&marker)?;
+        if needs_update(&file, cli_version) {
+            plans.push(Plan {
+                path: path.clone(),
+                from: file.version,
+                to: cli_version.to_string(),
+            });
+        }
+    }
+    Ok(plans)
+}
+
+pub fn apply(plans: &[Plan], cli_version: &str) -> Result<(), String> {
+    for plan in plans {
+        ManagedFile::replace_rules(&plan.path.join(".managed-repo"), cli_version)?;
+    }
+    Ok(())
+}
+
+pub fn parse_confirm(answer: &str) -> Option<bool> {
+    match answer.trim() {
+        "" | "0" => Some(false),
+        "1" => Some(true),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn update_keeps_section_2() {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path().join("repo");
+        fs::create_dir(&repo).unwrap();
+        fs::write(repo.join(".managed-repo"), include_str!("../../tests/fixtures/old-version.managed-repo")).unwrap();
+        let before = ManagedFile::read(&repo.join(".managed-repo")).unwrap();
+        assert!(needs_update(&before, "0.1.0"));
+
+        let plans = plan(&[repo.clone()], "0.1.0").unwrap();
+        assert_eq!(plans.len(), 1);
+        assert_eq!(plans[0].from, "0.0.1");
+        apply(&plans, "0.1.0").unwrap();
+
+        let after = ManagedFile::read(&repo.join(".managed-repo")).unwrap();
+        assert_eq!(after.version, "0.1.0");
+        assert_eq!(after.data, before.data);
+        assert!(after.rules.contains("antes do commit"));
+        assert!(plan(&[repo], "0.1.0").unwrap().is_empty());
+    }
+
+    #[test]
+    fn confirm_defaults_to_no() {
+        assert_eq!(parse_confirm(""), Some(false));
+        assert_eq!(parse_confirm("0"), Some(false));
+        assert_eq!(parse_confirm("1"), Some(true));
+        assert_eq!(parse_confirm("2"), None);
+    }
+}
