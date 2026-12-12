@@ -16,16 +16,16 @@ $ErrorActionPreference = 'Stop'
 
 function Show-Usage {
     @"
-Uso: build.ps1 [-Quiet] [-Force] [-Log <caminho>] [-Ssh] [-Help]
+Usage: build.ps1 [-Quiet] [-Force] [-Log <path>] [-Ssh] [-Help]
 
-Compila o binário release do repols.
+Builds the repols release binary.
 
-Opções:
-  -Quiet, -q     Silencia a identificação e o progresso
-  -Force, -f     Remove o binário release anterior antes de compilar
-  -Log <caminho> Copia a saída para o arquivo indicado
-  -Ssh           Não limpa a tela e não faz perguntas
-  -Help, -h      Mostra esta ajuda
+Options:
+  -Quiet, -q     Hides the identification and the progress
+  -Force, -f     Removes the previous release binary before building
+  -Log <path>    Copies the output to the given file
+  -Ssh           Does not clear the screen and does not ask questions
+  -Help, -h      Shows this help
 "@
 }
 
@@ -85,10 +85,10 @@ function Show-ScriptHeader {
     param([string]$ScriptName, [string]$Purpose, [string]$ProductRoot)
     $exe = Get-TableCliPath $ProductRoot
     if (-not $exe) {
-        Write-Fail 'FAIL: table-cli.exe não encontrado para desenhar o cabeçalho'
+        Write-Fail 'FAIL: table-cli.exe was not found to draw the header'
         exit 1
     }
-    $payload = "| Campo | Valor |`n| --- | --- |`n| Script | $ScriptName |`n| Função | $Purpose |"
+    $payload = "| Field | Value |`n| --- | --- |`n| Script | $ScriptName |`n| Purpose | $Purpose |"
     $previous = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
     $lines = @(& $exe -i $payload --format md --style single --no-color --align left --width auto 2>&1)
@@ -96,7 +96,7 @@ function Show-ScriptHeader {
     $lines = @($lines | ForEach-Object { [string]$_ })
     $ErrorActionPreference = $previous
     if ($code -ne 0) {
-        Write-Fail 'FAIL: table-cli.exe não desenhou o cabeçalho'
+        Write-Fail 'FAIL: table-cli.exe did not draw the header'
         exit 1
     }
     foreach ($line in $lines) { Write-Info $line }
@@ -123,12 +123,12 @@ if (-not $Quiet -and -not $Ssh -and -not $Help) {
 
 $root = Find-ProductRoot
 if (-not $root) {
-    Write-Fail 'FAIL: raiz do produto não encontrada (marcador: Cargo.toml do repols em /core)'
+    Write-Fail 'FAIL: product root not found (marker: repols Cargo.toml in /core)'
     exit 1
 }
 
-Show-ScriptHeader 'build.ps1' 'Compila o repols em modo release' $root
-Write-Info "Raiz do produto: $root"
+Show-ScriptHeader 'build.ps1' 'Builds repols in release mode' $root
+Write-Info "Product root: $root"
 
 function Get-ReleaseBinaries {
     param([string]$Root)
@@ -146,7 +146,7 @@ function Get-ReleaseBinaries {
 if ($Force) {
     foreach ($old in @(Get-ReleaseBinaries $root)) {
         Remove-Item -LiteralPath $old.FullName -Force
-        Write-Info "OK   removido binário anterior: $($old.FullName)"
+        Write-Info "OK   removed previous binary: $($old.FullName)"
     }
 }
 
@@ -187,10 +187,10 @@ finally {
 }
 
 if (-not $binary -or -not (Test-Path -LiteralPath $binary)) {
-    Write-Fail "FAIL: binário não gerado: $binary"
+    Write-Fail "FAIL: binary was not produced: $binary"
     exit 1
 }
 
-Write-Info "OK   binário: $binary"
-Write-Info 'Resumo: compilação release concluída'
+Write-Info "OK   binary: $binary"
+Write-Info 'Summary: release build finished'
 exit 0

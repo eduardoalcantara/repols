@@ -2,7 +2,7 @@
 name = "repols"
 version = "0.1.0"
 edition = "2021"
-description = "Visão global dos repositórios git locais assistidos por IA"
+description = "Global view of local AI-assisted git repositories"
 
 [dependencies]
 clap = { version = "4", features = ["derive"] }

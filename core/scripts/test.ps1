@@ -16,16 +16,16 @@ $ErrorActionPreference = 'Stop'
 
 function Show-Usage {
     @"
-Uso: test.ps1 [-Quiet] [-Force] [-Log <caminho>] [-Ssh] [-Help]
+Usage: test.ps1 [-Quiet] [-Force] [-Log <path>] [-Ssh] [-Help]
 
-Executa cargo test e confere a ajuda sem parâmetros e o list.
+Runs cargo test and checks the no-argument help and list.
 
-Opções:
-  -Quiet, -q     Silencia a identificação e o progresso
-  -Force, -f     Aceito para o mesmo contrato dos outros scripts; os testes rodam do mesmo jeito
-  -Log <caminho> Copia a saída para o arquivo indicado
-  -Ssh           Não limpa a tela e não faz perguntas
-  -Help, -h      Mostra esta ajuda
+Options:
+  -Quiet, -q     Hides the identification and the progress
+  -Force, -f     Accepted for the same contract as the other scripts; the tests run the same way
+  -Log <path>    Copies the output to the given file
+  -Ssh           Does not clear the screen and does not ask questions
+  -Help, -h      Shows this help
 "@
 }
 
@@ -112,10 +112,10 @@ function Show-ScriptHeader {
     param([string]$ScriptName, [string]$Purpose, [string]$ProductRoot)
     $exe = Get-TableCliPath $ProductRoot
     if (-not $exe) {
-        Write-Fail 'FAIL: table-cli.exe não encontrado para desenhar o cabeçalho'
+        Write-Fail 'FAIL: table-cli.exe was not found to draw the header'
         exit 1
     }
-    $payload = "| Campo | Valor |`n| --- | --- |`n| Script | $ScriptName |`n| Função | $Purpose |"
+    $payload = "| Field | Value |`n| --- | --- |`n| Script | $ScriptName |`n| Purpose | $Purpose |"
     $previous = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
     $lines = @(& $exe -i $payload --format md --style single --no-color --align left --width auto 2>&1)
@@ -123,7 +123,7 @@ function Show-ScriptHeader {
     $lines = @($lines | ForEach-Object { [string]$_ })
     $ErrorActionPreference = $previous
     if ($code -ne 0) {
-        Write-Fail 'FAIL: table-cli.exe não desenhou o cabeçalho'
+        Write-Fail 'FAIL: table-cli.exe did not draw the header'
         exit 1
     }
     foreach ($line in $lines) { Write-Info $line }
@@ -150,14 +150,14 @@ if (-not $Quiet -and -not $Ssh) {
 
 $script:ProductRoot = Find-ProductRoot
 if (-not $script:ProductRoot) {
-    Write-Fail 'FAIL: raiz do produto não encontrada (marcador: Cargo.toml do repols em /core)'
+    Write-Fail 'FAIL: product root not found (marker: repols Cargo.toml in /core)'
     exit 1
 }
 
-Show-ScriptHeader 'test.ps1' 'Executa os testes do repols' $script:ProductRoot
-Write-Info "Raiz do produto: $script:ProductRoot"
+Show-ScriptHeader 'test.ps1' 'Runs the repols tests' $script:ProductRoot
+Write-Info "Product root: $script:ProductRoot"
 if ($Force) {
-    Write-Info 'OK   -Force aceito; os testes rodam do mesmo jeito'
+    Write-Info 'OK   -Force accepted; the tests run the same way'
 }
 
 $script:Checks = 0
@@ -229,7 +229,7 @@ finally {
 }
 
 if (-not $script:Binary -or -not (Test-Path -LiteralPath $script:Binary)) {
-    Write-Fail 'FAIL: binário de teste ausente após cargo build'
+    Write-Fail 'FAIL: test binary missing after cargo build'
     exit 1
 }
 
@@ -240,7 +240,7 @@ Invoke-Captured $script:Binary 'list'
 $listOk = ($script:CapturedCode -eq 0) -and $script:CapturedText.Contains('MANAGED REPOSITORIES')
 Add-Check 'list sem fetch' ([bool]$listOk) "código $script:CapturedCode"
 
-Write-Info "Resumo: $($script:Checks) verificações, $($script:Failed) falhas"
+Write-Info "Summary: $($script:Checks) checks, $($script:Failed) failures"
 if ($script:Failed -gt 0) {
     exit 1
 }

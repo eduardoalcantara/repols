@@ -11,21 +11,21 @@ LOG=""
 
 usage() {
     cat <<'EOF'
-Uso: install.sh [--uninstall] [--quiet|-q] [--force|-f] [--log <caminho>] [--ssh] [--help|-h]
+Usage: install.sh [--uninstall] [--quiet|-q] [--force|-f] [--log <path>] [--ssh] [--help|-h]
 
-Copia o binário release para ~/.local/bin e, se essa pasta não estiver no PATH, acrescenta um bloco marcado em ~/.profile.
---uninstall remove só o binário, o manifesto e o bloco de PATH criado por este script.
+Copies the release binary to ~/.local/bin and, when that folder is not on PATH, appends a marked block to ~/.profile.
+--uninstall removes only the binary, the manifest, and the PATH block created by this script.
 
-Opções:
-  --uninstall     Desfaz a instalação registrada por este script
-  --quiet, -q     Silencia a identificação e o progresso
-  --force, -f     Autoriza sobrescrever um arquivo alheio ou desinstalar sem pergunta
-  --log <caminho> Copia a saída para o arquivo indicado
-  --ssh           Não limpa a tela e não faz perguntas
-  --help, -h      Mostra esta ajuda
+Options:
+  --uninstall     Undoes the install recorded by this script
+  --quiet, -q     Hides the identification and the progress
+  --force, -f     Allows replacing a foreign file, or uninstalling without asking
+  --log <path>    Copies the output to the given file
+  --ssh           Does not clear the screen and does not ask questions
+  --help, -h      Shows this help
 
-Desinstalar com --quiet ou --ssh exige --force.
-Na pergunta de desinstalação: 1 = sim, 0 = não, Enter = 0.
+Uninstall with --quiet or --ssh requires --force.
+At the uninstall question: 1 = yes, 0 = no, Enter = 0.
 EOF
 }
 
@@ -40,12 +40,12 @@ while [[ $# -gt 0 ]]; do
             shift
             LOG="${1:-}"
             if [[ -z "$LOG" ]]; then
-                printf '%s\n' 'FAIL: --log exige um caminho' >&2
+                printf '%s\n' 'FAIL: --log requires a path' >&2
                 exit 1
             fi
             ;;
         *)
-            printf '%s\n' "FAIL: opção desconhecida: $1" >&2
+            printf '%s\n' "FAIL: unknown option: $1" >&2
             exit 1
             ;;
     esac
@@ -109,12 +109,12 @@ find_table_cli() {
 show_header() {
     local name="$1" purpose="$2" product_root="${3:-}" exe payload rendered line
     if ! exe="$(find_table_cli "$product_root")"; then
-        fail 'FAIL: table-cli não encontrado para desenhar o cabeçalho'
+        fail 'FAIL: table-cli was not found to draw the header'
         exit 1
     fi
-    payload="$(printf '| Campo | Valor |\n| --- | --- |\n| Script | %s |\n| Função | %s |' "$name" "$purpose")"
+    payload="$(printf '| Field | Value |\n| --- | --- |\n| Script | %s |\n| Purpose | %s |' "$name" "$purpose")"
     if ! rendered="$(env -u NO_COLOR "$exe" -i "$payload" --format md --style single --no-color --align left --width auto)"; then
-        fail 'FAIL: table-cli não desenhou o cabeçalho'
+        fail 'FAIL: table-cli did not draw the header'
         exit 1
     fi
     while IFS= read -r line; do
@@ -141,16 +141,16 @@ find_product_root() {
 confirm_uninstall() {
     local answer
     while true; do
-        printf '%s\n' 'Desinstalar o repols instalado por este script?'
-        printf '%s\n' '1 = sim, 0 = não. Enter = 0.'
+        printf '%s\n' 'Uninstall the repols installed by this script?'
+        printf '%s\n' '1 = yes, 0 = no. Enter = 0.'
         IFS= read -r answer || answer=''
         if [[ -n "$LOG" ]]; then
-            printf '%s\n' "Opção: $answer" >> "$LOG"
+            printf '%s\n' "Option: $answer" >> "$LOG"
         fi
         case "$answer" in
             ''|0) return 1 ;;
             1) return 0 ;;
-            *) printf '%s\n' 'Opção inválida. Digite 1 ou 0.' ;;
+            *) printf '%s\n' 'Invalid option. Type 1 or 0.' ;;
         esac
     done
 }
@@ -175,7 +175,7 @@ if [[ "$QUIET" -eq 0 && "$SSH" -eq 0 && -t 1 ]]; then
 fi
 
 if ! ROOT="$(find_product_root)"; then
-    fail 'FAIL: raiz do produto não encontrada (marcador: Cargo.toml do repols em /core)'
+    fail 'FAIL: product root not found (marker: repols Cargo.toml in /core)'
     exit 1
 fi
 
@@ -187,48 +187,48 @@ if [[ -d "$ROOT/target" ]]; then
     SOURCE="$(find "$ROOT/target" -type f \( -path '*/release/repols' -o -path '*/release/repols.exe' \) -printf '%T@ %p\n' | sort -nr | head -n 1 | cut -d' ' -f2- || true)"
 fi
 
-show_header 'install.sh' 'Instala ou remove o binário release do repols' "$ROOT"
+show_header 'install.sh' 'Installs or removes the repols release binary' "$ROOT"
 info "Raiz do produto: $ROOT"
 info "Destino: $DEST_BIN"
 
 if [[ "$UNINSTALL" -eq 1 ]]; then
     if [[ ( "$QUIET" -eq 1 || "$SSH" -eq 1 ) && "$FORCE" -eq 0 ]]; then
-        fail 'FAIL: desinstalação com --quiet ou --ssh exige --force'
+        fail 'FAIL: uninstall with --quiet or --ssh requires --force'
         exit 1
     fi
     if [[ "$FORCE" -eq 0 ]]; then
         if ! confirm_uninstall; then
-            info 'SKIP: desinstalação cancelada'
+            info 'SKIP: uninstall cancelled'
             exit 0
         fi
     fi
     if [[ ! -f "$MANIFEST" ]]; then
-        fail 'FAIL: não há instalação registrada por este script'
+        fail 'FAIL: this script has no recorded install'
         exit 1
     fi
     INSTALLED="$(sed -n 's/^binary=//p' "$MANIFEST" | head -n 1)"
     PATH_ADDED="$(sed -n 's/^path_added=//p' "$MANIFEST" | head -n 1)"
     if [[ -n "$INSTALLED" && -f "$INSTALLED" ]]; then
         rm -f "$INSTALLED"
-        info "OK   removido: $INSTALLED"
+        info "OK   removed: $INSTALLED"
     fi
     if [[ "$PATH_ADDED" == "1" ]]; then
         remove_profile_block
-        info 'OK   bloco de PATH removido de ~/.profile'
+        info 'OK   PATH block removed from ~/.profile'
     fi
     rm -f "$MANIFEST"
     rmdir "$HOME/.local/share/repols" 2>/dev/null || true
-    info 'Resumo: desinstalação concluída'
+    info 'Summary: uninstall finished'
     exit 0
 fi
 
 if [[ ! -f "$SOURCE" ]]; then
-    fail "FAIL: binário release ausente. Execute build.sh. Esperado: $SOURCE"
+    fail "FAIL: release binary is missing. Run build.sh. Expected: $SOURCE"
     exit 1
 fi
 
 if [[ -e "$DEST_BIN" && ! -f "$MANIFEST" && "$FORCE" -eq 0 ]]; then
-    fail "FAIL: $DEST_BIN já existe e não foi criado por este script. Use --force para substituir."
+    fail "FAIL: $DEST_BIN already exists and was not created by this script. Use --force to replace it."
     exit 1
 fi
 
@@ -243,7 +243,7 @@ fi
 mkdir -p "$DEST_DIR"
 cp -f "$SOURCE" "$DEST_BIN"
 chmod +x "$DEST_BIN"
-info "OK   copiado: $DEST_BIN"
+info "OK   copied: $DEST_BIN"
 
 case ":$PATH:" in
     *":$DEST_DIR:"*)
@@ -267,5 +267,5 @@ esac
 mkdir -p "$(dirname "$MANIFEST")"
 printf 'binary=%s\npath_added=%s\n' "$DEST_BIN" "$KEPT" > "$MANIFEST"
 info "OK   manifesto: $MANIFEST"
-info 'Resumo: instalação concluída'
+info 'Summary: install finished'
 exit 0

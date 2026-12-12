@@ -12,16 +12,16 @@ FAILED=0
 
 usage() {
     cat <<'EOF'
-Uso: test.sh [--quiet|-q] [--force|-f] [--log <caminho>] [--ssh] [--help|-h]
+Usage: test.sh [--quiet|-q] [--force|-f] [--log <path>] [--ssh] [--help|-h]
 
-Executa cargo test e confere a ajuda sem parâmetros e o list.
+Runs cargo test and checks the no-argument help and list.
 
-Opções:
-  --quiet, -q     Silencia a identificação e o progresso
-  --force, -f     Aceito para o mesmo contrato dos outros scripts; os testes rodam do mesmo jeito
-  --log <caminho> Copia a saída para o arquivo indicado
-  --ssh           Não limpa a tela e não faz perguntas
-  --help, -h      Mostra esta ajuda
+Options:
+  --quiet, -q     Hides the identification and the progress
+  --force, -f     Accepted for the same contract as the other scripts; the tests run the same way
+  --log <path>    Copies the output to the given file
+  --ssh           Does not clear the screen and does not ask questions
+  --help, -h      Shows this help
 EOF
 }
 
@@ -35,12 +35,12 @@ while [[ $# -gt 0 ]]; do
             shift
             LOG="${1:-}"
             if [[ -z "$LOG" ]]; then
-                printf '%s\n' 'FAIL: --log exige um caminho' >&2
+                printf '%s\n' 'FAIL: --log requires a path' >&2
                 exit 1
             fi
             ;;
         *)
-            printf '%s\n' "FAIL: opção desconhecida: $1" >&2
+            printf '%s\n' "FAIL: unknown option: $1" >&2
             exit 1
             ;;
     esac
@@ -115,12 +115,12 @@ find_table_cli() {
 show_header() {
     local name="$1" purpose="$2" product_root="${3:-}" exe payload rendered line
     if ! exe="$(find_table_cli "$product_root")"; then
-        fail 'FAIL: table-cli não encontrado para desenhar o cabeçalho'
+        fail 'FAIL: table-cli was not found to draw the header'
         exit 1
     fi
-    payload="$(printf '| Campo | Valor |\n| --- | --- |\n| Script | %s |\n| Função | %s |' "$name" "$purpose")"
+    payload="$(printf '| Field | Value |\n| --- | --- |\n| Script | %s |\n| Purpose | %s |' "$name" "$purpose")"
     if ! rendered="$(env -u NO_COLOR "$exe" -i "$payload" --format md --style single --no-color --align left --width auto)"; then
-        fail 'FAIL: table-cli não desenhou o cabeçalho'
+        fail 'FAIL: table-cli did not draw the header'
         exit 1
     fi
     while IFS= read -r line; do
@@ -149,14 +149,14 @@ if [[ "$QUIET" -eq 0 && "$SSH" -eq 0 && -t 1 ]]; then
 fi
 
 if ! ROOT="$(find_product_root)"; then
-    fail 'FAIL: raiz do produto não encontrada (marcador: Cargo.toml do repols em /core)'
+    fail 'FAIL: product root not found (marker: repols Cargo.toml in /core)'
     exit 1
 fi
 
-show_header 'test.sh' 'Executa os testes do repols' "$ROOT"
+show_header 'test.sh' 'Runs the repols tests' "$ROOT"
 info "Raiz do produto: $ROOT"
 if [[ "$FORCE" -eq 1 ]]; then
-    info 'OK   --force aceito; os testes rodam do mesmo jeito'
+    info 'OK   --force accepted; the tests run the same way'
 fi
 
 if [[ "$QUIET" -eq 1 ]]; then
@@ -190,7 +190,7 @@ while IFS= read -r line; do
 done <<< "$cargo_json"
 
 if [[ ! -f "$BINARY" ]]; then
-    fail "FAIL: binário de teste ausente: $BINARY"
+    fail "FAIL: test binary missing: $BINARY"
     exit 1
 fi
 
@@ -214,7 +214,7 @@ else
     check 'list sem fetch' 0 "código $list_code"
 fi
 
-info "Resumo: $CHECKS verificações, $FAILED falhas"
+info "Summary: $CHECKS checks, $FAILED failures"
 if [[ "$FAILED" -gt 0 ]]; then
     exit 1
 fi

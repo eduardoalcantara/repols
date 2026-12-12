@@ -10,16 +10,16 @@ LOG=""
 
 usage() {
     cat <<'EOF'
-Uso: build.sh [--quiet|-q] [--force|-f] [--log <caminho>] [--ssh] [--help|-h]
+Usage: build.sh [--quiet|-q] [--force|-f] [--log <path>] [--ssh] [--help|-h]
 
-Compila o binário release do repols.
+Builds the repols release binary.
 
-Opções:
-  --quiet, -q     Silencia a identificação e o progresso
-  --force, -f     Remove o binário release anterior antes de compilar
-  --log <caminho> Copia a saída para o arquivo indicado
-  --ssh           Não limpa a tela e não faz perguntas
-  --help, -h      Mostra esta ajuda
+Options:
+  --quiet, -q     Hides the identification and the progress
+  --force, -f     Removes the previous release binary before building
+  --log <path>    Copies the output to the given file
+  --ssh           Does not clear the screen and does not ask questions
+  --help, -h      Shows this help
 EOF
 }
 
@@ -33,12 +33,12 @@ while [[ $# -gt 0 ]]; do
             shift
             LOG="${1:-}"
             if [[ -z "$LOG" ]]; then
-                printf '%s\n' 'FAIL: --log exige um caminho' >&2
+                printf '%s\n' 'FAIL: --log requires a path' >&2
                 exit 1
             fi
             ;;
         *)
-            printf '%s\n' "FAIL: opção desconhecida: $1" >&2
+            printf '%s\n' "FAIL: unknown option: $1" >&2
             exit 1
             ;;
     esac
@@ -102,12 +102,12 @@ find_table_cli() {
 show_header() {
     local name="$1" purpose="$2" product_root="${3:-}" exe payload rendered line
     if ! exe="$(find_table_cli "$product_root")"; then
-        fail 'FAIL: table-cli não encontrado para desenhar o cabeçalho'
+        fail 'FAIL: table-cli was not found to draw the header'
         exit 1
     fi
-    payload="$(printf '| Campo | Valor |\n| --- | --- |\n| Script | %s |\n| Função | %s |' "$name" "$purpose")"
+    payload="$(printf '| Field | Value |\n| --- | --- |\n| Script | %s |\n| Purpose | %s |' "$name" "$purpose")"
     if ! rendered="$(env -u NO_COLOR "$exe" -i "$payload" --format md --style single --no-color --align left --width auto)"; then
-        fail 'FAIL: table-cli não desenhou o cabeçalho'
+        fail 'FAIL: table-cli did not draw the header'
         exit 1
     fi
     while IFS= read -r line; do
@@ -136,18 +136,18 @@ if [[ "$QUIET" -eq 0 && "$SSH" -eq 0 && -t 1 ]]; then
 fi
 
 if ! ROOT="$(find_product_root)"; then
-    fail 'FAIL: raiz do produto não encontrada (marcador: Cargo.toml do repols em /core)'
+    fail 'FAIL: product root not found (marker: repols Cargo.toml in /core)'
     exit 1
 fi
 
-show_header 'build.sh' 'Compila o repols em modo release' "$ROOT"
+show_header 'build.sh' 'Builds repols in release mode' "$ROOT"
 info "Raiz do produto: $ROOT"
 
 if [[ "$FORCE" -eq 1 && -d "$ROOT/target" ]]; then
     while IFS= read -r old; do
         [[ -n "$old" ]] || continue
         rm -f "$old"
-        info "OK   removido binário anterior: $old"
+        info "OK   removed previous binary: $old"
     done < <(find "$ROOT/target" -type f \( -path '*/release/repols' -o -path '*/release/repols.exe' \))
 fi
 
@@ -169,10 +169,10 @@ while IFS= read -r line; do
 done <<< "$cargo_json"
 
 if [[ ! -f "$BINARY" ]]; then
-    fail "FAIL: binário não gerado: $BINARY"
+    fail "FAIL: binary was not produced: $BINARY"
     exit 1
 fi
 
-info "OK   binário: $BINARY"
-info 'Resumo: compilação release concluída'
+info "OK   binary: $BINARY"
+info 'Summary: release build finished'
 exit 0

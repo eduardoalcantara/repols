@@ -17,21 +17,21 @@ $ErrorActionPreference = 'Stop'
 
 function Show-Usage {
     @"
-Uso: install.ps1 [-Uninstall] [-Quiet] [-Force] [-Log <caminho>] [-Ssh] [-Help]
+Usage: install.ps1 [-Uninstall] [-Quiet] [-Force] [-Log <path>] [-Ssh] [-Help]
 
-Copia o binário release para %LOCALAPPDATA%\repols\bin e inclui essa pasta no PATH do usuário, se ela ainda não estiver lá.
---uninstall remove só o binário, o manifesto e a entrada de PATH criada por este script.
+Copies the release binary to %LOCALAPPDATA%\repols\bin and adds that folder to the user PATH when it is not already there.
+--uninstall removes only the binary, the manifest, and the PATH entry created by this script.
 
-Opções:
-  -Uninstall     Desfaz a instalação registrada por este script
-  -Quiet, -q     Silencia a identificação e o progresso
-  -Force, -f     Autoriza sobrescrever um arquivo alheio ou desinstalar sem pergunta
-  -Log <caminho> Copia a saída para o arquivo indicado
-  -Ssh           Não limpa a tela e não faz perguntas
-  -Help, -h      Mostra esta ajuda
+Options:
+  -Uninstall     Undoes the install recorded by this script
+  -Quiet, -q     Hides the identification and the progress
+  -Force, -f     Allows replacing a foreign file, or uninstalling without asking
+  -Log <path>    Copies the output to the given file
+  -Ssh           Does not clear the screen and does not ask questions
+  -Help, -h      Shows this help
 
-Desinstalar com -Quiet ou -Ssh exige -Force.
-Na pergunta de desinstalação: 1 = sim, 0 = não, Enter = 0.
+Uninstall with -Quiet or -Ssh requires -Force.
+At the uninstall question: 1 = yes, 0 = no, Enter = 0.
 "@
 }
 
@@ -134,11 +134,11 @@ function Remove-UserPathEntry {
 
 function Read-UninstallAnswer {
     while ($true) {
-        Write-Host 'Desinstalar o repols instalado por este script?'
-        Write-Host '1 = sim, 0 = não. Enter = 0.'
-        $answer = Read-Host 'Opção'
+        Write-Host 'Uninstall the repols installed by this script?'
+        Write-Host '1 = yes, 0 = no. Enter = 0.'
+        $answer = Read-Host 'Option'
         if ($script:LogFile) {
-            Add-Content -LiteralPath $script:LogFile -Value "Opção: $answer" -Encoding utf8
+            Add-Content -LiteralPath $script:LogFile -Value "Option: $answer" -Encoding utf8
         }
         if ([string]::IsNullOrEmpty($answer) -or $answer -eq '0') {
             return $false
@@ -146,7 +146,7 @@ function Read-UninstallAnswer {
         if ($answer -eq '1') {
             return $true
         }
-        Write-Host 'Opção inválida. Digite 1 ou 0.'
+        Write-Host 'Invalid option. Type 1 or 0.'
     }
 }
 
@@ -170,10 +170,10 @@ function Show-ScriptHeader {
     param([string]$ScriptName, [string]$Purpose, [string]$ProductRoot)
     $exe = Get-TableCliPath $ProductRoot
     if (-not $exe) {
-        Write-Fail 'FAIL: table-cli.exe não encontrado para desenhar o cabeçalho'
+        Write-Fail 'FAIL: table-cli.exe was not found to draw the header'
         exit 1
     }
-    $payload = "| Campo | Valor |`n| --- | --- |`n| Script | $ScriptName |`n| Função | $Purpose |"
+    $payload = "| Field | Value |`n| --- | --- |`n| Script | $ScriptName |`n| Purpose | $Purpose |"
     $previous = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
     $lines = @(& $exe -i $payload --format md --style single --no-color --align left --width auto 2>&1)
@@ -181,7 +181,7 @@ function Show-ScriptHeader {
     $lines = @($lines | ForEach-Object { [string]$_ })
     $ErrorActionPreference = $previous
     if ($code -ne 0) {
-        Write-Fail 'FAIL: table-cli.exe não desenhou o cabeçalho'
+        Write-Fail 'FAIL: table-cli.exe did not draw the header'
         exit 1
     }
     foreach ($line in $lines) { Write-Info $line }
@@ -208,13 +208,13 @@ if (-not $Quiet -and -not $Ssh) {
 
 $root = Find-ProductRoot
 if (-not $root) {
-    Write-Fail 'FAIL: raiz do produto não encontrada (marcador: Cargo.toml do repols em /core)'
+    Write-Fail 'FAIL: product root not found (marker: repols Cargo.toml in /core)'
     exit 1
 }
 
 $local = [Environment]::GetFolderPath('LocalApplicationData')
 if ([string]::IsNullOrEmpty($local)) {
-    Write-Fail 'FAIL: LOCALAPPDATA não está definido'
+    Write-Fail 'FAIL: LOCALAPPDATA is not set'
     exit 1
 }
 
@@ -230,52 +230,52 @@ if (Test-Path -LiteralPath $targetDir) {
         Select-Object -First 1 -ExpandProperty FullName
 }
 
-Show-ScriptHeader 'install.ps1' 'Instala ou remove o binário release do repols' $root
-Write-Info "Raiz do produto: $root"
+Show-ScriptHeader 'install.ps1' 'Installs or removes the repols release binary' $root
+Write-Info "Product root: $root"
 Write-Info "Destino: $destBin"
 
 if ($Uninstall) {
     if (($Quiet -or $Ssh) -and -not $Force) {
-        Write-Fail 'FAIL: desinstalação com --quiet ou --ssh exige --force'
+        Write-Fail 'FAIL: uninstall with --quiet or --ssh requires --force'
         exit 1
     }
     if (-not $Force -and -not (Read-UninstallAnswer)) {
-        Write-Info 'SKIP: desinstalação cancelada'
+        Write-Info 'SKIP: uninstall cancelled'
         exit 0
     }
     if (-not (Test-Path -LiteralPath $manifestPath)) {
-        Write-Fail 'FAIL: não há instalação registrada por este script'
+        Write-Fail 'FAIL: this script has no recorded install'
         exit 1
     }
     $manifest = Read-Manifest $manifestPath
     $installed = [string]$manifest['binary']
     if ($installed -and (Test-Path -LiteralPath $installed)) {
         Remove-Item -LiteralPath $installed -Force
-        Write-Info "OK   removido: $installed"
+        Write-Info "OK   removed: $installed"
     }
     if ([string]$manifest['path_added'] -eq '1') {
         Remove-UserPathEntry $destDir
-        Write-Info "OK   PATH do usuário sem: $destDir"
+        Write-Info "OK   user PATH no longer has: $destDir"
     }
     Remove-Item -LiteralPath $manifestPath -Force
     foreach ($dir in @($destDir, (Split-Path -Parent $destDir))) {
         if ((Test-Path -LiteralPath $dir) -and -not (Get-ChildItem -LiteralPath $dir -Force | Select-Object -First 1)) {
             Remove-Item -LiteralPath $dir -Force
-            Write-Info "OK   pasta vazia removida: $dir"
+            Write-Info "OK   removed empty folder: $dir"
         }
     }
-    Write-Info 'Resumo: desinstalação concluída'
+    Write-Info 'Summary: uninstall finished'
     exit 0
 }
 
 if (-not $source -or -not (Test-Path -LiteralPath $source)) {
-    Write-Fail 'FAIL: binário release ausente. Execute build.ps1.'
+    Write-Fail 'FAIL: release binary is missing. Run build.ps1.'
     exit 1
 }
 
 $foreign = (Test-Path -LiteralPath $destBin) -and -not (Test-Path -LiteralPath $manifestPath)
 if ($foreign -and -not $Force) {
-    Write-Fail "FAIL: $destBin já existe e não foi criado por este script. Use --force para substituir."
+    Write-Fail "FAIL: $destBin already exists and was not created by this script. Use --force to replace it."
     exit 1
 }
 
@@ -289,21 +289,21 @@ if (Test-Path -LiteralPath $manifestPath) {
 
 New-Item -ItemType Directory -Path $destDir -Force | Out-Null
 Copy-Item -LiteralPath $source -Destination $destBin -Force
-Write-Info "OK   copiado: $destBin"
+Write-Info "OK   copied: $destBin"
 
 if (Test-PathEntry $destDir) {
     if ($keptPath -ne '1') {
         $keptPath = '0'
     }
-    Write-Info "SKIP: PATH do usuário já contém $destDir"
+    Write-Info "SKIP: user PATH already contains $destDir"
 }
 else {
     Add-UserPathEntry $destDir
     $keptPath = '1'
-    Write-Info "OK   PATH do usuário inclui $destDir"
+    Write-Info "OK   user PATH now includes $destDir"
 }
 
 Write-Manifest $manifestPath $destBin $keptPath
-Write-Info "OK   manifesto: $manifestPath"
-Write-Info 'Resumo: instalação concluída'
+Write-Info "OK   manifest: $manifestPath"
+Write-Info 'Summary: install finished'
 exit 0
