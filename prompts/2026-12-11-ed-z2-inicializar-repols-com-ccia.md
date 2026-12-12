@@ -216,3 +216,46 @@ Dois casos que o texto não separou, e que registrei para o repo continuar intei
 - Se nenhum desses arquivos existir, o CLI cria um `AGENTS.md` só com essa regra.
 
 Próximo passo: a parte visual, quando você quiser.
+
+## Turno 8 — 2026-12-11 21:29 (ed-z2)
+
+### Prompt
+Para a parte visual, temos que trabalhar com a ideia de que o sistema será usado num terminal. O terminal hoje em dia não tem mais um tamanho fixo de 80x25, então precisamos que o repols seja dotado de inteligencia para calcular a quantidade de colunas que ele tem para usar. Isso significa que algumas informações precisam ter tamanho mínimo reservado, como por exemplo o nome do repo, que não pode ser cortado, enquanto outras informações podem diminuir dinamicamente de acordo com as colunas que sobram no terminal, como por exemplo, barras de porcentagem.
+
+- A primeira linha precisa ter: "MANAGED REPOSITORIES by Eduardo Alcântara" ("MANAGED REPOSITORIES" em branco claro, "by" em cinza escuro e "Eduardo Alcântara" em verde escuro)
+
+- Se não houver parâmetros, como sempre, mostrar a ajuda.
+
+- Com o parâmtro `list` mostramos os repositórios já gerenciados.
+- Como o repols já tem uma lista de repositórios, ele pode calcular preciamente quantos caracteres precisa para alinhar todos os nomes com espaços à direita para que a próxima coluna de informação fique alinhada.
+
+- Essa lista será ordenada por padrão por DataHoraAtualização, mas podemos usar parametro para especificar outra(s) ordens.
+
+- A colula de informação 1 será assim: " $DataHoraAtualizacao $Drive(SeWindows) $NomeAlinhado ". 
+
+- Nosso repo remoto para este repo é o "https://github.com/eduardoalcantara/repols.git" - por favor registre ele no nosso repo e depois de commit e push.
+
+- A coluna de informação 2 será o status do repo, que dependendo de uma tabela de nº de dias sem atividade, como vir como `ACTIVE` (azul claro) (atualizado até 7 dias), `LATE` (amarelo claro) (atualizado entre 8 e 31 dias), `INACTIVE` (vermelho) (não atualizado há mais de 31 dias até 180 dias), `FORGOTTEN` (cinza) (não atualizado a partir de 181 dias), `NO INFO` (cinza escuro) (se a data ainda não existir no arquivo do repo), ou um status customizado via `.managed-repo` pelo usuário ou pela IA, de acordo com as regras que ainda vamos elaborar para o comportamento dela com esse arquivo. O status também pode mudar de acordo com a porcentagem de arquivos de SPEC, pois se todos eles estiverem em done/ o repols pode considerar como `NO TASKS`.
+
+- A coluna de informação 3 pode ter de 0 até 3 barras de porcentagem, separadas por um espaço.
+- Essas barras são para SPECS to-do, doing, e done com fundo colorido para emular a barra, sendo laranja, azul  e verde.
+- Como a barra é apenas uma emulação de retângulo por causa da cor de fundo, seu conteúdo pode ter texto, com uma cor que contraste o fundo para ficar visível. O texto é: " $total_type[x] specs $type[x] " ou apenas "  $total_type[x] " se a barra estiver curta demais para o texto completo. Exemplo " 9 specs to-do ".
+
+- A coluna de informação 4 mostra os dados do git daquele repo: " $GG R:$CR L:$CL xxx ". Onde $GG é GH, GL ou G!; $CR são os commits remotos; $CL são os commits locais; e xxx seriam outras informações, como o * para dizer que o local está "sujo"
+
+* os nomes das variáveis são apenas ilustrativos.
+
+### Resposta
+A tela está em `ideas/visual-terminal.md`. Continua sem spec.
+
+O repols mede as colunas do terminal. O nome do repo não é cortado. As barras de porcentagem encolhem com o que sobra. A primeira linha é `MANAGED REPOSITORIES by Eduardo Alcântara`, com branco claro, cinza escuro e verde escuro, nessa ordem. Sem parâmetros, a ajuda. `list` mostra os gerenciados, alinhados pelo nome, na ordem da data e hora de atualização, com parâmetro para outra ordem. O nome desse parâmetro ainda não foi dado.
+
+A coluna 1 é data e hora, drive só no Windows, e o nome. A coluna 2 é o status: `ACTIVE` até 7 dias, `LATE` de 8 a 31, `INACTIVE` de mais de 31 até 180, `FORGOTTEN` a partir de 181, `NO INFO` sem data no arquivo, ou um texto customizado no `.managed-repo`. As regras desse texto customizado ficam para elaborar. Se todas as specs estiverem em `done/`, o status pode ser `NO TASKS`. A coluna 3 tem de 0 a 3 barras, laranja, azul e verde, com o texto ` 9 specs to-do ` ou só o número se a barra estiver curta. A coluna 4 é `GH`/`GL`/`G!`, commits remotos, commits locais, e `*` quando a árvore está suja.
+
+O remoto `https://github.com/eduardoalcantara/repols.git` está no `readme.md` e no `origin` deste repositório. O GitHub dele é SHA-256. O primeiro commit local tinha ficado SHA-1 e o push foi recusado; recriei o git local em SHA-256, sem mudar os arquivos, e enviei `main` (`fdd1fd1`).
+
+No infra-local, a linha entrou em `core/repos.tsv` com visibilidade `a-confirmar` e licença em branco, e o `core/tool/readme.md` passou a citar o repols. Esse commit foi para `https://github.com/eduardoalcantara/infra-local.git` (`e0a6893`).
+
+O commit do repols levou o que já estava na pasta, inclusive `specs/doing/` no lugar de `specs/optional/`.
+
+Próximo passo: elaborar as regras do status customizado, ou seguir para a spec.
