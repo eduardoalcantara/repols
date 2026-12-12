@@ -1,0 +1,16 @@
+version = "0.1.0"
+rules = """
+Atualize este arquivo antes do commit.
+"""
+
+[data]
+updated_at = "2026-12-11T22:00:00-03:00"
+prompt = "12"
+started_at = "2026-12-11T21:00:00-03:00"
+finished_at = "2026-12-11T22:00:00-03:00"
+duration = "60m"
+container = "tasks"
+custom_status = "HOLD"
+
+[data.extra]
+review = "doing"

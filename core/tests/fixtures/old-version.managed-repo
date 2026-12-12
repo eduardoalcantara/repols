@@ -1,0 +1,11 @@
+version = "0.0.1"
+rules = "regra antiga"
+
+[data]
+updated_at = "2026-01-01T00:00:00Z"
+prompt = "3"
+started_at = "2026-01-01T00:00:00Z"
+finished_at = "2026-01-01T00:00:00Z"
+duration = "0m"
+container = "specs"
+custom_status = ""

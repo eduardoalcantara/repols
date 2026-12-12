@@ -20,7 +20,9 @@ Padrões confirmados na execução: stack Rust; git lido via binário `git`; `li
 
 Spec 01 concluída e em `specs/done/`: núcleo Rust, domínio sem IO, config e ajuda sem parâmetros. `cargo test` verde com a toolchain GNU (`+stable-x86_64-pc-windows-gnu`); a toolchain MSVC padrão deste shell não achou `kernel32.lib`. O host não reconhecido no domínio é `GitHost::Other`, sigla `G2`.
 
-Specs 02, 03, 04, 05 e 06 seguem em `specs/to-do/`.
+Spec 02 concluída e em `specs/done/`: `.managed-repo` em TOML, leitura tolerante à seção 2 vazia, `create` como única escrita, `needs_update`.
+
+Specs 03, 04, 05 e 06 seguem em `specs/to-do/`.
 
 ## Tarefas concluídas
 
@@ -29,20 +31,22 @@ Specs 02, 03, 04, 05 e 06 seguem em `specs/to-do/`.
 - Regra de validação da árvore registrada em `AGENTS.md`, `rules.md` e `flow.md`.
 - Objetivo e público alinhados em `spec-root.md` e `readme.md`.
 - Spec 01: núcleo, domínio sem IO, config e ajuda sem parâmetros.
+- Spec 02: formato, leitura e criação única do `.managed-repo`.
 
 ## Tarefas pendentes
 
-- Implementar as specs que restam, na ordem da macro (02 → 04 → 05 → 03 → 06).
+- Implementar as specs que restam, na ordem da macro (04 → 05 → 03 → 06).
 - Mover cada spec para `specs/done/` ao concluir.
 
 ## Riscos
 
 ## Próximos passos
 
-- Implementar a spec 02 (formato, leitura e criação única do `.managed-repo`).
+- Implementar a spec 04 (git, tasks e status).
 
 ## Mudanças recentes
 
+- 2026-12-11: spec 02 em `specs/done/`. Leitura e criação única do `.managed-repo`.
 - 2026-12-11: spec 01 em `specs/done/`. Núcleo, domínio, config e ajuda. Testes verdes na toolchain GNU.
 - 2026-12-11: specs escritas em `specs/to-do/` (macro + 01 a 06). Confirmadas a escrita única do repols, `R:!` e `G!`.
 - 2026-12-11: decisões do turno 9 sobre tasks, timestamp, fronteira do git, status customizado e remoto, em `ideas/contrato-managed-repo.md`.
