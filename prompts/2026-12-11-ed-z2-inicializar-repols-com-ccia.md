@@ -1,0 +1,218 @@
+# CCIA — inicializar repols com CCIA
+
+## Turno 1 — 2026-12-11 19:05 (ed-z2)
+
+### Prompt
+repols (repository ls) - uma ferramenta CLI para mostrar uma lista de repositórios git locais que têm um arquivo `.managed-repo` e mostrar data da última atualização e specs ainda não implementadas e implementadas e se o repo tem arquivos a serem commitados e commits não enviados e commits ainda não baixados. é mais ou menos isso.
+Inicializa o repo com CCIA ligado que depois a gente conversa sobre os detalhes.
+
+### Resposta
+O repositório está inicializado e o CCIA está ligado.
+
+A pasta raiz se chama `repols`, então saiu do modo template. A transcrição deste chat fica em `prompts/2026-12-11-ed-z2-inicializar-repols-com-ccia.md`: um arquivo por conversa, com append nos turnos seguintes. Handoff só quando você pedir.
+
+A identidade inicial, com o que você descreveu, está em `readme.md` e `spec-root.md`: repols (repository ls) lista repositórios git locais que têm um arquivo `.managed-repo` e mostra a data da última atualização, as specs ainda não implementadas e as implementadas, arquivos a commitar, commits não enviados e commits ainda não baixados.
+
+Isso ficou como ponto de partida. Spec e código esperam a conversa de detalhes. `[PÚBLICO]` em `readme.md` continua em aberto.
+
+A árvore mínima passou na validação (`validate-structure.ps1`: 59 itens).
+
+Próximo passo: conversar os detalhes da CLI. Com o escopo fechado, abro a primeira spec.
+
+## Turno 2 — 2026-12-11 19:22 (ed-z2)
+
+### Prompt
+A validação de árvore deve ser feita só nesse momento mesmo, ou quando eu pedir novamente. Não precisa fazer @scripts/validation/validate-structure.ps1 a cada turno.
+
+Este repo é um irmão dos repos em D:\proj\infra-local\core\tool, e o seu objetivo é me ajudar a ter uma visão global dos meus repositórios locais assistidos por IA.
+
+Para chegarmos às primeiras SPECS de implementação, temos que pelo menos fazer brainstorm desses 4 assuntos:
+
+1. Como fazer cada repo organizar as informações que o `repols` precisa?
+
+2. Quais informações vamos mostrar?
+
+3. Como mostrar essas informações?
+
+4. Teremos funcionalidades ativas ou somente passivas?
+
+### Resposta
+A validação de árvore roda de novo só quando você pedir. Registrei isso em `AGENTS.md`, `rules.md` e `flow.md`, no mesmo espírito do `table-cli`. A da inicialização já foi feita.
+
+O objetivo em `spec-root.md` e `readme.md` agora é a visão global dos repositórios locais assistidos por IA. O repols é irmão de `cdd`, `edit`, `pdf-cli`, `repo2md` e `table-cli`. O desenho da primeira mensagem continua como ponto de partida, sem spec.
+
+Olhei esses irmãos. Nenhum tem `.managed-repo`. `cdd`, `edit`, `table-cli` e o repols têm `specs/to-do/` e `specs/done/`. O `pdf-cli` guarda spec em `python-version/specifications/` e `rust/specs/`. O `repo2md` não tem pasta de spec. `cdd` e `table-cli` têm `status.md`; o `edit` não. O `core/repos.tsv` lista caminhos e remotos do infra-local e ainda não inclui o repols.
+
+**1. Como cada repo organiza o que o repols precisa**
+
+Git já sabe arquivo sujo, commit não enviado e, contra o remoto que o clone já buscou, commit ainda não baixado. Esse trio o próprio git carrega.
+
+Cada repo precisa declarar duas coisas: se entra na visão, e onde estão as specs por fazer e as feitas. Com um contrato, a ferramenta deixa de depender de todo mundo usar `specs/to-do/` e `specs/done/`.
+
+Três caminhos:
+
+1. Arquivo `.managed-repo` na raiz. A presença inclui o repo. O conteúdo aponta as pastas de spec e um nome curto. Arquivo vazio só basta se todo mundo usar as mesmas pastas.
+2. Sem arquivo novo. O repols exige `specs/to-do/` e `specs/done/`. `pdf-cli` e `repo2md` entram quando adotarem essa árvore.
+3. Catálogo único, no estilo do `repos.tsv`. A lista mora fora dos repos. Cada repo permanece como está. Repo novo aparece quando o catálogo é atualizado.
+
+O seu primeiro desenho é o caminho 1. O que falta fechar é o conteúdo do arquivo.
+
+**2. Quais informações**
+
+O conjunto candidato é o que você já descreveu: data da última atualização, specs por fazer, specs feitas, arquivos a commitar, commits não enviados, commits ainda não baixados.
+
+Quatro recortes para fechar antes da spec:
+
+- A data é a do último commit, a do `status.md`, ou a mais recente das duas? O `edit` não tem `status.md`.
+- Specs entram como contagem, como nomes, ou os dois?
+- "Ainda não baixados" compara com o remoto já buscado no clone, ou com o que só existe no servidor?
+- A visão cobre os irmãos de `core\tool`, o que está no `repos.tsv`, ou qualquer pasta local com o marcador?
+
+**3. Como mostrar**
+
+Cabe numa CLI. Contagem cabe numa linha por repo. Nome de spec pede um bloco, ou uma lista curta e o detalhe sob pedido.
+
+O cabeçalho dos scripts deste repositório já é texto puro, sem cor e sem borda (`rules-scripts.md`). Isso cobre a identificação do script. O formato da lista segue livre: linhas, colunas ou tabela.
+
+**4. Ativo ou passivo**
+
+Ler git e pastas de spec é passivo e cobre quase todo o desenho inicial.
+
+O item que pede ação é "commits ainda não baixados". Na versão passiva, a coluna mostra o atraso contra o remoto que o clone já conhece. Na versão ativa, a ferramenta faz `fetch` e para aí, para a coluna incluir o que ainda não chegou. Pull, commit e escrita em outro repo ficam para uma rodada em que você os inclua.
+
+Próximo passo: você escolhe o contrato do repo (os três caminhos) e se a primeira versão faz `fetch`. Com isso abro a primeira spec. Os outros recortes podem vir na mesma resposta.
+
+## Turno 3 — 2026-12-11 20:00 (ed-z2)
+
+### Prompt
+- Essas diferenças que você viu nos repos são resultado de momentos diferentes nos quais eles foram criados, fruto da minha falta de experiência em trabalhar com repos. Hoje os meus repos mais recentes têm essa mesma estrutura que temos na pasta repols.
+- O comando `repols` precisa de um comando para inicializar sua ação em cima de um repo alvo;
+- A ação `init` é criar o arquivo `.managed-repo` na raiz do repo e criar uma regra extra no arquio de regras do repositório, o arquivo `AGENTS.md` dizendo que o arquivo `.managed-repo` tem mais regras a serem respeitadas pelos agentes de IA e pelos usuários humanos; depois adicionar esse repo na lista de repos gerenciados num arquivo de configuração do repols.
+- O arquivo `.managed-repo` precisa ter 2 seções: uma lista de regras que farão com que o repositório seja compatível com o `repols`; e uma lista de informações que atualizadas pelo agente de IA para uso do repols.
+- O fato de uma IA poder preencher essas iformações torna tudo mais fácil porque ela pode fazer verificações de forma mais subjetiva e eficiente do que uma ferramenta cli tendo que lidar com vários repos com estruturas diferentes.
+- Toda vez que a IA terminar uma tarefa, pode colocar no arquivo o timestamp que servirá como definição da última alteração.
+- Ela também pode colocar lá o endereço(s) do remoto do git - ou simplesmente o repols coloca isso na primeira verificação e não precisa alterar mais até que o usuário peça atualização disso.
+- por regra do arquivo a IA também vai dizer quais as pastas de SPECs to-do, doing e done, sendo que o repols deve ser flexível caso uma ou mais dessas pastas não existam.
+- Essas specs entram como quantidade, para criar animação de porcentagem de specs, feitas, fazendo e feitas, que vou explicar o UI/UX mais adiante.
+- Sobre os dados do git, entendo que o repols consegue as informações se o local está sujo, quantos commits locais têm à frente do remoto e quantos commits o remoto têm a frente do local. Esses dados são fáceis de conseguir ou é o Cursor/VSCode que obtem essas informações gerenciando a pasta aberta ou só o comando fetch basta?
+- os repos irmãos servirão de teste para nós pois todos serão inicializados com o repols.
+- outra informação interessante que a IA pode colocar no arquivo são dados que ela pode calcular de forma objetiva e/ou subjetiva sobre o status do repositório, como por exempl, com poucas palavras ou de 0% a 100% de implementação, se segue uma estrutura rígida e validada, qual a stack etc.
+- anote e absorva isso e depois vamos discutir a parte visual.
+
+### Resposta
+Sujo, commits locais à frente e commits do remoto à frente do local são dados fáceis. O git da máquina responde para qualquer pasta. O Cursor e o VS Code fazem a mesma conta na pasta que está aberta. O repols pergunta ao git de cada repo.
+
+Sem rede, a conta usa o que o clone já buscou: árvore suja, e quantos commits separam o ramo local da ref remota guardada (por exemplo `origin/main`). Essa ref foi atualizada no último `fetch` ou `pull`, então o "atrás" pode estar velho em relação ao servidor.
+
+`git fetch` basta para atualizar essa foto. Ele traz as refs do servidor e não integra nada no ramo local. `git pull` faz o fetch e ainda mistura o remoto no trabalho local; para contar, fetch chega. Se o ramo local não rastreia um remoto, não há "à frente" nem "atrás" até existir esse rastreio.
+
+Anotei o resto em `ideas/contrato-managed-repo.md`. Ainda não é spec.
+
+- As diferenças dos irmãos são de época. Os repos recentes seguem a estrutura do repols. Os irmãos serão o teste, todos passando pelo `init`.
+- `init` cria `.managed-repo` na raiz do alvo, acrescenta no `AGENTS.md` desse repo que o arquivo traz mais regras para a IA e para pessoas, e inclui o repo na lista do config do repols.
+- `.managed-repo` tem duas seções: regras de compatibilidade com o repols, e informações que a IA atualiza.
+- A última alteração é o timestamp que a IA grava ao terminar uma tarefa.
+- A IA indica as pastas to-do, doing e done. O repols segue em frente se uma ou mais não existirem. O que entra na conta é a quantidade. Li "feitas, fazendo e feitas" como por fazer, fazendo e feitas, no mesmo trio. A animação fica para a conversa visual.
+- Remoto: a forma mais simples que você citou é o repols gravar o endereço ou os endereços na primeira verificação e só mudar quando você pedir. A outra é a IA gravar.
+- A IA também pode gravar estado objetivo e subjetivo. Exemplos seus: poucas palavras ou 0% a 100% de implementação, estrutura rígida e validada, stack.
+
+Em aberto, sem decidir agora: `cdd`, `edit`, `pdf-cli` e `repo2md` não têm `AGENTS.md` na raiz, e o `init` escreve nesse arquivo. Também não fechei se a listagem executa `fetch` ou mostra só o que o clone já conhece.
+
+Próximo passo: a parte visual, quando você quiser.
+
+## Turno 4 — 2026-12-11 20:22 (ed-z2)
+
+### Prompt
+- preciso de uma coluna que diga se o remoto é no num github ou num gitlab, isso pode tomar apenas duas letras: GH e GL.
+- a ideia é que repol tenha um comando para procurar repositórios git em todo o disco ou pasta apontado, recursivamente, e absorva os que já têm `.managed-repo` e mostre os que não têm, perguntando no final se quero terminar aí ou se quero inicializar todos os repos que estão de fora ou então selecionar os que eu quero inicializar ticando na lista.
+- também precisamos de uma função de atualização, para atualizar as regras no arquivo de gerenciamento quando for o caso, o que significa que o managed-repo precisa ter um número de versão que combine com a versão do cli.
+
+### Resposta
+Anotei em `ideas/contrato-managed-repo.md`. Continua sem spec.
+
+- A coluna do host do remoto usa duas letras: `GH` para GitHub e `GL` para GitLab.
+- Um comando procura repositórios git no disco inteiro ou numa pasta indicada, recursivamente. Quem já tem `.managed-repo` entra na lista. Quem não tem aparece. No final a pergunta é: terminar aí, inicializar todos os de fora, ou ticar na lista os que inicializar.
+- O `.managed-repo` leva um número de versão que combina com a versão do CLI. A função de atualização refresca as regras do arquivo de gerenciamento quando for o caso.
+
+Host fora de GitHub e GitLab, e repo com os dois, ficaram em aberto.
+
+A animação das specs e o resto da tela continuam para a conversa visual.
+
+Próximo passo: a parte visual, quando você quiser.
+
+## Turno 5 — 2026-12-11 20:28 (ed-z2)
+
+### Prompt
+Sobre o AGENTS.md o repols precisa de uma tabela de compatibilidade:
+- Se não têm AGENTS.md, verifica se tem `.cursorrules`, `CLAUDE.md` ou outro arquivo conhecido usado por agentes de IA;
+- Nesse caso, ele deve criar o AGENTS.md - que eu acredito que seja o arquivo mais universal para isso - e mover as regras do arquivo anterior para esse arquivo e, no arquivo anterior, fica apenas a regra de ler o `AGENTS.md` e tratá-lo como arquivo de regras daquele repo.
+- Não esquecendo de, no final do AGENTS.md novo ou já existente, inserir a regra para ler e obedecer o `.managed-repo`.
+- Repositório sem GIT inicializado fica com a sigla `G!`
+
+### Resposta
+Anotei em `ideas/contrato-managed-repo.md`. Continua sem spec.
+
+- Sem `AGENTS.md`, o repols procura `.cursorrules`, `CLAUDE.md` ou outro arquivo conhecido de agente de IA.
+- Se achar, cria o `AGENTS.md` — o arquivo que você toma como o mais universal para isso —, move as regras do arquivo anterior para ele, e no arquivo anterior fica só a regra de ler o `AGENTS.md` e tratá-lo como o arquivo de regras daquele repo.
+- No final do `AGENTS.md`, novo ou já existente, entra a regra de ler e obedecer o `.managed-repo`.
+- Repositório sem git inicializado fica com a sigla `G!`.
+
+A lista fechada do que mais entra em "outro arquivo conhecido", e o caso de haver mais de um desses arquivos, ficaram em aberto.
+
+A animação das specs e o resto da tela continuam para a conversa visual.
+
+Próximo passo: a parte visual, quando você quiser.
+
+## Turno 6 — 2026-12-11 20:32 (ed-z2)
+
+### Prompt
+Pesquisa na Internet qual arquivo cada Agente de IA dos mais famosos usa para colocar suas regras num repo.
+
+### Resposta
+Pesquisa de 2026-12-11, anotada em `ideas/pesquisa-arquivos-de-agente.md`. Não escolhi quais arquivos a tabela do repols migra.
+
+O arquivo compartilhado é o `AGENTS.md`. O site [agents.md](https://agents.md/) é o formato aberto, hoje sob a Linux Foundation. Gemini CLI e Aider estão na lista e, na mesma página, têm FAQ de configuração: não carregam esse arquivo sozinhos.
+
+| Agente | Arquivo no repositório | `AGENTS.md` |
+|---|---|---|
+| Cursor | `.cursor/rules/*.mdc` | Sim, na raiz e em subpastas |
+| Claude Code | `CLAUDE.md` ou `.claude/CLAUDE.md` | Só se não houver `CLAUDE.md` nem `CLAUDE.local.md` (v2.1.277+) |
+| Codex | `AGENTS.md` | É o arquivo |
+| GitHub Copilot | `.github/copilot-instructions.md` e `.github/instructions/*.instructions.md` | Sim; na raiz também aceita um `CLAUDE.md` ou um `GEMINI.md` |
+| Gemini CLI | `GEMINI.md` | Só se `context.fileName` em `.gemini/settings.json` incluir o nome |
+| OpenCode | `AGENTS.md` | Sim; na pasta sem ele, lê `CLAUDE.md` |
+| Junie | `.junie/AGENTS.md`; senão `AGENTS.md` mais `.junie/rules`; legado `.junie/guidelines.md` | Sim |
+| Zed | O primeiro que existir: `.rules`, `.cursorrules`, `.windsurfrules`, `.clinerules`, `.github/copilot-instructions.md`, `AGENT.md`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` | Só se nenhum anterior existir |
+| Cline | `.clinerules/` ou `.cline/rules/` | Sim; também lê `.cursorrules` e `.windsurfrules` |
+| Continue | `.continue/rules/*.md` | Não aparece na doc de rules |
+| Windsurf / Devin | `.windsurf/rules/` e o legado `.windsurfrules`; Devin prefere `.devin/rules/` | Sim |
+| Amp | `AGENTS.md` | Sim; sem ele, inclui `AGENT.md` ou `CLAUDE.md` |
+| Roo Code | `.roo/rules/`; senão `.roorules` | Sim, `AGENTS.md` ou `AGENT.md` |
+| Amazon Q | `.amazonq/rules/*.md` | Não consta na doc da AWS |
+| Kiro | `.kiro/steering/*.md` | Não confirmei |
+| Aider | Nenhum automático | A FAQ do formato manda configurar em `.aider.conf.yml`; o YAML não veio no texto lido |
+
+`.cursorrules` não está na página de rules do Cursor que abri. A doc da AWS ainda o chama de legado. Zed e Cline ainda leem esse nome.
+
+O site agents.md cita também Factory, goose, Warp, Autopilot da UiPath, Kilo Code, Phoenix, Ona e Augment Code. Não abri o manual de cada um.
+
+Para o plano de migrar: cabe mover o texto e deixar um ponteiro em arquivo único (`CLAUDE.md`, `GEMINI.md`, `.cursorrules`, `.windsurfrules`, `.roorules`, `.junie/guidelines.md`). Pasta de vários arquivos pede outro tratamento (`.cursor/rules/`, `.clinerules/`, `.continue/rules/`, `.amazonq/rules/`, `.kiro/steering/`, `.roo/rules/`, `.junie/rules/`, `.devin/rules/`, `.windsurf/rules/`). O Zed usa só o primeiro arquivo da lista dele: um ponteiro em `.cursorrules` pode ser a única coisa que o carregador entrega.
+
+Próximo passo: escolher quais desses arquivos a tabela de compatibilidade migra, ou seguir para a parte visual.
+
+## Turno 7 — 2026-12-11 20:39 (ed-z2)
+
+### Prompt
+A ideia é não destruir o repositório de ninguém, então é melhor colocar TODOS esses na tabela de compatibilidade e quando achar um ou mais desses arquivos no REPO, o repocli deve colocar a regra para usar também o `.managed-repo` como um arquivo com regras.
+
+### Resposta
+Anotei em `ideas/contrato-managed-repo.md`. Continua sem spec.
+
+A tabela de compatibilidade leva todos os arquivos da pesquisa. O CLI não move nem apaga regra que já existe. Ao achar um ou mais desses arquivos, acrescenta em cada um a regra de usar também o `.managed-repo` como arquivo de regras.
+
+Dois casos que o texto não separou, e que registrei para o repo continuar inteiro:
+
+- Se o alvo é uma pasta de regras, o acréscimo é um arquivo novo dentro dela. Os que já estão lá não são editados.
+- Se nenhum desses arquivos existir, o CLI cria um `AGENTS.md` só com essa regra.
+
+Próximo passo: a parte visual, quando você quiser.
