@@ -9,7 +9,8 @@ use crate::config::Config;
 use crate::init::init_with;
 use crate::managed::COMPAT_RULES;
 use crate::render::{self, Layout};
-use crate::menu::{self, MenuChoice};
+use crate::menu::{self, MenuChoice, RemoveChoice};
+use crate::remove::{self, Mode};
 use crate::scan::{self, Choice};
 use crate::update;
 
@@ -63,6 +64,8 @@ pub enum Command {
         #[arg(long)]
         force: bool,
     },
+    /// Removes repositories from management.
+    Remove,
 }
 
 pub fn run() -> Result<(), String> {
@@ -105,6 +108,7 @@ pub fn run() -> Result<(), String> {
         }
         Some(Command::Scan { path, quiet, force }) => run_scan(path, quiet, force),
         Some(Command::Update { path, all, quiet, force }) => run_update(path, all, quiet, force),
+        Some(Command::Remove) => run_remove(),
     }
 }
 
@@ -121,11 +125,15 @@ fn run_scan(path: Option<String>, quiet: bool, force: bool) -> Result<(), String
     for repo in &found.managed {
         println!("  {}", repo.display());
     }
-    println!("Outside: {}", found.outsiders.len());
+    println!("Not Managed: {}", found.outsiders.len());
     let choice = if let Some(choice) = scan::resolve_choice(quiet, force) {
         choice
     } else {
-        ask_scan(&found)?
+        let choice = ask_scan(&found)?;
+        if !matches!(choice, Choice::Stop) {
+            println!();
+        }
+        choice
     };
     let color = render::color_enabled(std::env::var_os("NO_COLOR").is_some(), io::stdout().is_terminal());
     let mut failed = false;
@@ -167,6 +175,35 @@ fn paint_outcome(text: &str, success: bool, color: bool) -> String {
     }
     let code = if success { "\u{1b}[32m" } else { "\u{1b}[31m" };
     format!("{code}{text}\u{1b}[0m")
+}
+
+fn run_remove() -> Result<(), String> {
+    let config = Config::load()?;
+    if config.repos.is_empty() {
+        println!("No managed repositories.");
+        return Ok(());
+    }
+    let (mode, picks) = match menu::ask_remove(&config.repos)? {
+        RemoveChoice::Cancel => return Ok(()),
+        RemoveChoice::ListOnly(picks) => (Mode::ListOnly, picks),
+        RemoveChoice::ListAndFolder(picks) => (Mode::ListAndFolder, picks),
+    };
+    println!();
+    let color = render::color_enabled(std::env::var_os("NO_COLOR").is_some(), io::stdout().is_terminal());
+    let mut failed = false;
+    remove::execute(&config.repos, &picks, mode, &Config::path(), |path, error| {
+        for line in remove::lines(path, mode, error) {
+            println!("{}", paint_outcome(&line, error.is_none(), color));
+        }
+        if error.is_some() {
+            failed = true;
+        }
+    })?;
+    if failed {
+        println!();
+        std::process::exit(1);
+    }
+    Ok(())
 }
 
 fn ask_scan(found: &scan::Discovery) -> Result<Choice, String> {
@@ -238,6 +275,7 @@ mod tests {
         assert!(help.contains("init"));
         assert!(help.contains("scan"));
         assert!(help.contains("update"));
+        assert!(help.contains("remove"));
     }
 
     #[test]

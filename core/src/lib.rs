@@ -9,6 +9,7 @@ pub mod git;
 pub mod init;
 pub mod managed;
 pub mod menu;
+pub mod remove;
 pub mod render;
 pub mod scan;
 pub mod status;

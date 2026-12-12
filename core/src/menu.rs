@@ -12,7 +12,7 @@ use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 use crate::render;
 
-const ACTIONS: [&str; 3] = ["Exit", "Manage all", "Select"];
+const ACTIONS: [&str; 3] = ["Exit", "Select repos from list above", "Manage all repos above"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ActionKey {
@@ -65,10 +65,13 @@ impl Picks {
     }
 }
 
-pub fn step_action(current: usize, key: ActionKey) -> usize {
+pub fn step_action(current: usize, key: ActionKey, len: usize) -> usize {
+    if len == 0 {
+        return 0;
+    }
     match key {
         ActionKey::Left => current.saturating_sub(1),
-        ActionKey::Right => (current + 1).min(ACTIONS.len() - 1),
+        ActionKey::Right => (current + 1).min(len - 1),
     }
 }
 
@@ -122,16 +125,16 @@ pub fn ask_outside(paths: &[impl AsRef<Path>]) -> Result<MenuChoice, String> {
     let mut selecting = false;
     let view = ui.list_view(paths.len());
     ui.paint_rows(paths, &picks, scroll, view, false, false)?;
-    ui.paint_actions(action)?;
+    ui.paint_actions(&ACTIONS, action)?;
     loop {
         match ui.read_key()? {
             Key::Left if !selecting => {
-                action = step_action(action, ActionKey::Left);
-                ui.paint_actions(action)?;
+                action = step_action(action, ActionKey::Left, ACTIONS.len());
+                ui.paint_actions(&ACTIONS, action)?;
             }
             Key::Right if !selecting => {
-                action = step_action(action, ActionKey::Right);
-                ui.paint_actions(action)?;
+                action = step_action(action, ActionKey::Right, ACTIONS.len());
+                ui.paint_actions(&ACTIONS, action)?;
             }
             Key::Enter if !selecting => match action {
                 0 => {
@@ -139,14 +142,14 @@ pub fn ask_outside(paths: &[impl AsRef<Path>]) -> Result<MenuChoice, String> {
                     return Ok(MenuChoice::Exit);
                 }
                 1 => {
-                    ui.end_line()?;
-                    return Ok(MenuChoice::ManageAll);
-                }
-                _ => {
                     selecting = true;
                     scroll = scroll_window(picks.cursor, scroll, view);
                     ui.paint_rows(paths, &picks, scroll, view, true, true)?;
                     ui.paint_hint()?;
+                }
+                _ => {
+                    ui.end_line()?;
+                    return Ok(MenuChoice::ManageAll);
                 }
             },
             Key::Esc if !selecting => {
@@ -184,6 +187,87 @@ pub fn ask_outside(paths: &[impl AsRef<Path>]) -> Result<MenuChoice, String> {
     }
 }
 
+const REMOVE_ACTIONS: [&str; 3] = [
+    "cancel",
+    "remove from this list only",
+    "remove from this list and the config from the repo folder",
+];
+
+const REMOVE_HINT: &str = "Select repos you want to remove with SPACE, then press ENTER to confirm or ESC to exit.";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RemoveChoice {
+    Cancel,
+    ListOnly(Vec<usize>),
+    ListAndFolder(Vec<usize>),
+}
+
+pub fn ask_remove(paths: &[impl AsRef<Path>]) -> Result<RemoveChoice, String> {
+    let mut ui = Ui::enter()?;
+    let mut picks = Picks::new(paths.len());
+    let mut scroll = 0usize;
+    let view = ui.list_view(paths.len());
+    ui.paint_rows(paths, &picks, scroll, view, true, false)?;
+    ui.paint_line(REMOVE_HINT)?;
+    loop {
+        match ui.read_key()? {
+            Key::Up => {
+                picks.apply(PickKey::Up);
+                scroll = scroll_window(picks.cursor, scroll, view);
+                ui.paint_rows(paths, &picks, scroll, view, true, true)?;
+                ui.paint_line(REMOVE_HINT)?;
+            }
+            Key::Down => {
+                picks.apply(PickKey::Down);
+                scroll = scroll_window(picks.cursor, scroll, view);
+                ui.paint_rows(paths, &picks, scroll, view, true, true)?;
+                ui.paint_line(REMOVE_HINT)?;
+            }
+            Key::Space => {
+                picks.apply(PickKey::Space);
+                ui.paint_rows(paths, &picks, scroll, view, true, true)?;
+                ui.paint_line(REMOVE_HINT)?;
+            }
+            Key::Enter => break,
+            Key::Esc => {
+                ui.end_line()?;
+                return Ok(RemoveChoice::Cancel);
+            }
+            Key::Cancel => return Err("interrupted".to_string()),
+            _ => {}
+        }
+    }
+    let chosen = picks.confirmed();
+    let mut action = 0usize;
+    ui.paint_actions(&REMOVE_ACTIONS, action)?;
+    loop {
+        match ui.read_key()? {
+            Key::Left => {
+                action = step_action(action, ActionKey::Left, REMOVE_ACTIONS.len());
+                ui.paint_actions(&REMOVE_ACTIONS, action)?;
+            }
+            Key::Right => {
+                action = step_action(action, ActionKey::Right, REMOVE_ACTIONS.len());
+                ui.paint_actions(&REMOVE_ACTIONS, action)?;
+            }
+            Key::Enter => {
+                ui.end_line()?;
+                return Ok(match action {
+                    1 => RemoveChoice::ListOnly(chosen),
+                    2 => RemoveChoice::ListAndFolder(chosen),
+                    _ => RemoveChoice::Cancel,
+                });
+            }
+            Key::Esc => {
+                ui.end_line()?;
+                return Ok(RemoveChoice::Cancel);
+            }
+            Key::Cancel => return Err("interrupted".to_string()),
+            _ => {}
+        }
+    }
+}
+
 struct Ui {
     color: bool,
     width: usize,
@@ -210,28 +294,45 @@ impl Ui {
     }
 
     fn list_view(&self, len: usize) -> usize {
-        self.rows.saturating_sub(1).min(len)
+        self.rows.saturating_sub(2).min(len)
     }
 
-    fn paint_actions(&mut self, current: usize) -> Result<(), String> {
+    fn paint_actions(&mut self, labels: &[&str], current: usize) -> Result<(), String> {
         let mut stdout = io::stdout();
         stdout.queue(MoveToColumn(0)).map_err(term)?;
         stdout.queue(Clear(ClearType::CurrentLine)).map_err(term)?;
-        for (index, label) in ACTIONS.iter().enumerate() {
+        let mut used = 0usize;
+        for (index, label) in labels.iter().enumerate() {
             if index > 0 {
+                if used + 2 >= self.width {
+                    break;
+                }
                 stdout.queue(Print("  ")).map_err(term)?;
+                used += 2;
             }
-            self.paint(&mut stdout, &action_text(label, index == current), index == current)?;
+            let text = action_text(label, index == current);
+            let room = self.width.saturating_sub(used);
+            let shown = if text.width() > room { fit(&text, room) } else { text.clone() };
+            let complete = shown == text;
+            self.paint(&mut stdout, &shown, index == current && complete)?;
+            used += shown.width();
+            if !complete {
+                break;
+            }
         }
         stdout.flush().map_err(term)?;
         Ok(())
     }
 
     fn paint_hint(&mut self) -> Result<(), String> {
+        self.paint_line(SELECT_HINT)
+    }
+
+    fn paint_line(&mut self, text: &str) -> Result<(), String> {
         let mut stdout = io::stdout();
         stdout.queue(MoveToColumn(0)).map_err(term)?;
         stdout.queue(Clear(ClearType::CurrentLine)).map_err(term)?;
-        stdout.queue(Print(fit(SELECT_HINT, self.width))).map_err(term)?;
+        stdout.queue(Print(fit(text, self.width))).map_err(term)?;
         stdout.flush().map_err(term)?;
         Ok(())
     }
@@ -246,8 +347,8 @@ impl Ui {
         rewind: bool,
     ) -> Result<(), String> {
         let mut stdout = io::stdout();
-        if rewind && view > 0 {
-            stdout.queue(MoveToPreviousLine(view as u16)).map_err(term)?;
+        if rewind {
+            stdout.queue(MoveToPreviousLine((view + 1) as u16)).map_err(term)?;
         }
         for row in 0..view {
             let index = scroll + row;
@@ -263,6 +364,9 @@ impl Ui {
             self.paint(&mut stdout, &fit(&text, self.width), selecting && index == picks.cursor)?;
             stdout.queue(Print("\r\n")).map_err(term)?;
         }
+        stdout.queue(MoveToColumn(0)).map_err(term)?;
+        stdout.queue(Clear(ClearType::CurrentLine)).map_err(term)?;
+        stdout.queue(Print("\r\n")).map_err(term)?;
         stdout.flush().map_err(term)?;
         Ok(())
     }
@@ -370,10 +474,15 @@ mod tests {
 
     #[test]
     fn action_stops_at_the_ends() {
-        assert_eq!(step_action(0, ActionKey::Left), 0);
-        assert_eq!(step_action(0, ActionKey::Right), 1);
-        assert_eq!(step_action(2, ActionKey::Right), 2);
-        assert_eq!(step_action(2, ActionKey::Left), 1);
+        assert_eq!(step_action(0, ActionKey::Left, 3), 0);
+        assert_eq!(step_action(0, ActionKey::Right, 3), 1);
+        assert_eq!(step_action(2, ActionKey::Right, 3), 2);
+        assert_eq!(step_action(2, ActionKey::Left, 3), 1);
+        assert_eq!(REMOVE_ACTIONS[0], "cancel");
+        assert_eq!(
+            ACTIONS,
+            ["Exit", "Select repos from list above", "Manage all repos above"]
+        );
     }
 
     #[test]

@@ -56,6 +56,12 @@ impl Config {
         self.repos.push(path);
         true
     }
+
+    pub fn remove(&mut self, path: &Path) -> bool {
+        let before = self.repos.len();
+        self.repos.retain(|repo| repo != path);
+        self.repos.len() != before
+    }
 }
 
 fn config_dir() -> PathBuf {
@@ -94,6 +100,9 @@ mod tests {
         let again = Config::load_from(&path).unwrap();
         assert_eq!(again.repos.len(), 2);
         assert_eq!(again, config);
+        assert!(config.remove(Path::new("D:/proj/a")));
+        assert!(!config.remove(Path::new("D:/proj/a")));
+        assert_eq!(config.repos, vec![PathBuf::from("D:/proj/b")]);
     }
 
     #[test]
