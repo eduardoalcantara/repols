@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use crate::domain::ManagedRepo;
+use crate::domain::{GitHost, GitInfo, ManagedRepo, RepoStatus, TaskCounts};
 use crate::git::inspect;
 use crate::managed::ManagedFile;
 use crate::status::derive;
@@ -43,6 +43,29 @@ pub fn load(path: &Path, fetch: bool) -> ManagedRepo {
 
 pub fn load_all(paths: &[PathBuf], fetch: bool) -> Vec<ManagedRepo> {
     paths.iter().map(|path| load(path, fetch)).collect()
+}
+
+/// Pasta registrada que não existe mais. Sem git, tasks ou data.
+pub fn not_found(path: &Path) -> ManagedRepo {
+    let path = crate::config::plain_path(path.to_path_buf());
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    ManagedRepo {
+        name,
+        path,
+        git: GitInfo {
+            host: GitHost::NoGit,
+            ahead: None,
+            behind: None,
+            dirty: false,
+            has_remote: false,
+        },
+        tasks: TaskCounts::default(),
+        status: RepoStatus::NotFound,
+        updated_at: None,
+    }
 }
 
 #[cfg(test)]
@@ -119,5 +142,14 @@ mod tests {
         let repo = load(&path, false);
         assert_eq!(repo.name, "table-cli");
         assert_ne!(repo.git.host, GitHost::NoGit);
+    }
+
+    #[test]
+    fn a_missing_path_is_not_found_without_a_date() {
+        let repo = not_found(Path::new(r"D:\proj\gone"));
+        assert_eq!(repo.name, "gone");
+        assert_eq!(repo.status, RepoStatus::NotFound);
+        assert!(repo.updated_at.is_none());
+        assert_eq!(repo.tasks, TaskCounts::default());
     }
 }

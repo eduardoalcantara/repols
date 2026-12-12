@@ -14,6 +14,7 @@ pub enum RepoStatus {
     Forgotten,
     NoInfo,
     NoTasks,
+    NotFound,
     Custom(String),
 }
 
@@ -26,6 +27,7 @@ impl RepoStatus {
             Self::Forgotten => "FORGOTTEN",
             Self::NoInfo => "NO INFO",
             Self::NoTasks => "NO TASKS",
+            Self::NotFound => "NOT FOUND",
             Self::Custom(text) => text,
         }
     }
@@ -44,8 +46,10 @@ pub struct TaskCounts {
 pub enum GitHost {
     GitHub,
     GitLab,
-    /// Fora de GitHub e GitLab, ou os dois no mesmo repo.
+    /// GitHub e GitLab no mesmo repo.
     Other,
+    /// Remoto que não é GitHub nem GitLab.
+    External,
     NoGit,
 }
 
@@ -55,6 +59,7 @@ impl GitHost {
             Self::GitHub => "GH",
             Self::GitLab => "GL",
             Self::Other => "G2",
+            Self::External => "GX",
             Self::NoGit => "G!",
         }
     }
@@ -89,6 +94,7 @@ mod tests {
     fn status_labels_are_stable() {
         assert_eq!(RepoStatus::Active.label(), "ACTIVE");
         assert_eq!(RepoStatus::NoInfo.label(), "NO INFO");
+        assert_eq!(RepoStatus::NotFound.label(), "NOT FOUND");
         assert_eq!(RepoStatus::Custom("HOLD".into()).label(), "HOLD");
     }
 
@@ -97,6 +103,7 @@ mod tests {
         assert_eq!(GitHost::GitHub.sigil(), "GH");
         assert_eq!(GitHost::GitLab.sigil(), "GL");
         assert_eq!(GitHost::Other.sigil(), "G2");
+        assert_eq!(GitHost::External.sigil(), "GX");
         assert_eq!(GitHost::NoGit.sigil(), "G!");
     }
 

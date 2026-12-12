@@ -4,12 +4,13 @@ use std::io::{self, IsTerminal};
 
 use clap::{CommandFactory, Parser, Subcommand};
 
-use crate::collect::load_all;
+use crate::collect::{self, load_all};
 use crate::config::Config;
+use crate::domain::CLI_VERSION;
 use crate::init::init_with;
-use crate::managed::COMPAT_RULES;
+use crate::managed::{self, COMPAT_RULES};
 use crate::render::{self, Layout};
-use crate::menu::{self, MenuChoice, MissingChoice, RemoveChoice};
+use crate::menu::{self, MenuChoice, MissingChoice, RemoveChoice, UpdateChoice};
 use crate::remove::{self, Mode};
 use crate::scan::{self, Choice};
 use crate::update;
@@ -71,13 +72,21 @@ pub enum Command {
     Remove,
 }
 
+/// Linha em branco do fim, quando a saída não é um terminal.
+/// No terminal a última linha da tela já está fechada, e esta quebra extra aparece como a segunda linha em branco.
+pub fn trailing_blank() {
+    if !io::stdout().is_terminal() {
+        println!();
+    }
+}
+
 pub fn run() -> Result<(), String> {
     let cli = match Cli::try_parse() {
         Ok(cli) => cli,
         Err(err) => {
             render::print_opening(false);
             err.print().map_err(|e| format!("write message: {e}"))?;
-            println!();
+            trailing_blank();
             std::process::exit(err.exit_code());
         }
     };
@@ -87,16 +96,19 @@ pub fn run() -> Result<(), String> {
         None => {
             let mut cmd = Cli::command();
             let help = cmd.render_help();
-            println!("{help}");
+            print!("{help}");
             Ok(())
         }
         Some(Command::List { fetch, sort }) => {
-            let (mut repos, missing) = {
+            let (mut repos, missing, outdated) = {
                 let _dots = render::Dots::start();
                 let config = Config::load()?;
                 let missing = config.missing();
+                let outdated = outdated_repos(&config.repos);
                 let present: Vec<_> = config.repos.iter().filter(|path| path.is_dir()).cloned().collect();
-                (load_all(&present, fetch), missing)
+                let mut repos = load_all(&present, fetch);
+                repos.extend(missing.iter().map(|path| collect::not_found(path)));
+                (repos, missing, outdated)
             };
             render::sort_repos(&mut repos, &sort);
             let layout = Layout {
@@ -105,7 +117,9 @@ pub fn run() -> Result<(), String> {
                 show_drive: cfg!(windows),
             };
             print!("{}", render::render(&repos, layout));
-            review_missing(&missing, color)?;
+            if review_missing(&missing, color)? {
+                review_updates(&outdated, color)?;
+            }
             Ok(())
         }
         Some(Command::Init { path }) => {
@@ -124,15 +138,17 @@ fn use_color(no_color: bool) -> bool {
 }
 
 fn run_scan(path: Option<String>, quiet: bool, force: bool, color: bool) -> Result<(), String> {
-    let (found, missing) = {
+    let (found, missing, outdated) = {
         let _dots = render::Dots::start();
         let found = if let Some(path) = path {
             scan::discover(std::path::Path::new(&path))?
         } else {
             scan::discover_all_drives()
         };
-        let missing = Config::load()?.missing();
-        (found, missing)
+        let config = Config::load()?;
+        let missing = config.missing();
+        let outdated = outdated_repos(&config.repos);
+        (found, missing, outdated)
     };
     println!("Managed: {}", found.managed.len());
     for repo in &found.managed {
@@ -155,23 +171,25 @@ fn run_scan(path: Option<String>, quiet: bool, force: bool, color: bool) -> Resu
             failed = true;
         }
     })?;
-    review_missing(&missing, color)?;
+    if review_missing(&missing, color)? {
+        review_updates(&outdated, color)?;
+    }
     if failed {
-        println!();
+        trailing_blank();
         std::process::exit(1);
     }
     Ok(())
 }
 
-fn review_missing(missing: &[std::path::PathBuf], color: bool) -> Result<(), String> {
+fn review_missing(missing: &[std::path::PathBuf], color: bool) -> Result<bool, String> {
     if missing.is_empty() {
-        return Ok(());
+        return Ok(true);
     }
     if !io::stdout().is_terminal() {
         for path in missing {
             println!("{}", missing_prompt(path));
         }
-        return Ok(());
+        return Ok(true);
     }
     println!();
     for (index, path) in missing.iter().enumerate() {
@@ -181,7 +199,7 @@ fn review_missing(missing: &[std::path::PathBuf], color: bool) -> Result<(), Str
         println!("{}", paint_outcome(&missing_prompt(path), false, color));
         println!();
         match menu::ask_missing(color)? {
-            MissingChoice::Exit => return Ok(()),
+            MissingChoice::Exit => return Ok(false),
             MissingChoice::Maintain => {}
             MissingChoice::Remove => {
                 println!();
@@ -192,11 +210,69 @@ fn review_missing(missing: &[std::path::PathBuf], color: bool) -> Result<(), Str
             }
         }
     }
+    Ok(true)
+}
+
+fn review_updates(outdated: &[std::path::PathBuf], color: bool) -> Result<(), String> {
+    if outdated.is_empty() {
+        return Ok(());
+    }
+    if !io::stdout().is_terminal() {
+        for path in outdated {
+            println!("{}", update_prompt(path));
+        }
+        return Ok(());
+    }
+    println!();
+    for (index, path) in outdated.iter().enumerate() {
+        if index > 0 {
+            println!();
+        }
+        println!("{}", paint_outcome(&update_prompt(path), false, color));
+        println!();
+        match menu::ask_update(color)? {
+            UpdateChoice::Exit => return Ok(()),
+            UpdateChoice::Skip => {}
+            UpdateChoice::Update => {
+                println!();
+                let marker = path.join(".managed-repo");
+                match managed::ManagedFile::replace_rules(&marker, CLI_VERSION) {
+                    Ok(_) => {
+                        let line = format!("{} is updated.", path.display());
+                        println!("{}", paint_outcome(&line, true, color));
+                    }
+                    Err(error) => {
+                        let line = format!("{} could not be updated because:", path.display());
+                        println!("{}", paint_outcome(&line, false, color));
+                        println!("{}", paint_outcome(&format!("[{error}]"), false, color));
+                    }
+                }
+            }
+        }
+    }
     Ok(())
+}
+
+fn outdated_repos(repos: &[std::path::PathBuf]) -> Vec<std::path::PathBuf> {
+    repos
+        .iter()
+        .filter(|path| path.is_dir() && repo_needs_update(path))
+        .cloned()
+        .collect()
+}
+
+fn repo_needs_update(path: &std::path::Path) -> bool {
+    managed::ManagedFile::read(&path.join(".managed-repo"))
+        .map(|file| managed::needs_update(&file, CLI_VERSION))
+        .unwrap_or(false)
 }
 
 fn missing_prompt(path: &std::path::Path) -> String {
     format!("{} was not found. Do you want to: ", path.display())
+}
+
+fn update_prompt(path: &std::path::Path) -> String {
+    format!("{} needs an update. Do you want to: ", path.display())
 }
 
 fn drop_registered(path: &std::path::Path) -> Result<(), String> {
@@ -256,7 +332,7 @@ fn run_remove(color: bool) -> Result<(), String> {
         }
     })?;
     if failed {
-        println!();
+        trailing_blank();
         std::process::exit(1);
     }
     Ok(())
@@ -333,6 +409,8 @@ mod tests {
         assert!(help.contains("update"));
         assert!(help.contains("remove"));
         assert!(help.contains("--no-color"));
+        assert!(help.ends_with('\n'));
+        assert!(!help.ends_with("\n\n"));
     }
 
     #[test]
@@ -390,6 +468,14 @@ mod tests {
         let path = std::path::Path::new(r"D:\proj\gone");
         let line = missing_prompt(path);
         assert_eq!(line, r"D:\proj\gone was not found. Do you want to: ");
+        assert!(paint_outcome(&line, false, true).contains("\u{1b}[31m"));
+    }
+
+    #[test]
+    fn an_outdated_repo_is_asked_in_red() {
+        let path = std::path::Path::new(r"D:\proj\old");
+        let line = update_prompt(path);
+        assert_eq!(line, r"D:\proj\old needs an update. Do you want to: ");
         assert!(paint_outcome(&line, false, true).contains("\u{1b}[31m"));
     }
 }

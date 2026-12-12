@@ -2,6 +2,26 @@
 
 Entrada nova no topo.
 
+## 2026-12-12 — NOT FOUND e versão 0.2.0
+
+Um caminho registrado que não é mais pasta continua na lista, em vermelho, com status `NOT FOUND` e sem git nem tasks. No fim do `list` e do `scan`, um `.managed-repo` antigo pergunta `Exit`, `Update` ou `Skip`, um por vez. A versão do arquivo passa a `0.2.0` e as regras pedem `stack` e `description`. O que já estava preenchido permanece.
+
+## 2026-12-12 — uma linha em branco no terminal
+
+A última linha da tela já fecha sozinha. No terminal, a linha em branco do fim do programa aparecia como a segunda. Essa linha fica só quando a saída não é um terminal.
+
+## 2026-12-12 — uma linha em branco
+
+A ajuda sem comando já traz a quebra final. O `println!` em cima dela, somado ao fim do programa, deixava duas linhas em branco.
+
+## 2026-12-12 — GX
+
+`GX` é o remoto fora de GitHub e GitLab. `G2` fica para o repo que tem os dois.
+
+## 2026-12-12 — legenda das siglas
+
+O `list` fecha com uma linha que explica `GH`, `GL`, `G2`, `G!`, `R:!`, `R:`, `L:`, `-` e `*`.
+
 ## 2026-12-12 — espaço entre os grupos
 
 A linha ganha um espaço a mais entre data e nome, status e git. Entre o git e as barras continua um espaço.

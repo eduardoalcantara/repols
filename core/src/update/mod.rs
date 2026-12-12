@@ -83,7 +83,13 @@ mod tests {
 
         let after = ManagedFile::read(&repo.join(".managed-repo")).unwrap();
         assert_eq!(after.version, "0.1.0");
-        assert_eq!(after.data, before.data);
+        assert_eq!(after.data.updated_at, before.data.updated_at);
+        assert_eq!(after.data.prompt, before.data.prompt);
+        assert!(after.data.stack.is_empty());
+        assert!(after.data.description.is_empty());
+        let raw = fs::read_to_string(repo.join(".managed-repo")).unwrap();
+        assert!(raw.contains("stack = \"\""));
+        assert!(raw.contains("description = \"\""));
         assert!(after.rules.contains("before the commit"));
         assert!(plan(&[repo], "0.1.0").unwrap().is_empty());
     }

@@ -47,6 +47,8 @@ pub fn render(repos: &[ManagedRepo], layout: Layout) -> String {
         out.push_str(&render_row(repo, name_width, status_width, layout));
         out.push('\n');
     }
+    out.push_str(GIT_LEGEND);
+    out.push('\n');
     out
 }
 
@@ -163,21 +165,39 @@ fn next_dot(waited_ms: u64, step_ms: u64) -> (u64, bool) {
 }
 
 fn render_row(repo: &ManagedRepo, name_width: usize, status_width: usize, layout: Layout) -> String {
+    let not_found = matches!(repo.status, RepoStatus::NotFound);
     let prefix = prefix(repo, name_width, layout.show_drive);
-    let git = git_text(&repo.git);
+    let git = if not_found { String::new() } else { git_text(&repo.git) };
     let status_label = repo.status.label();
+    let status_body = if not_found {
+        status_label.to_string()
+    } else {
+        paint(status_label, status_color(&repo.status), layout.color)
+    };
     let status = format!(
-        "{}{}",
-        paint(status_label, status_color(&repo.status), layout.color),
+        "{status_body}{}",
         " ".repeat(status_width.saturating_sub(width(status_label)))
     );
     let fixed = width(&prefix) + 2 + status_width + 2 + width(&git);
     let budget = layout.width.saturating_sub(fixed + 1);
-    let bars = render_bars(&repo.tasks, budget, layout.color);
-    if bars.is_empty() {
-        format!("{prefix}  {status}  {git}")
+    let bars = if not_found {
+        String::new()
+    } else {
+        render_bars(&repo.tasks, budget, layout.color)
+    };
+    let line = if bars.is_empty() {
+        if git.is_empty() {
+            format!("{prefix}  {status}")
+        } else {
+            format!("{prefix}  {status}  {git}")
+        }
     } else {
         format!("{prefix}  {status}  {git} {bars}")
+    };
+    if not_found {
+        paint(&line, RED, layout.color)
+    } else {
+        line
     }
 }
 
@@ -221,6 +241,8 @@ fn drive_label(path: &Path) -> Option<String> {
     }
     None
 }
+
+const GIT_LEGEND: &str = "GH GitHub, GL GitLab, G2 both, GX other remote git, G! no git, R:! no remote, R: remote ahead, L: local ahead, - no upstream, * dirty";
 
 fn git_text(info: &GitInfo) -> String {
     if info.host == GitHost::NoGit {
@@ -331,6 +353,7 @@ fn status_color(status: &RepoStatus) -> &'static str {
         RepoStatus::Forgotten => GRAY,
         RepoStatus::NoInfo => DARK_GRAY,
         RepoStatus::NoTasks | RepoStatus::Custom(_) => BRIGHT_WHITE,
+        RepoStatus::NotFound => RED,
     }
 }
 
@@ -529,6 +552,30 @@ mod tests {
     }
 
     #[test]
+    fn a_missing_repo_is_a_red_row_without_git() {
+        let repos = vec![repo(
+            "gone",
+            r"D:\proj\gone",
+            RepoStatus::NotFound,
+            TaskCounts::default(),
+            git(GitHost::NoGit, false, None, None, false),
+            None,
+        )];
+        let plain = render(&repos, Layout { width: 80, color: false, show_drive: true });
+        let line = plain.lines().next().unwrap();
+        assert!(line.contains("D:"));
+        assert!(line.contains("gone"));
+        assert!(line.contains("NOT FOUND"));
+        assert!(!line.contains("G!"));
+        assert!(!line.contains("202"));
+        let colored = render(&repos, Layout { width: 80, color: true, show_drive: true });
+        let red_at = colored.find(RED).unwrap();
+        let name_at = colored.find("gone").unwrap();
+        let status_at = colored.find("NOT FOUND").unwrap();
+        assert!(red_at < name_at && name_at < status_at);
+    }
+
+    #[test]
     fn a_dot_is_due_once_per_second() {
         let (waited, due) = next_dot(0, 50);
         assert_eq!((waited, due), (50, false));
@@ -564,6 +611,7 @@ mod tests {
             repo("dirty", "D:/c", RepoStatus::Late, TaskCounts::default(), git(GitHost::Other, false, None, None, true), Some("2026-12-01T00:00:00Z")),
             repo("both", "D:/d", RepoStatus::Inactive, TaskCounts::default(), git(GitHost::Other, true, None, None, false), Some("2026-10-01T00:00:00Z")),
             repo("hub", "D:/e", RepoStatus::Forgotten, TaskCounts::default(), git(GitHost::GitHub, true, Some(2), Some(4), true), Some("2025-01-01T00:00:00Z")),
+            repo("other", "D:/f", RepoStatus::Active, TaskCounts::default(), git(GitHost::External, true, Some(0), Some(0), false), Some("2026-12-11T00:00:00Z")),
         ];
         let text = render(&repos, Layout { width: 140, color: false, show_drive: false });
         let lines: Vec<_> = text.lines().collect();
@@ -573,6 +621,8 @@ mod tests {
         assert!(lines[2].ends_with("R:! *"));
         assert!(lines[3].contains("G2 R:- L:-"));
         assert!(lines[4].contains("GH R:4 L:2 *"));
+        assert!(lines[5].contains("GX R:0 L:0"));
+        assert_eq!(lines.last().copied(), Some(GIT_LEGEND));
     }
 
     #[test]

@@ -79,7 +79,8 @@ fn classify_host(urls: &[String]) -> GitHost {
     match (github, gitlab) {
         (true, false) => GitHost::GitHub,
         (false, true) => GitHost::GitLab,
-        _ => GitHost::Other,
+        (true, true) => GitHost::Other,
+        (false, false) => GitHost::External,
     }
 }
 
@@ -224,7 +225,7 @@ mod tests {
 
         git(&repo, &["remote", "remove", "origin"]);
         git(&repo, &["remote", "add", "origin", "https://codeberg.org/example/repo.git"]);
-        assert_eq!(inspect(&repo, false).info.host, GitHost::Other);
+        assert_eq!(inspect(&repo, false).info.host, GitHost::External);
 
         git(&repo, &["remote", "set-url", "origin", bare.to_str().unwrap()]);
         git(&repo, &["add", "extra.txt"]);

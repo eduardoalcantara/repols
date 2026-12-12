@@ -18,6 +18,8 @@ Compatibility rules for repols.
 - Each file inside a state folder is a task. The count is recursive: subfolders count.
 - The task container is `container` (`specs` or `tasks`). The state folders are `to-do`, `doing` and `done`. An extra folder counts only when `extra` maps it to one of those three states.
 - Custom status is a feature. The AI asks the user whether they want a custom status or the defaults. The rules for each custom status live in this repository. When the feature is on, write the short text in `custom_status`.
+- Write `stack` in a few words: the languages and frameworks, for example rust+tauri or java21+angular19.
+- Write `description` in a few words: what this repository does.
 ";
 
 /// Seção 2. Campos vazios são informação ausente, não erro.
@@ -37,6 +39,10 @@ pub struct ManagedData {
     pub container: String,
     #[serde(default)]
     pub custom_status: String,
+    #[serde(default)]
+    pub stack: String,
+    #[serde(default)]
+    pub description: String,
     #[serde(default)]
     pub extra: BTreeMap<String, String>,
 }
@@ -227,5 +233,14 @@ mod tests {
         assert!(!needs_update(&file, "0.1.0"));
         file.version = "0.0.9".to_string();
         assert!(needs_update(&file, "0.1.0"));
+        file.version = "0.1.0".to_string();
+        assert!(needs_update(&file, CLI_VERSION));
+    }
+
+    #[test]
+    fn rules_name_stack_and_description() {
+        assert!(COMPAT_RULES.contains("rust+tauri"));
+        assert!(COMPAT_RULES.contains("java21+angular19"));
+        assert!(COMPAT_RULES.contains("Write `description` in a few words"));
     }
 }

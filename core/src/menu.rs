@@ -267,6 +267,7 @@ pub fn ask_remove(paths: &[impl AsRef<Path>], color: bool) -> Result<RemoveChoic
 }
 
 pub const MISSING_ACTIONS: [&str; 3] = ["Exit", "Remove", "Maintain"];
+pub const UPDATE_ACTIONS: [&str; 3] = ["Exit", "Update", "Skip"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MissingChoice {
@@ -308,6 +309,53 @@ pub fn ask_missing(color: bool) -> Result<MissingChoice, String> {
             Key::Esc => {
                 ui.end_line()?;
                 return Ok(missing_choice(action, false));
+            }
+            Key::Cancel => return Err("interrupted".to_string()),
+            _ => {}
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UpdateChoice {
+    Update,
+    Skip,
+    Exit,
+}
+
+/// `entered` falso é ESC: para de perguntar e deixa o arquivo como está.
+pub fn update_choice(action: usize, entered: bool) -> UpdateChoice {
+    if !entered {
+        return UpdateChoice::Exit;
+    }
+    match action {
+        1 => UpdateChoice::Update,
+        2 => UpdateChoice::Skip,
+        _ => UpdateChoice::Exit,
+    }
+}
+
+pub fn ask_update(color: bool) -> Result<UpdateChoice, String> {
+    let mut ui = Ui::enter(color)?;
+    let mut action = 0usize;
+    ui.paint_actions(&UPDATE_ACTIONS, action)?;
+    loop {
+        match ui.read_key()? {
+            Key::Left => {
+                action = step_action(action, ActionKey::Left, UPDATE_ACTIONS.len());
+                ui.paint_actions(&UPDATE_ACTIONS, action)?;
+            }
+            Key::Right => {
+                action = step_action(action, ActionKey::Right, UPDATE_ACTIONS.len());
+                ui.paint_actions(&UPDATE_ACTIONS, action)?;
+            }
+            Key::Enter => {
+                ui.end_line()?;
+                return Ok(update_choice(action, true));
+            }
+            Key::Esc => {
+                ui.end_line()?;
+                return Ok(update_choice(action, false));
             }
             Key::Cancel => return Err("interrupted".to_string()),
             _ => {}
@@ -531,6 +579,11 @@ mod tests {
             ["Exit", "Select repos from list above", "Manage all repos above"]
         );
         assert_eq!(MISSING_ACTIONS, ["Exit", "Remove", "Maintain"]);
+        assert_eq!(UPDATE_ACTIONS, ["Exit", "Update", "Skip"]);
+        assert_eq!(update_choice(0, true), UpdateChoice::Exit);
+        assert_eq!(update_choice(1, true), UpdateChoice::Update);
+        assert_eq!(update_choice(2, true), UpdateChoice::Skip);
+        assert_eq!(update_choice(1, false), UpdateChoice::Exit);
         assert_eq!(missing_choice(0, true), MissingChoice::Exit);
         assert_eq!(missing_choice(1, true), MissingChoice::Remove);
         assert_eq!(missing_choice(2, true), MissingChoice::Maintain);
