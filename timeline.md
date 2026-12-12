@@ -2,6 +2,18 @@
 
 Entrada nova no topo.
 
+## 2026-12-12 — rótulos do scan
+
+O menu do scan é `Exit`, `Select repos from list above` e `Manage all repos above`. A contagem de quem está de fora se chama `Not Managed`.
+
+## 2026-12-12 — menu e rótulo da barra
+
+Uma linha em branco separa a lista do menu. No `remove` e no `scan`, outra linha em branco fica depois da opção escolhida, antes do resultado. A barra curta mostra `7 to-do` antes de cair para `7`.
+
+## 2026-12-12 — remove
+
+`repols remove` marca repos na lista e confirma com `cancel`, `remove from this list only` ou `remove from this list and the config from the repo folder`. A segunda opção troca o `.managed-repo` por uma regra pedindo para apagar o arquivo e as regras que apontam para ele.
+
 ## 2026-12-11 — data no init
 
 O `list` não varre mais o disco. Sem commit e com `updated_at` vazio, o `init` grava nesse campo a data do arquivo mais recente, antes de criar o `.managed-repo` e de alterar os arquivos de agente. Um campo já preenchido permanece. Um commit deixa o campo vazio.

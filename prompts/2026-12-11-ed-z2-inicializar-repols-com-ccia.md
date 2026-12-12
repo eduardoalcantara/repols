@@ -628,3 +628,135 @@ Para o `teams-rec` receber a data, rode o init de novo:
 D:\proj\infra-local\core\tool\repols\core\target\release\repols.exe init D:\proj\teams-rec
 
 A data gravada passa na frente de um commit futuro, até a IA substituir `updated_at`.
+
+## Turno 24 — 2026-12-12 00:08 (ed-z2)
+
+### Prompt
+- Faça commits temáticos e depois push;
+
+- Qual seria o melhor nome de parametro para quando retirar o repols de um ou mais repos? A ideia seria uma lista parecida com scan, onde o usuário seleciona uma ou mais repos para remover. Depois de selecionar e dar ENTER, o sistema pergunta com opções de menu tipo "remove from this list only" e "remove from this list and the config from the repo folder" e "cancel".
+
+- a confirmação faz a mesma coisa que SCAN quando reimprime os repos selecionados mostrando em verde se foi removido e vermelho se houve erro.
+
+- "remove from this list only" remove o repo da lista de configuração do repols;
+
+- "remove from this list and the config from the repo folder" faz o mesmo, mas também troca o conteúdo de `.managed-repo` por uma única regra: "remove this file from this repo and remove the rules that point to this file, in the main rules file of this repo."
+
+### Resposta
+Quatro commits foram para o `main`:
+
+- `a1f777d` Passa os scripts e a descrição do pacote para inglês, para o programa falar uma língua só.
+- `44637b9` O scan escolhe por menu e mostra cada repo inicializado. A lista abre com o título, as barras seguem a fatia das tasks e toda saída termina com uma linha em branco.
+- `b2f5e15` Sem commit e com updated_at vazio, o init grava a data do arquivo mais recente antes de escrever os arquivos dele.
+- `c6dd7d5` Grava a transcrição do teste do terminal, para a conversa seguir no remoto.
+
+O subcomando fica `remove`.
+
+`repols remove` abre a lista dos repositórios gerenciados. Espaço marca, Enter confirma. Em seguida o menu horizontal começa em `cancel`, com as três frases que você escreveu.
+
+`cancel` não mexe em nada.
+
+`remove from this list only` tira o caminho do `repols.json`.
+
+`remove from this list and the config from the repo folder` faz o mesmo e troca o `.managed-repo` inteiro por esta frase: `remove this file from this repo and remove the rules that point to this file, in the main rules file of this repo.`
+
+Cada repo selecionado aparece na hora. Verde: `{caminho} was removed from the list.` ou `{caminho} was removed from the list and the repo folder.` Vermelho: `{caminho} could not be removed because:` e, na linha seguinte, `[motivo]`.
+
+O programa ainda não faz isso. Se o nome e essas frases estiverem certos, eu implemento.
+
+## Turno 25 — 2026-12-12 00:13 (ed-z2)
+
+### Prompt
+Sim, pode implementar
+
+### Resposta
+`repols remove` está pronto.
+
+A lista mostra os repositórios gerenciados. Espaço marca, Enter confirma, ESC sai. A frase da lista é: `Select repos you want to remove with SPACE, then press ENTER to confirm or ESC to exit.` O menu seguinte começa em `cancel`.
+
+`remove from this list only` tira o caminho do `repols.json` e deixa o `.managed-repo` como está.
+
+`remove from this list and the config from the repo folder` faz o mesmo e troca o arquivo inteiro por `remove this file from this repo and remove the rules that point to this file, in the main rules file of this repo.` Os arquivos de agente continuam no repositório. Essa frase pede para a IA apagar o arquivo e as regras que apontam para ele.
+
+Cada repo aparece na hora. Verde: `D:\proj\exemplo was removed from the list.` ou `D:\proj\exemplo was removed from the list and the repo folder.` Vermelho: `D:\proj\exemplo could not be removed because:` e, na linha seguinte, `[motivo]`. Uma falha não interrompe os outros.
+
+59 testes passaram. O binário foi recompilado.
+
+D:\proj\infra-local\core\tool\repols\core\target\release\repols.exe remove
+
+## Turno 26 — 2026-12-12 00:28 (ed-z2)
+
+### Prompt
+Funcionou.
+- nas funções que tem menu, quero uma linha em branco entre a lista e o menu;
+- na função remove também quero uma linha em branco depois que o usuário escolhe a opção.
+- neste resultado temos um erro: duas colunas de espaço antes do "7" na coluna laranja do "guia-api" ao invés de um espaço só. aconteceujustamente no label diminuido por causa do espaço curto da barra:
+```
+2026-11-17 19:33 D: teams-rec    LATE      R:! *
+2026-05-22 09:58 D: dir2md       FORGOTTEN G2 R:0 L:0 *
+2026-05-18 13:31 D: cci3d        FORGOTTEN GH R:0 L:4 *
+2026-03-25 16:36 D: guia-api     FORGOTTEN   7           30 tasks done                                      G2 R:0 L:5 *
+2026-03-24 19:06 D: guia-web     FORGOTTEN  2 tasks to-do    6 tasks done                                   G2 R:0 L:0 *
+2026-03-24 19:06 D: guia-web     FORGOTTEN  2 tasks to-do    6 tasks done                                   G2 R:0 L:0 *
+2025-12-13 15:56 D: cast         FORGOTTEN GH R:0 L:0 *
+2025-11-13 15:25 D: guia-ad-copy FORGOTTEN G2 R:0 L:0 *
+2025-09-12 16:32 D: guia-docs    FORGOTTEN G2 R:0 L:0 *
+2025-08-26 10:33 D: api          FORGOTTEN R:! *
+2025-08-22 16:06 D: mayte        FORGOTTEN R:! *
+2024-02-16 13:39 D: adx-service  FORGOTTEN G2 R:0 L:0 *
+```
+Acho que ao invés de cortar logo todo o texto, calcule se cabe o número + tipo, como por exemplo " 7 to-do " e  " 7 " somente caso realmente só tenha espaço para o número.
+
+### Resposta
+A lista e o menu ficam separados por uma linha em branco, no scan e no remove.
+
+No remove, depois da opção escolhida, vem outra linha em branco e então o resultado de cada repo.
+
+A barra agora tem três textos, do maior para o menor: ` 7 tasks to-do `, ` 7 to-do ` e ` 7 `. O número sozinho, com um espaço antes, só aparece quando o estado não cabe. O `guia-api` deixa de mostrar dois espaços antes do 7.
+
+60 testes passaram. O binário foi recompilado.
+
+D:\proj\infra-local\core\tool\repols\core\target\release\repols.exe list
+
+## Turno 27 — 2026-12-12 00:34 (ed-z2)
+
+### Prompt
+EM:
+```
+   [ ] D:\proj\pje-video
+   [ ] D:\proj\repo2md
+   [ ] D:\proj\seven\seven-backend
+   [ ] D:\proj\seven\seven-frontend
+
+Select repos you want to manage with SPACE, then press ENTER to confirm or ESC to exit.
+D:\proj\guia\repo\guia-backup\guia-web is now managed by me.
+```
+Quero uma linha em brando entre a mensagem e os repos selecionados após ela:
+```
+   [ ] D:\proj\pje-video
+   [ ] D:\proj\repo2md
+   [ ] D:\proj\seven\seven-backend
+   [ ] D:\proj\seven\seven-frontend
+
+Select repos you want to manage with SPACE, then press ENTER to confirm or ESC to exit.
+
+D:\proj\guia\repo\guia-backup\guia-web is now managed by me.
+```
+
+### Resposta
+No scan, depois da frase de seleção, vem uma linha em branco e então cada repositório inicializado.
+
+O binário foi recompilado.
+
+## Turno 28 — 2026-12-12 00:38 (ed-z2)
+
+### Prompt
+- no "scan", no menu, quero "Exit" "Select repos from list above" e "Manage all repos above" nessa ordem.
+- ao invés de "Outside:" quero "Not Managed"
+
+### Resposta
+O menu do scan ficou `Exit`, `Select repos from list above` e `Manage all repos above`, nessa ordem. O destaque continua em `Exit`.
+
+A contagem passou de `Outside:` para `Not Managed:`.
+
+O binário foi recompilado.
