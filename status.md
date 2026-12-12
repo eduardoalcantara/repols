@@ -24,7 +24,9 @@ Spec 02 concluída e em `specs/done/`: `.managed-repo` em TOML, leitura tolerant
 
 Spec 04 concluída e em `specs/done/`: git via binário, contagem recursiva, status por dias com fallback para o último commit. `list` ainda não busca (`fetch` só quando pedido). Leitura só de leitura do irmão `table-cli` coberta por teste; os irmãos não foram inicializados.
 
-Specs 03, 05 e 06 seguem em `specs/to-do/`.
+Spec 05 concluída e em `specs/done/`: `repols list` com `--sort` (padrão `updated`) e `--fetch` desligado. Larguras diferentes cobertas por teste com largura injetada. O `list` no terminal real só mostrou o cabeçalho: o config ainda não tem repositórios, e o terminal não foi redimensionado à mão.
+
+Specs 03 e 06 seguem em `specs/to-do/`.
 
 ## Tarefas concluídas
 
@@ -35,20 +37,22 @@ Specs 03, 05 e 06 seguem em `specs/to-do/`.
 - Spec 01: núcleo, domínio sem IO, config e ajuda sem parâmetros.
 - Spec 02: formato, leitura e criação única do `.managed-repo`.
 - Spec 04: git, tasks e status por dias.
+- Spec 05: `list`, barras, cores e `--sort`.
 
 ## Tarefas pendentes
 
-- Implementar as specs que restam, na ordem da macro (05 → 03 → 06).
+- Implementar as specs que restam, na ordem da macro (03 → 06).
 - Mover cada spec para `specs/done/` ao concluir.
 
 ## Riscos
 
 ## Próximos passos
 
-- Implementar a spec 05 (`list` e render).
+- Implementar a spec 03 (`init`, `scan`, `update`) em pasta temporária, sem mexer nos irmãos.
 
 ## Mudanças recentes
 
+- 2026-12-11: spec 05 em `specs/done/`. `list` alinhado, com barras que encolhem.
 - 2026-12-11: spec 04 em `specs/done/`. Coleta de git, tasks e status.
 - 2026-12-11: spec 02 em `specs/done/`. Leitura e criação única do `.managed-repo`.
 - 2026-12-11: spec 01 em `specs/done/`. Núcleo, domínio, config e ajuda. Testes verdes na toolchain GNU.

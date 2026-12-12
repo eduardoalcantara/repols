@@ -59,7 +59,7 @@ Texto e cor conforme a spec 04:
 
 ` $GG R:$CR L:$CL xxx `
 
-- `$GG`: `GH`, `GL` ou `G!`.
+- `$GG`: `GH`, `GL`, `G2` (host fora desses dois, ou os dois no mesmo repo) ou `G!`.
 - Sem `.git`: apenas `G!` (sem `R:`/`L:`).
 - Com git e sem remoto: `R:!`.
 - `$CR` commits do remoto à frente; `$CL` commits locais à frente.
@@ -90,11 +90,11 @@ Texto e cor conforme a spec 04:
 
 ## Critérios de aceite
 
-- [ ] Alinhamento, encolhimento de barra e proteção do nome cobertos por teste com largura injetada.
-- [ ] Cabeçalho e cores conforme pedido.
-- [ ] Coluna 4 com `G!`, `R:!` e `*` corretos.
-- [ ] `--sort` e `--fetch` funcionam.
-- [ ] Documentação atualizada (`status.md`, `timeline.md`).
+- [x] Alinhamento, encolhimento de barra e proteção do nome cobertos por teste com largura injetada.
+- [x] Cabeçalho e cores conforme pedido.
+- [x] Coluna 4 com `G!`, `R:!` e `*` corretos.
+- [x] `--sort` e `--fetch` funcionam.
+- [x] Documentação atualizada (`status.md`, `timeline.md`).
 
 ## Impacto
 
@@ -107,8 +107,8 @@ Texto e cor conforme a spec 04:
 
 ## Validações
 
-- [ ] `cargo test` do layout.
-- [ ] Execução manual em terminais de larguras diferentes.
+- [x] `cargo test` do layout.
+- [ ] Execução manual em terminais de larguras diferentes. O `list` real rodou no terminal deste shell e só imprimiu o cabeçalho, porque o config ainda não tem repositórios. As larguras 12, 60, 100, 120, 140 e 160 foram injetadas no teste.
 
 ## Riscos
 

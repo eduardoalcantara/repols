@@ -2,6 +2,10 @@
 
 Entrada nova no topo.
 
+## 2026-12-11 — spec 05
+
+`repols list` mede a largura, não corta o nome e encolhe as barras. `--sort` padrão `updated`; `--fetch` desligado. Spec em `specs/done/`.
+
 ## 2026-12-11 — spec 04
 
 Coleta de git sem `fetch` por padrão, contagem recursiva de tasks e status por dias. Host fora de GitHub/GitLab, ou os dois, fica `G2`. Spec em `specs/done/`.
