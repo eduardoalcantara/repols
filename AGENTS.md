@@ -24,6 +24,7 @@ Cursor, OpenCode e Codex leem este arquivo. Claude Code entra por `CLAUDE.md` (`
 | Script de repositório vs script de produto | `rules.md` (fronteira) e o detalhe em `scripts/readme.md`, `core/readme.md`, `core/scripts/readme.md` |
 | Spec ativa | `specs/to-do/` — ela manda no escopo |
 | CCIA / handoff (formato) | `prompts/readme.md` |
+| Fluxo interno do programa | `rules.md` (obrigação) e `docs/` |
 | Árvore mínima (lista única) | `scripts/validation/min-tree.txt` |
 
 ## Regra final

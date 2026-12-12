@@ -1,14 +1,27 @@
 # docs/
 
-Documentação técnica, operacional, normativa e de produto.
+Fluxo interno do programa e guias por público. Normas permanentes ficam na raiz (`rules.md`, `spec-root.md`). Este diretório não as substitui.
 
-## Conteúdo típico
+A obrigação de manter estes arquivos no mesmo trabalho que muda o comportamento está em `rules.md`.
 
-- Guias de uso
-- Decisões arquiteturais (ADRs)
-- Referências de implementação
-- Mudanças normativas
+## Guias
 
-## Regra
+| Documento | Público |
+|---|---|
+| [`usuario.md`](usuario.md) | Quem usa o `repols` |
+| [`tecnica.md`](tecnica.md) | Quem altera o código |
+| [`ia.md`](ia.md) | A IA que investiga antes de mexer |
 
-Documentos aqui apoiam o projeto. Normas permanentes vivem em `spec-root.md`, `rules.md` e afins na raiz.
+## Fluxos
+
+| Documento | Área |
+|---|---|
+| [`saida_flow.md`](saida_flow.md) | Título, linha em branco final, cor |
+| [`list_flow.md`](list_flow.md) | `list`: carga, ordem, linha, legenda |
+| [`missing_flow.md`](missing_flow.md) | Caminho registrado que não é mais pasta |
+| [`update_flow.md`](update_flow.md) | Versão do `.managed-repo` e `observacao` |
+| [`managed_repo_flow.md`](managed_repo_flow.md) | Arquivo `.managed-repo` |
+| [`init_flow.md`](init_flow.md) | `init` |
+| [`scan_flow.md`](scan_flow.md) | `scan` |
+| [`remove_flow.md`](remove_flow.md) | `remove` |
+| [`git_status_flow.md`](git_status_flow.md) | Data, status por dias e siglas de git |

@@ -1,0 +1,20 @@
+# IA — por onde investigar
+
+Leia isto antes de alterar o comportamento do `repols`.
+
+## Ordem
+
+1. A área tem um `docs/*_flow.md`. Leia esse arquivo. O índice está em [`readme.md`](readme.md).
+2. O mapa dos módulos está em [`tecnica.md`](tecnica.md). O que a pessoa vê está em [`usuario.md`](usuario.md).
+3. `status.md` e `timeline.md` dizem o que mudou. Não descrevem o caminho do código.
+4. O CCIA em `prompts/` é a conversa literal. Não é o fluxo. Não leia o CCIA sem o usuário apontar o arquivo.
+
+## No mesmo trabalho
+
+Mudou o que uma área faz: atualize o `*_flow.md` dessa área antes de encerrar. Mudou texto ou ordem na tela: `usuario.md`. Mudou qual módulo faz o quê: `tecnica.md`.
+
+Se o fluxo e o código discordarem, vale o código do escopo confirmado. Corrija o fluxo na mesma entrega.
+
+## O que ainda não é comando
+
+A ficha de um repo (`show`) está decidida e ainda não existe como comando. As siglas de git, na ficha, saem por extenso. A lista continua com a sigla. Não procure um `show` no código.

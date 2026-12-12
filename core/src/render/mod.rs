@@ -2,7 +2,7 @@
 
 use std::cmp::Ordering;
 use std::io::{self, IsTerminal, Write};
-use std::path::{Component, Path, Prefix};
+use std::path::{Component, Path, PathBuf, Prefix};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering as AtomicOrdering};
 use std::sync::Arc;
 use std::thread;
@@ -33,6 +33,11 @@ pub struct Layout {
 }
 
 pub fn render(repos: &[ManagedRepo], layout: Layout) -> String {
+    render_marked(repos, layout, &[])
+}
+
+/// Igual a `render`, e o nome de quem está em `updates` sai amarelo.
+pub fn render_marked(repos: &[ManagedRepo], layout: Layout, updates: &[PathBuf]) -> String {
     if repos.is_empty() {
         return String::new();
     }
@@ -44,12 +49,39 @@ pub fn render(repos: &[ManagedRepo], layout: Layout) -> String {
         .max()
         .unwrap_or(0);
     for repo in repos {
-        out.push_str(&render_row(repo, name_width, status_width, layout));
+        let mark = name_needs_update(&repo.path, updates);
+        out.push_str(&render_row(repo, name_width, status_width, layout, mark));
         out.push('\n');
     }
     out.push_str(GIT_LEGEND);
     out.push('\n');
     out
+}
+
+pub fn name_needs_update(path: &Path, updates: &[PathBuf]) -> bool {
+    updates.iter().any(|item| paths_match(path, item))
+}
+
+/// Pinta só o último componente, que é o nome do repo.
+pub fn mark_repo_name(path: &Path, color: bool) -> String {
+    let text = path.display().to_string();
+    if !color {
+        return text;
+    }
+    let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
+        return text;
+    };
+    if name.is_empty() {
+        return text;
+    }
+    let Some(at) = text.rfind(name) else {
+        return text;
+    };
+    format!(
+        "{}{LIGHT_YELLOW}{name}{RESET}{}",
+        &text[..at],
+        &text[at + name.len()..]
+    )
 }
 
 /// `updated` é o mais recente primeiro. Vários campos se separam por vírgula.
@@ -164,9 +196,20 @@ fn next_dot(waited_ms: u64, step_ms: u64) -> (u64, bool) {
     if waited >= DOT_EVERY_MS { (0, true) } else { (waited, false) }
 }
 
-fn render_row(repo: &ManagedRepo, name_width: usize, status_width: usize, layout: Layout) -> String {
+fn render_row(
+    repo: &ManagedRepo,
+    name_width: usize,
+    status_width: usize,
+    layout: Layout,
+    mark_name: bool,
+) -> String {
     let not_found = matches!(repo.status, RepoStatus::NotFound);
-    let prefix = prefix(repo, name_width, layout.show_drive);
+    let plain_prefix = prefix(repo, name_width, layout.show_drive);
+    let prefix = if mark_name && layout.color && !not_found {
+        paint_name_suffix(&plain_prefix, &repo.name, name_width)
+    } else {
+        plain_prefix.clone()
+    };
     let git = if not_found { String::new() } else { git_text(&repo.git) };
     let status_label = repo.status.label();
     let status_body = if not_found {
@@ -178,7 +221,7 @@ fn render_row(repo: &ManagedRepo, name_width: usize, status_width: usize, layout
         "{status_body}{}",
         " ".repeat(status_width.saturating_sub(width(status_label)))
     );
-    let fixed = width(&prefix) + 2 + status_width + 2 + width(&git);
+    let fixed = width(&plain_prefix) + 2 + status_width + 2 + width(&git);
     let budget = layout.width.saturating_sub(fixed + 1);
     let bars = if not_found {
         String::new()
@@ -199,6 +242,26 @@ fn render_row(repo: &ManagedRepo, name_width: usize, status_width: usize, layout
     } else {
         line
     }
+}
+
+fn paths_match(left: &Path, right: &Path) -> bool {
+    let left = crate::config::plain_path(left.to_path_buf());
+    let right = crate::config::plain_path(right.to_path_buf());
+    if left == right {
+        return true;
+    }
+    cfg!(windows) && left.to_string_lossy().eq_ignore_ascii_case(&right.to_string_lossy())
+}
+
+fn paint_name_suffix(plain: &str, name: &str, name_width: usize) -> String {
+    let padded = pad_right(name, name_width);
+    let head_len = plain.len().saturating_sub(padded.len());
+    let gap = name_width.saturating_sub(width(name));
+    format!(
+        "{}{LIGHT_YELLOW}{name}{RESET}{}",
+        &plain[..head_len],
+        " ".repeat(gap)
+    )
 }
 
 fn prefix(repo: &ManagedRepo, name_width: usize, show_drive: bool) -> String {
@@ -447,6 +510,44 @@ mod tests {
     fn column_of(line: &str, needle: &str) -> usize {
         let start = line.find(needle).unwrap();
         width(&line[..start])
+    }
+
+    #[test]
+    fn an_outdated_name_is_yellow_and_the_rest_of_the_row_stays() {
+        let repos = vec![repo(
+            "cast",
+            r"D:\proj\cast",
+            RepoStatus::Active,
+            TaskCounts::default(),
+            git(GitHost::GitHub, true, Some(0), Some(0), false),
+            Some("2026-12-11T22:15:00-03:00"),
+        )];
+        let updates = vec![PathBuf::from(r"D:\proj\cast")];
+        let colored = render_marked(&repos, Layout { width: 120, color: true, show_drive: true }, &updates);
+        let line = colored.lines().next().unwrap();
+        let name_at = line.find("cast").unwrap();
+        let yellow = line.find(LIGHT_YELLOW).unwrap();
+        let reset = line.find(RESET).unwrap();
+        let status = line.find("ACTIVE").unwrap();
+        assert!(yellow < name_at && name_at < reset && reset < status);
+        assert!(line.contains(LIGHT_BLUE));
+        let plain = render_marked(&repos, Layout { width: 120, color: false, show_drive: true }, &updates);
+        assert!(!plain.contains(LIGHT_YELLOW));
+        assert!(plain.contains("cast"));
+        let other = render_marked(
+            &repos,
+            Layout { width: 120, color: true, show_drive: true },
+            &[PathBuf::from(r"D:\proj\other")],
+        );
+        assert!(!other.contains(LIGHT_YELLOW));
+        let marked = mark_repo_name(PathBuf::from(r"D:\proj\cast").as_path(), true);
+        assert!(marked.starts_with(r"D:\proj\"));
+        assert!(marked.contains(LIGHT_YELLOW));
+        assert!(marked.contains("cast"));
+        assert_eq!(
+            mark_repo_name(PathBuf::from(r"D:\proj\cast").as_path(), false),
+            r"D:\proj\cast"
+        );
     }
 
     #[test]

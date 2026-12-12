@@ -12,6 +12,7 @@ Não ler a raiz inteira em todo prompt.
 | Repo/entrega de software/sistemas | `software-development-rules.md` (SOLID, DI, padrões); **ignorar** se o domínio não for software |
 | Scripts | `rules-scripts.md` |
 | Entrega material | `status.md`, `timeline.md` |
+| Mexer no comportamento do programa | O `docs/*_flow.md` da área, e `docs/ia.md` |
 | Spec ativa em `specs/to-do/` | A spec ativa (escopo mandatório) |
 
 ## Modos de tarefa
@@ -26,7 +27,7 @@ Se `AGENTS.md` ainda tiver a seção "Gatilho — sair do modo template", execut
 2. Ler só o necessário (tabela acima).
 3. Executar só o escopo confirmado (sem refactor espontâneo).
 4. Validar ou declarar limitação. Não executar `scripts/validation/validate-structure.ps1` nem `scripts/validation/validate-structure.sh`, salvo pedido explícito do usuário.
-5. Atualizar `status.md` / `timeline.md` se material.
+5. Atualizar `status.md` / `timeline.md` se material. Se o comportamento de uma área mudou, atualizar o `docs/*_flow.md` dessa área e o guia do público afetado, como manda `rules.md`.
 6. Gravar/append CCIA se prompt relevante (não em Commit+Push exclusivo).
 7. Responder com dados mínimos + DoD.
 

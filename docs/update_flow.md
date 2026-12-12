@@ -1,0 +1,31 @@
+# UPDATE_FLOW — versão do arquivo
+
+## Relação
+
+O que é gravado está em [`managed_repo_flow.md`](managed_repo_flow.md). A pergunta entra no fim do `list` e do `scan` só se [`missing_flow.md`](missing_flow.md) não terminou em `Exit`.
+
+## Quem precisa
+
+`needs_update` é verdadeiro quando a versão do arquivo é menor que `CLI_VERSION`. A comparação é numérica por trecho (`0.1.0` < `0.2.0`). Arquivo igual ou mais novo não entra.
+
+`outdated_repos` olha só pasta que existe e cujo `.managed-repo` lê e está atrasado. Pasta ausente não é atualizada.
+
+## Pergunta no list e no scan
+
+`review_updates`. A frase leva a versão do arquivo e a do CLI: `{path} needs an update from {arquivo} to {cli}. Do you want to: `. Sem terminal, imprime isso e não grava.
+
+Com terminal: a frase em amarelo (`93`), para não parecer `NOT FOUND`. Menu `menu::ask_update`: `Exit`, `Skip`, `Update`. `Update` é a última opção. Destaque em `Exit`. Esc vale `Exit`.
+
+Na lista, o nome desse repo sai amarelo (`93`). No `scan`, o mesmo amarelo fica no nome, dentro do caminho da lista `Managed`. Sem cor, o nome continua sem escape. `NOT FOUND` continua a linha inteira em vermelho.
+
+| Escolha | Efeito |
+|---|---|
+| `Exit` ou Esc | Para as próximas perguntas de versão. |
+| `Skip` | O arquivo fica como está. |
+| `Update` | `ManagedFile::replace_rules` no `.managed-repo`. Sucesso: `{path} is updated.` em verde. Falha: `{path} could not be updated because:` e `[motivo]` em vermelho. Segue para o próximo. |
+
+## Comando update
+
+`update::plan` lista `caminho: versão antiga -> versão do CLI`. Imprime `Section 2 stays. Section 1 becomes:` e as regras. `ask_confirm`: `1` grava, `0` ou Enter imprime `SKIP`. `--quiet` sem `--force` devolve erro. `--force` grava sem perguntar.
+
+`update::apply` também chama `replace_rules`. A `observacao` é gravada nos dois caminhos.

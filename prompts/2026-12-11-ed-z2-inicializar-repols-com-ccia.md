@@ -1086,3 +1086,80 @@ Um caminho registrado que não é mais pasta continua na lista. A linha inteira 
 
 67 testes passaram. O binário foi recompilado.
 
+## Turno 48 — 2026-12-12 13:22 (ed-z2)
+
+### Prompt
+vermelho é para not found, problema de versão melhor ser amarelo para não confundir
+
+### Resposta
+A pergunta de versão fica amarela. O vermelho continua no `NOT FOUND` e no erro de atualização.
+
+67 testes passaram. O binário foi recompilado.
+
+## Turno 49 — 2026-12-12 13:25 (ed-z2)
+
+### Prompt
+ainda não atualizei em nenhum repo, então ainda no 0.2.0 adiciona mais um campo `observacao` que serve para o repols informar coisas, entre elas, que "o modelo foi atualizado de x para y em yyyy-mm-dd" o que pode ser relido depois pelo próprio repols e pela ia do repo para que ela entenda o que aconteceu e isso facilite que ela preste as novas informações que estiverem nos campos vazios.
+
+### Resposta
+A versão continua `0.2.0`. O campo novo é `observacao`, escrito pelo repols.
+
+Quando a atualização troca o modelo, ela grava `o modelo foi atualizado de 0.1.0 para 0.2.0 em 2026-12-12`, com a data do dia. O que já estava em `observacao` permanece, e a mesma frase não entra de novo.
+
+A regra manda a IA ler esse texto, não editá-lo, e preencher os campos vazios, entre eles `stack` e `description`.
+
+68 testes passaram. O binário foi recompilado.
+
+## Turno 50 — 2026-12-12 13:29 (ed-z2)
+
+### Prompt
+Por enquanto o cli está bem enxuto e simples para o usuário, mas por dentro está recebendo cada vez mais complexidade, o que te faz ter que investigar bastante quando precisa mexer em alguma coisa. pois só temos o código e o CCIA e timeline.md e status.md
+
+Daqui pra frente temos que começar a fazer a documentação de FLUXO INTERNO do sistema.
+Para entender do que estou falando, veja os exemplos de "D:\proj\guia\repo\guia-full\docs" e "D:\proj\infra-local\core\app\daedalus\docs" para entender que existem os documentos do tipo *_flow.md que especificam perfeitamente o fluxo de cada área separada do sistema, assim como existem documento separados para usuários, técnicos desenvolvedores e até IAs. Isso facilita a investigação de como tudo funciona. Mas só presta se for sempre atualizado. Não sei se isso está em @rules.md , mas deveria estar.
+
+### Resposta
+Não estava em `rules.md`. O `flow.md` da raiz continua sendo a sequência do agente. O fluxo do programa passou a ser outro conjunto, em `docs/`.
+
+A obrigação está em `rules.md`: um `*_flow.md` por área, mais `usuario.md`, `tecnica.md` e `ia.md`. Mudou o comportamento, o fluxo da área se atualiza no mesmo trabalho. `status.md`, `timeline.md` e o CCIA não substituem esse fluxo.
+
+O guia do Daedalus separa quem usa e quem altera o código. Não achei lá um arquivo só para a IA. O `docs/ia.md` ocupa esse lugar: por onde investigar e o que atualizar junto com o código.
+
+Os primeiros fluxos do repols estão no índice `docs/readme.md`: saída, lista, caminho ausente, atualização, `.managed-repo`, init, scan, remove, e data com status e git.
+
+## Turno 51 — 2026-12-12 13:33 (ed-z2)
+
+### Prompt
+Esse será um dos pontos no futuro para o repols, a capacidade de melhorar o repo com boas práticas que vamos definir. anote isso como um to-do para ser especificado mais tarde.
+
+### Resposta
+Anotei em `ideas/melhorar-repo.md`. Não é spec.
+
+No futuro, o repols poderá melhorar o repo com boas práticas. Quais práticas, e de que jeito, ficam para quando você pedir a especificação. Enquanto isso, nada disso entra no código.
+
+Também está nas tarefas pendentes de `status.md`.
+
+## Turno 52 — 2026-12-12 13:34 (ed-z2)
+
+### Prompt
+"D:\proj\cast needs an update. Do you want to:" ficou raso, precisa dizer que tipo de update, por exemplo, "from $x to $y"
+
+### Resposta
+A pergunta agora diz as duas versões. Para o cast fica `D:\proj\cast needs an update from 0.1.0 to 0.2.0. Do you want to:`.
+
+68 testes passaram. O binário foi recompilado. O `repols` que estava aberto foi encerrado para gravar o executável.
+
+## Turno 53 — 2026-12-12 13:36 (ed-z2)
+
+### Prompt
+Deixe " > Update " como ultima opção no menu.
+na lista, tanto em list, quando em scan, o repo a ser atualizado precisa aparecer com a cor amarela, ao menos o nome.
+
+### Resposta
+O menu ficou `Exit`, `Skip`, `Update`.
+
+Na lista do `list` e na lista `Managed` do `scan`, o nome do repo que precisa de atualização fica amarelo.
+
+69 testes passaram. O binário foi recompilado.
+
+

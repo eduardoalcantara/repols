@@ -267,7 +267,7 @@ pub fn ask_remove(paths: &[impl AsRef<Path>], color: bool) -> Result<RemoveChoic
 }
 
 pub const MISSING_ACTIONS: [&str; 3] = ["Exit", "Remove", "Maintain"];
-pub const UPDATE_ACTIONS: [&str; 3] = ["Exit", "Update", "Skip"];
+pub const UPDATE_ACTIONS: [&str; 3] = ["Exit", "Skip", "Update"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MissingChoice {
@@ -329,8 +329,8 @@ pub fn update_choice(action: usize, entered: bool) -> UpdateChoice {
         return UpdateChoice::Exit;
     }
     match action {
-        1 => UpdateChoice::Update,
-        2 => UpdateChoice::Skip,
+        1 => UpdateChoice::Skip,
+        2 => UpdateChoice::Update,
         _ => UpdateChoice::Exit,
     }
 }
@@ -579,10 +579,10 @@ mod tests {
             ["Exit", "Select repos from list above", "Manage all repos above"]
         );
         assert_eq!(MISSING_ACTIONS, ["Exit", "Remove", "Maintain"]);
-        assert_eq!(UPDATE_ACTIONS, ["Exit", "Update", "Skip"]);
+        assert_eq!(UPDATE_ACTIONS, ["Exit", "Skip", "Update"]);
         assert_eq!(update_choice(0, true), UpdateChoice::Exit);
-        assert_eq!(update_choice(1, true), UpdateChoice::Update);
-        assert_eq!(update_choice(2, true), UpdateChoice::Skip);
+        assert_eq!(update_choice(1, true), UpdateChoice::Skip);
+        assert_eq!(update_choice(2, true), UpdateChoice::Update);
         assert_eq!(update_choice(1, false), UpdateChoice::Exit);
         assert_eq!(missing_choice(0, true), MissingChoice::Exit);
         assert_eq!(missing_choice(1, true), MissingChoice::Remove);

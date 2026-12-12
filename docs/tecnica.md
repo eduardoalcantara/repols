@@ -1,0 +1,30 @@
+# Técnico — mapa do código
+
+O crate está em `core/`. A versão do CLI e a versão gravada no `.managed-repo` saem de `Cargo.toml` por `CLI_VERSION` em `core/src/domain/mod.rs`. Hoje é `0.2.0`.
+
+Não há `chrono`. Data local no Windows usa `GetLocalTime` ou `FileTime`. Git é o binário `git`, não libgit2.
+
+## Módulos
+
+| Módulo | Fluxo | Papel |
+|---|---|---|
+| `cli` | todos | Comandos, perguntas do fim do `list` e do `scan`, linha em branco |
+| `main` | [`saida_flow.md`](saida_flow.md) | `FAIL` e a linha em branco quando a saída não é terminal |
+| `render` | [`list_flow.md`](list_flow.md) | Linha, barras, legenda, pontos de espera, título |
+| `collect` | [`list_flow.md`](list_flow.md) | Monta `ManagedRepo`; `not_found` para pasta ausente |
+| `config` | [`missing_flow.md`](missing_flow.md) | `repols.json` e `missing()` |
+| `managed` | [`managed_repo_flow.md`](managed_repo_flow.md) | Leitura, criação, `replace_rules`, `update_note` |
+| `update` | [`update_flow.md`](update_flow.md) | Plano e `apply` do comando `update` |
+| `init` | [`init_flow.md`](init_flow.md) | Cria o arquivo, data inicial, registro |
+| `compat` | [`init_flow.md`](init_flow.md) | Regra nos arquivos de agente |
+| `scan` | [`scan_flow.md`](scan_flow.md) | Procura e executa a escolha |
+| `remove` | [`remove_flow.md`](remove_flow.md) | Tira do registro; a outra opção troca o arquivo |
+| `menu` | scan, remove, missing, update | Teclado, `»`, menus |
+| `git` | [`git_status_flow.md`](git_status_flow.md) | Host, ahead, behind, dirty, último commit |
+| `status` | [`git_status_flow.md`](git_status_flow.md) | Faixas de dias e `NO TASKS` |
+| `tasks` | [`git_status_flow.md`](git_status_flow.md) | Contagem recursiva |
+| `domain` | todos | Tipos sem IO |
+
+## Onde a tela nasce
+
+`cli::run` chama `render::print_opening` e depois o comando. `list` e `scan` terminam em `review_missing` e, se a pessoa não escolheu `Exit`, em `review_updates`.

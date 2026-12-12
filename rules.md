@@ -44,6 +44,20 @@ Em conflito: nível superior prevalece. Se irresolvido → pause e peça esclare
 - Entregas materiais geram relatório em `reports/`.
 - Specs novas usam `spec-template.md`; concluídas vão para `specs/done/`.
 
+## Fluxo interno do produto
+
+`flow.md` é a sequência de trabalho do agente. O fluxo do programa é outro conjunto de documentos, em `docs/`.
+
+| Arquivo | Quem lê | O que guarda |
+|---|---|---|
+| `*_flow.md` | Quem investiga uma área | O caminho que o código segue naquela área, com os nomes reais de função, comando e texto de tela |
+| `usuario.md` | Quem usa o programa | O que o comando faz na tela |
+| `tecnica.md` | Quem altera o código | Mapa dos módulos e qual fluxo cada um serve |
+| `ia.md` | A IA que vai mexer no sistema | Por onde investigar e o que atualizar junto com o código |
+| `readme.md` | Todos | Índice |
+
+Ao mudar o comportamento de uma área, atualizar o `*_flow.md` dessa área no mesmo trabalho. Mudou o que a pessoa vê: `usuario.md`. Mudou a fronteira de um módulo: `tecnica.md`. O fluxo descreve o código. Se os dois divergirem, vale o código do escopo confirmado e o fluxo se corrige na mesma entrega. `status.md` e `timeline.md` registram que a alteração existiu. O CCIA registra a conversa. Nenhum dos dois substitui o fluxo.
+
 ## Regras de validação
 
 - Validar o possível; não afirmar sucesso sem evidência; registrar o não validado.

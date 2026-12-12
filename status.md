@@ -32,7 +32,7 @@ Spec 06 concluída e em `specs/done/`: `build`, `test` e `install` em `.ps1` e `
 
 O ciclo inicial está fechado. A macro também está em `specs/done/`.
 
-Toda saída termina com uma linha em branco. No terminal essa linha é a quebra que já fecha a última linha da tela; fora do terminal, o fim do programa imprime a linha. Sem commit e com `updated_at` vazio, o `init` grava nesse campo a data do arquivo mais recente. O `list` só lê. As barras ocupam a fatia proporcional das tasks. `remove` tira repos da lista e, na outra opção, troca o `.managed-repo` por uma regra de saída. A lista e o menu ficam separados por uma linha em branco. O resultado do scan também. O menu do scan é `Exit`, `Select repos from list above` e `Manage all repos above`. A contagem de fora se chama `Not Managed`. No fim do `list` e do `scan`, um caminho que não é mais pasta pergunta `Remove`, `Maintain` ou `Exit`. A barra curta guarda o estado (`7 to-do`) e só então cai para o número. A coluna de tasks é a última; a de git fica antes dela. Há um espaço a mais entre data e nome, status e git. Entre o git e as barras fica um espaço. O `list` termina com a legenda das siglas de git. `GX` é o remoto fora de GitHub e GitLab. `G2` fica para os dois no mesmo repo. Um caminho que não é mais pasta aparece na lista em vermelho, com status `NOT FOUND` e sem os dados que a pasta não tem mais como entregar. A versão do `.managed-repo` é `0.2.0`. As regras pedem `stack` e `description` em poucas palavras. No fim do `list` e do `scan`, cada arquivo antigo pergunta se atualiza, um por vez: `Exit`, `Update`, `Skip`. A seção 2 preenchida fica. Na ficha, as siglas de git saem por extenso.
+Toda saída termina com uma linha em branco. No terminal essa linha é a quebra que já fecha a última linha da tela; fora do terminal, o fim do programa imprime a linha. Sem commit e com `updated_at` vazio, o `init` grava nesse campo a data do arquivo mais recente. O `list` só lê. As barras ocupam a fatia proporcional das tasks. `remove` tira repos da lista e, na outra opção, troca o `.managed-repo` por uma regra de saída. A lista e o menu ficam separados por uma linha em branco. O resultado do scan também. O menu do scan é `Exit`, `Select repos from list above` e `Manage all repos above`. A contagem de fora se chama `Not Managed`. No fim do `list` e do `scan`, um caminho que não é mais pasta pergunta `Remove`, `Maintain` ou `Exit`. A barra curta guarda o estado (`7 to-do`) e só então cai para o número. A coluna de tasks é a última; a de git fica antes dela. Há um espaço a mais entre data e nome, status e git. Entre o git e as barras fica um espaço. O `list` termina com a legenda das siglas de git. `GX` é o remoto fora de GitHub e GitLab. `G2` fica para os dois no mesmo repo. Um caminho que não é mais pasta aparece na lista em vermelho, com status `NOT FOUND` e sem os dados que a pasta não tem mais como entregar. A versão do `.managed-repo` é `0.2.0`. As regras pedem `stack` e `description` em poucas palavras. `observacao` é do repols: na atualização ele grava que o modelo mudou de uma versão para outra, com a data, e a IA lê isso para preencher os campos vazios. No fim do `list` e do `scan`, cada arquivo antigo pergunta se atualiza, um por vez, em amarelo, dizendo de qual versão para qual (`needs an update from 0.1.0 to 0.2.0`). O menu é `Exit`, `Skip`, `Update`. O nome desse repo fica amarelo na lista e na lista `Managed` do `scan`. A seção 2 preenchida fica. Na ficha, as siglas de git saem por extenso. O fluxo de cada área do programa está em `docs/*_flow.md`. Quem usa lê `docs/usuario.md`, quem altera o código lê `docs/tecnica.md`, e a IA começa por `docs/ia.md`. Esses arquivos se atualizam no mesmo trabalho que muda o comportamento.
 
 ## Tarefas concluídas
 
@@ -50,15 +50,20 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 ## Tarefas pendentes
 
 - Nenhuma spec do ciclo inicial. Inicializar os irmãos de `core/tool` fica para quando for pedido.
+- To-do sem spec: o repols, no futuro, melhorar o repo com boas práticas ainda não definidas. Nota em `ideas/melhorar-repo.md`. Especificar quando for pedido.
 
 ## Riscos
 
 ## Próximos passos
 
 - Quando for pedido, inicializar os irmãos de `core/tool` com `repols init`, depois do teste em pasta temporária que já foi feito.
+- Quando for pedido, especificar a capacidade de melhorar o repo com boas práticas. A nota está em `ideas/melhorar-repo.md`.
 
 ## Mudanças recentes
 
+- 2026-12-12: o menu de atualização é `Exit`, `Skip`, `Update`. O nome do repo atrasado fica amarelo na lista e no `scan`.
+- 2026-12-12: a pergunta amarela de atualizar o `.managed-repo` diz de qual versão para qual.
+- 2026-12-12: to-do sem spec em `ideas/melhorar-repo.md`. Melhorar o repo com boas práticas fica para especificar depois.
 - 2026-12-11: spec 06 em `specs/done/`. Scripts de produto e relatório de validação.
 - 2026-12-11: spec 03 em `specs/done/`. `init`, `scan` e `update` testados em pasta temporária.
 - 2026-12-11: spec 05 em `specs/done/`. `list` alinhado, com barras que encolhem.

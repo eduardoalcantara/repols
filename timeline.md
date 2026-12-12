@@ -2,6 +2,30 @@
 
 Entrada nova no topo.
 
+## 2026-12-12 — nome amarelo e Update por último
+
+O menu de atualizar o `.managed-repo` é `Exit`, `Skip`, `Update`. Na lista e na lista `Managed` do `scan`, o nome do repo atrasado fica amarelo.
+
+## 2026-12-12 — a pergunta diz as versões
+
+A pergunta amarela de atualizar o `.managed-repo` diz de qual versão para qual: `needs an update from 0.1.0 to 0.2.0`.
+
+## 2026-12-12 — to-do: melhorar o repo
+
+Nota em `ideas/melhorar-repo.md`. No futuro, o repols poderá melhorar o repo com boas práticas ainda não definidas. Não é spec.
+
+## 2026-12-12 — fluxo interno em docs
+
+`rules.md` passa a exigir o fluxo do programa em `docs/*_flow.md`, com guias separados para quem usa, quem altera o código e a IA. `flow.md` continua sendo só a sequência do agente. Os primeiros fluxos do repols estão em `docs/`.
+
+## 2026-12-12 — observacao no .managed-repo
+
+A versão continua `0.2.0`. A atualização grava em `observacao` que o modelo foi de uma versão para outra, com a data. A regra manda a IA ler esse texto e preencher os campos vazios. Uma frase igual não se repete.
+
+## 2026-12-12 — pergunta de versão em amarelo
+
+A pergunta de atualizar o `.managed-repo` fica amarela. O vermelho continua no `NOT FOUND`.
+
 ## 2026-12-12 — NOT FOUND e versão 0.2.0
 
 Um caminho registrado que não é mais pasta continua na lista, em vermelho, com status `NOT FOUND` e sem git nem tasks. No fim do `list` e do `scan`, um `.managed-repo` antigo pergunta `Exit`, `Update` ou `Skip`, um por vez. A versão do arquivo passa a `0.2.0` e as regras pedem `stack` e `description`. O que já estava preenchido permanece.

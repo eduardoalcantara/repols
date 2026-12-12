@@ -87,9 +87,11 @@ mod tests {
         assert_eq!(after.data.prompt, before.data.prompt);
         assert!(after.data.stack.is_empty());
         assert!(after.data.description.is_empty());
+        assert!(after.data.observacao.starts_with("o modelo foi atualizado de 0.0.1 para 0.1.0 em "));
         let raw = fs::read_to_string(repo.join(".managed-repo")).unwrap();
         assert!(raw.contains("stack = \"\""));
         assert!(raw.contains("description = \"\""));
+        assert!(raw.contains("observacao"));
         assert!(after.rules.contains("before the commit"));
         assert!(plan(&[repo], "0.1.0").unwrap().is_empty());
     }

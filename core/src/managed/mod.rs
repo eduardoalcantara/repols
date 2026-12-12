@@ -1,8 +1,8 @@
 //! Arquivo `.managed-repo`.
 //!
 //! A criação é [`ManagedFile::create`]. [`ManagedFile::replace_rules`] troca
-//! só a seção 1 e a versão. [`ManagedFile::set_updated_at`] preenche
-//! `updated_at` quando o campo está vazio e preserva o resto da seção 2.
+//! a seção 1 e a versão, e anota a troca em `observacao`. [`ManagedFile::set_updated_at`]
+//! preenche `updated_at` quando o campo está vazio e preserva o resto da seção 2.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -20,6 +20,7 @@ Compatibility rules for repols.
 - Custom status is a feature. The AI asks the user whether they want a custom status or the defaults. The rules for each custom status live in this repository. When the feature is on, write the short text in `custom_status`.
 - Write `stack` in a few words: the languages and frameworks, for example rust+tauri or java21+angular19.
 - Write `description` in a few words: what this repository does.
+- Read `observacao`. repols writes it when the file model changes. Do not edit it. Fill every empty field, including `stack` and `description`.
 ";
 
 /// Seção 2. Campos vazios são informação ausente, não erro.
@@ -43,6 +44,8 @@ pub struct ManagedData {
     pub stack: String,
     #[serde(default)]
     pub description: String,
+    #[serde(default)]
+    pub observacao: String,
     #[serde(default)]
     pub extra: BTreeMap<String, String>,
 }
@@ -116,14 +119,89 @@ impl ManagedFile {
         Ok(file)
     }
 
-    /// Substitui regras e versão. Relê a seção 2 do disco e grava ela de volta.
+    /// Substitui regras e versão. Relê a seção 2, anota a troca do modelo em `observacao` e grava o resto de volta.
     pub fn replace_rules(path: &Path, cli_version: &str) -> Result<Self, String> {
         let mut file = Self::read(path)?;
+        let from = file.version.clone();
         file.version = cli_version.to_string();
         file.rules = COMPAT_RULES.to_string();
+        file.data.observacao = update_note(&file.data.observacao, &from, cli_version, &today());
         write_file(path, &file)?;
         Ok(file)
     }
+}
+
+/// Acrescenta a frase da troca de modelo. Uma frase igual já gravada permanece uma só.
+pub fn update_note(existing: &str, from: &str, to: &str, date: &str) -> String {
+    let line = format!("o modelo foi atualizado de {from} para {to} em {date}");
+    let existing = existing.trim();
+    if existing.is_empty() {
+        return line;
+    }
+    if existing.lines().any(|item| item.trim() == line) {
+        return existing.to_string();
+    }
+    format!("{existing}\n{line}")
+}
+
+fn today() -> String {
+    #[cfg(windows)]
+    {
+        windows_today()
+    }
+    #[cfg(not(windows))]
+    {
+        utc_today()
+    }
+}
+
+#[cfg(windows)]
+fn windows_today() -> String {
+    #[repr(C)]
+    struct SysTime {
+        year: u16,
+        month: u16,
+        day_of_week: u16,
+        day: u16,
+        hour: u16,
+        minute: u16,
+        second: u16,
+        millis: u16,
+    }
+    unsafe extern "system" {
+        fn GetLocalTime(time: *mut SysTime);
+    }
+    let mut time = SysTime {
+        year: 0,
+        month: 0,
+        day_of_week: 0,
+        day: 0,
+        hour: 0,
+        minute: 0,
+        second: 0,
+        millis: 0,
+    };
+    unsafe { GetLocalTime(&mut time) }
+    format!("{:04}-{:02}-{:02}", time.year, time.month, time.day)
+}
+
+#[cfg(not(windows))]
+fn utc_today() -> String {
+    let unix = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    let z = unix.div_euclid(86400) + 719468;
+    let era = if z >= 0 { z } else { z - 146096 } / 146097;
+    let doe = (z - era * 146097) as u64;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    let y = yoe as i64 + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = y as i32 + i32::from(m <= 2);
+    format!("{year:04}-{m:02}-{d:02}")
 }
 
 /// Verdadeiro só quando a versão do arquivo é menor que a do CLI.
@@ -242,5 +320,18 @@ mod tests {
         assert!(COMPAT_RULES.contains("rust+tauri"));
         assert!(COMPAT_RULES.contains("java21+angular19"));
         assert!(COMPAT_RULES.contains("Write `description` in a few words"));
+        assert!(COMPAT_RULES.contains("Read `observacao`"));
+    }
+
+    #[test]
+    fn update_note_records_the_model_change_once() {
+        let first = update_note("", "0.1.0", "0.2.0", "2026-12-12");
+        assert_eq!(first, "o modelo foi atualizado de 0.1.0 para 0.2.0 em 2026-12-12");
+        assert_eq!(update_note(&first, "0.1.0", "0.2.0", "2026-12-12"), first);
+        let next = update_note(&first, "0.2.0", "0.3.0", "2026-12-13");
+        assert_eq!(
+            next,
+            "o modelo foi atualizado de 0.1.0 para 0.2.0 em 2026-12-12\no modelo foi atualizado de 0.2.0 para 0.3.0 em 2026-12-13"
+        );
     }
 }

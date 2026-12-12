@@ -1,0 +1,31 @@
+# MANAGED_REPO_FLOW — o arquivo
+
+## Relação
+
+Quem cria: [`init_flow.md`](init_flow.md). Quem troca a seção 1: [`update_flow.md`](update_flow.md). Quem lê na lista: [`list_flow.md`](list_flow.md) e [`git_status_flow.md`](git_status_flow.md).
+
+## Forma
+
+TOML, duas seções, `serde`. A versão do arquivo novo é `CLI_VERSION` (`0.2.0`).
+
+A seção 1 é `rules`, o texto `COMPAT_RULES`, em inglês. A seção 2 é `[data]`. Campo vazio é ausência, não erro.
+
+Campos: `updated_at`, `prompt`, `started_at`, `finished_at`, `duration`, `container`, `custom_status`, `stack`, `description`, `observacao`, `extra`.
+
+`container` vazio vale `specs`. `custom_status` vazio não entra no status. `stack` e `description` a IA preenche em poucas palavras. `observacao` quem escreve é o repols.
+
+## Criar
+
+`ManagedFile::create` falha se o arquivo existe. `create_with` pode gravar `updated_at` inicial. O resto nasce vazio, com `container = "specs"`.
+
+## Atualizar
+
+`replace_rules` relê o arquivo, troca `version` e `rules`, e faz:
+
+`observacao = update_note(observacao, versão antiga, versão nova, data local yyyy-mm-dd)`
+
+A frase é `o modelo foi atualizado de {antiga} para {nova} em {data}`. Texto anterior permanece, em outra linha. A mesma frase não se repete. Os outros campos da seção 2 não são apagados. `stack` e `description` vazios continuam vazios para a IA preencher.
+
+A regra manda a IA ler `observacao`, não editá-la, e preencher os campos vazios.
+
+`set_updated_at` só grava se `updated_at` está vazio.

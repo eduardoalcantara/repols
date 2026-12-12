@@ -116,7 +116,7 @@ pub fn run() -> Result<(), String> {
                 color,
                 show_drive: cfg!(windows),
             };
-            print!("{}", render::render(&repos, layout));
+            print!("{}", render::render_marked(&repos, layout, &update_paths(&outdated)));
             if review_missing(&missing, color)? {
                 review_updates(&outdated, color)?;
             }
@@ -151,8 +151,14 @@ fn run_scan(path: Option<String>, quiet: bool, force: bool, color: bool) -> Resu
         (found, missing, outdated)
     };
     println!("Managed: {}", found.managed.len());
+    let updates = update_paths(&outdated);
     for repo in &found.managed {
-        println!("  {}", repo.display());
+        let shown = if render::name_needs_update(repo, &updates) {
+            render::mark_repo_name(repo, color)
+        } else {
+            repo.display().to_string()
+        };
+        println!("  {shown}");
     }
     println!("Not Managed: {}", found.outsiders.len());
     let choice = if let Some(choice) = scan::resolve_choice(quiet, force) {
@@ -213,36 +219,36 @@ fn review_missing(missing: &[std::path::PathBuf], color: bool) -> Result<bool, S
     Ok(true)
 }
 
-fn review_updates(outdated: &[std::path::PathBuf], color: bool) -> Result<(), String> {
+fn review_updates(outdated: &[Outdated], color: bool) -> Result<(), String> {
     if outdated.is_empty() {
         return Ok(());
     }
     if !io::stdout().is_terminal() {
-        for path in outdated {
-            println!("{}", update_prompt(path));
+        for item in outdated {
+            println!("{}", update_prompt(&item.path, &item.from, CLI_VERSION));
         }
         return Ok(());
     }
     println!();
-    for (index, path) in outdated.iter().enumerate() {
+    for (index, item) in outdated.iter().enumerate() {
         if index > 0 {
             println!();
         }
-        println!("{}", paint_outcome(&update_prompt(path), false, color));
+        println!("{}", paint_update(&update_prompt(&item.path, &item.from, CLI_VERSION), color));
         println!();
         match menu::ask_update(color)? {
             UpdateChoice::Exit => return Ok(()),
             UpdateChoice::Skip => {}
             UpdateChoice::Update => {
                 println!();
-                let marker = path.join(".managed-repo");
+                let marker = item.path.join(".managed-repo");
                 match managed::ManagedFile::replace_rules(&marker, CLI_VERSION) {
                     Ok(_) => {
-                        let line = format!("{} is updated.", path.display());
+                        let line = format!("{} is updated.", item.path.display());
                         println!("{}", paint_outcome(&line, true, color));
                     }
                     Err(error) => {
-                        let line = format!("{} could not be updated because:", path.display());
+                        let line = format!("{} could not be updated because:", item.path.display());
                         println!("{}", paint_outcome(&line, false, color));
                         println!("{}", paint_outcome(&format!("[{error}]"), false, color));
                     }
@@ -253,26 +259,43 @@ fn review_updates(outdated: &[std::path::PathBuf], color: bool) -> Result<(), St
     Ok(())
 }
 
-fn outdated_repos(repos: &[std::path::PathBuf]) -> Vec<std::path::PathBuf> {
-    repos
-        .iter()
-        .filter(|path| path.is_dir() && repo_needs_update(path))
-        .cloned()
-        .collect()
+struct Outdated {
+    path: std::path::PathBuf,
+    from: String,
 }
 
-fn repo_needs_update(path: &std::path::Path) -> bool {
-    managed::ManagedFile::read(&path.join(".managed-repo"))
-        .map(|file| managed::needs_update(&file, CLI_VERSION))
-        .unwrap_or(false)
+fn outdated_repos(repos: &[std::path::PathBuf]) -> Vec<Outdated> {
+    repos
+        .iter()
+        .filter_map(|path| {
+            if !path.is_dir() {
+                return None;
+            }
+            let file = managed::ManagedFile::read(&path.join(".managed-repo")).ok()?;
+            if !managed::needs_update(&file, CLI_VERSION) {
+                return None;
+            }
+            Some(Outdated {
+                path: path.clone(),
+                from: file.version,
+            })
+        })
+        .collect()
 }
 
 fn missing_prompt(path: &std::path::Path) -> String {
     format!("{} was not found. Do you want to: ", path.display())
 }
 
-fn update_prompt(path: &std::path::Path) -> String {
-    format!("{} needs an update. Do you want to: ", path.display())
+fn update_prompt(path: &std::path::Path, from: &str, to: &str) -> String {
+    format!(
+        "{} needs an update from {from} to {to}. Do you want to: ",
+        path.display()
+    )
+}
+
+fn update_paths(outdated: &[Outdated]) -> Vec<std::path::PathBuf> {
+    outdated.iter().map(|item| item.path.clone()).collect()
 }
 
 fn drop_registered(path: &std::path::Path) -> Result<(), String> {
@@ -308,6 +331,13 @@ fn paint_outcome(text: &str, success: bool, color: bool) -> String {
     }
     let code = if success { "\u{1b}[32m" } else { "\u{1b}[31m" };
     format!("{code}{text}\u{1b}[0m")
+}
+
+fn paint_update(text: &str, color: bool) -> String {
+    if !color {
+        return text.to_string();
+    }
+    format!("\u{1b}[93m{text}\u{1b}[0m")
 }
 
 fn run_remove(color: bool) -> Result<(), String> {
@@ -472,10 +502,16 @@ mod tests {
     }
 
     #[test]
-    fn an_outdated_repo_is_asked_in_red() {
+    fn an_outdated_repo_is_asked_in_yellow() {
         let path = std::path::Path::new(r"D:\proj\old");
-        let line = update_prompt(path);
-        assert_eq!(line, r"D:\proj\old needs an update. Do you want to: ");
-        assert!(paint_outcome(&line, false, true).contains("\u{1b}[31m"));
+        let line = update_prompt(path, "0.1.0", "0.2.0");
+        assert_eq!(
+            line,
+            r"D:\proj\old needs an update from 0.1.0 to 0.2.0. Do you want to: "
+        );
+        let painted = paint_update(&line, true);
+        assert!(painted.contains("\u{1b}[93m"));
+        assert!(!painted.contains("\u{1b}[31m"));
+        assert_eq!(paint_update(&line, false), line);
     }
 }
