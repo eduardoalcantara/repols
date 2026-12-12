@@ -398,3 +398,233 @@ O que não deu para validar está em `reports/validacao-2026-12-11.md`:
 A instalação copiou o binário, acrescentou o PATH e o `-Uninstall -Force` desfez os dois. O PATH do usuário voltou ao que era.
 
 Não inicializo os irmãos até você pedir.
+
+## Turno 13 — 2026-12-11 22:41 (ed-z2)
+
+### Prompt
+Vamos começar a fazer alguns testes, um de cada vez. Vamos começar com o SCAN em D: - me passe o comando completo com caminho completo de repols para esse fim.
+
+### Resposta
+D:\proj\infra-local\core\tool\repols\core\target\release\repols.exe scan D:\
+
+`D:\` é a raiz do disco. No fim o scan pergunta o que fazer com quem está de fora. Enter, ou 0, termina sem inicializar ninguém.
+
+## Turno 14 — 2026-12-11 22:43 (ed-z2)
+
+### Prompt
+@c:\Users\Eduardo\.cursor\projects\d-proj-infra-local-core-tool-repols\terminals\1.txt:10-49
+Cada tela do repols.exe deve ter como primeira linha o nome do sistema e meu nome, como combinamos, e uma linha em branco depois dela.
+
+### Resposta
+Toda tela abre com `MANAGED REPOSITORIES by Eduardo Alcântara` e uma linha em branco depois. Ajuda, `list`, `init`, `scan`, `update` e erro. As cores continuam branco claro, cinza escuro e verde escuro.
+
+O binário no mesmo caminho foi recompilado. 43 testes passaram.
+
+O scan parado nesse prompt é o anterior. Enter termina sem inicializar ninguém. Para ver o cabeçalho, rode de novo:
+
+D:\proj\infra-local\core\tool\repols\core\target\release\repols.exe scan D:\
+
+## Turno 15 — 2026-12-11 22:58 (ed-z2)
+
+### Prompt
+Vamos fazer algumas melhorias:
+
+1. Depois de "MANAGED REPOSITORIES by Eduardo Alcântara", ao invés de uma linha em branco, vamos colocar um "." a cada 1 segundo até que a lista esteja pronta.
+
+2. Não gostei do modelo de escolha de repos a inicializar, por meio de lista de números. prefiro o modelo que usamos no CDD que quando encontra mais de um diretório com o nome dado pelo usuário no parâmetro, ele mostra como lista de menu navegável. Nesse caso cada repo encontrado pode ser alcança com seta pra cima e seta pra baixo, espaço para marcar ou desmarcar e enter para confirmar a lista selecionada.
+
+3. Assim como na lista de repositórios, as opções do menu: sair, gerenciar todos, selecionar; cada um desses como menu selecionável com seta a esquerda e direita, e enter para selecionar.
+
+4. Melhor que todo o sistema seja em inglês, não em português.
+
+### Resposta
+A linha de baixo do cabeçalho recebe um `.` a cada segundo enquanto `list` ou `scan` montam a lista. Se terminar em menos de um segundo, não aparece ponto.
+
+O `scan` mostra Managed e Outside e, em seguida, `Exit`, `Manage all` e `Select` na mesma linha. Esquerda e direita movem o destaque. Enter confirma. O destaque começa em `Exit`. `Select` abre a lista: cima e baixo movem, espaço marca ou desmarca, Enter confirma os marcados. Enter sem marca não gerencia ninguém.
+
+O texto do executável e dos scripts de produto está em inglês. 47 testes passaram. O binário no mesmo caminho foi recompilado.
+
+D:\proj\infra-local\core\tool\repols\core\target\release\repols.exe scan D:\
+
+## Turno 16 — 2026-12-11 23:14 (ed-z2)
+
+### Prompt
+Resultado do Teste:
+
+1. Porque ainda temos "\\?\" em "\\?\D:\..."
+
+2. Cada item selecionado precisa ter " " antes e depois do item na mesma cor de fundo, tanto nos botões de menu quanto na lista de seleção.
+
+3. Quando eu seleciono "> Select", que deveria ser " > Select ", a lista é reimpressa. Não podemos usar a mesma lista?
+
+4. Faltou uma frase "Select repos you want to manage with SPACE, then press ENTER to confirm or ESC to exit."
+
+5. Tem que implementar a saída com ESC na listagem e no menu de opções.
+
+6. Ao sair, não precisa de "OK", apenas de uma linha em branco.
+
+### Resposta
+O `\\?\` é o prefixo que o Windows devolve ao canonizar o caminho. Ele sai agora. A lista mostra `D:\...`.
+
+O item marcado fica ` > Select ` e ` > [ ] caminho `, com o espaço de antes e o de depois na mesma cor de fundo.
+
+`Select` reescreve essas mesmas linhas, com a caixa, e troca os botões pela frase: `Select repos you want to manage with SPACE, then press ENTER to confirm or ESC to exit.`
+
+ESC na lista e no menu sai, sem gerenciar ninguém. No lugar do `OK` fica uma linha em branco. `Manage all` e uma seleção confirmada ainda terminam com `OK`.
+
+49 testes passaram. O binário no mesmo caminho foi recompilado.
+
+D:\proj\infra-local\core\tool\repols\core\target\release\repols.exe scan D:\
+
+## Turno 17 — 2026-12-11 23:22 (ed-z2)
+
+### Prompt
+A funcionalidade já está funcionando?
+Selecionei alguns repos para serem inicializados e só recebi um "OK".
+
+PS C:\Users\Eduardo> D:\proj\infra-local\core\tool\repols\core\target\release\repols.exe scan D:\
+MANAGED REPOSITORIES by Eduardo Alcântara
+..
+Managed: 0
+Outside: 36
+   [ ] D:\app\dev\vcpkg
+   [ ] D:\cfg\vsc\User\globalStorage\saoudrizwan.claude-dev\checkpoints\239687060
+   [ ] D:\cfg\vsc\User\globalStorage\saoudrizwan.claude-dev\checkpoints\988651383
+   [ ] D:\proj\cars
+   [x] D:\proj\cast
+   [x] D:\proj\cci3d
+   [x] D:\proj\dir2md
+   [ ] D:\proj\edit
+   [ ] D:\proj\guia\repo\adx-service
+   [ ] D:\proj\guia\repo\guia-ad-copy
+   [ ] D:\proj\guia\repo\guia-backup\2026-03-25 last dual repo\guia-api
+   [ ] D:\proj\guia\repo\guia-backup\2026-03-25 last dual repo\guia-web
+   [ ] D:\proj\guia\repo\guia-backup\guia-api_BACKUP_PROJETO_BASIC_ANTES_REFATORACAO_JPA
+   [ ] D:\proj\guia\repo\guia-backup\guia-web
+   [x] D:\proj\guia\repo\guia-docs
+   [ ] D:\proj\guia\repo\guia-full
+   [x] D:\proj\guia\repo\guia-web
+ > [ ] D:\proj\ia
+   [ ] D:\proj\infra-local
+   [ ] D:\proj\infra-local\core\app\daedalus
+   [ ] D:\proj\infra-local\core\os\linux-workstation
+   [ ] D:\proj\infra-local\core\os\windows-workstation
+   [ ] D:\proj\infra-local\core\tool\cdd
+   [ ] D:\proj\infra-local\core\tool\edit
+   [ ] D:\proj\infra-local\core\tool\pdf-cli
+   [ ] D:\proj\infra-local\core\tool\repo2md
+   [ ] D:\proj\infra-local\core\tool\repols
+   [ ] D:\proj\infra-local\core\tool\table-cli
+   [x] D:\proj\mayte
+   [x] D:\proj\mayte\api
+   [ ] D:\proj\pdf-cli
+   [ ] D:\proj\pje-video
+   [ ] D:\proj\repo2md
+   [ ] D:\proj\seven\seven-backend
+   [ ] D:\proj\seven\seven-frontend
+   [x] D:\proj\teams-rec
+Select repos you want to manage with SPACE, then press ENTER to confirm or ESC to exit.
+OK
+PS C:\Users\Eduardo>
+
+### Resposta
+Sim. Os oito marcados foram inicializados. O `OK` só diz que a gravação terminou.
+
+Cada um ganhou `.managed-repo` na versão `0.1.0` e entrou em `C:\Users\Eduardo\AppData\Roaming\repols\repols.json`: `cast`, `cci3d`, `dir2md`, `guia-docs`, `guia-web`, `mayte`, `mayte\api` e `teams-rec`. A regra foi para o arquivo de agente que já existia: `.cursorrules` em `cast` e `cci3d`, `AGENTS.md` nos outros seis. `cars` e `ia`, que ficaram desmarcados, continuam sem `.managed-repo`.
+
+## Turno 18 — 2026-12-11 23:28 (ed-z2)
+
+### Prompt
+Entendi.
+Rust é tão rápido que parece que nem funcionou.
+Precisamos de uma resposta de UI/UX melhor para o usuário.
+Talvez o ideal seja melhor, ao invés de OK, mostrar a lista dos repos que foram inicializados, um a um, conforme são inicializados, com cor verde em caso de sucesso e cor vermelha em caso de falha.
+No caso de fala, explicar o motivo da falha na próxima linha.
+
+### Resposta
+Cada repositório aparece no momento em que a inicialização dele termina. O caminho fica verde quando dá certo. Quando falha, o caminho fica vermelho e a linha seguinte traz o motivo, também em vermelho. O comando segue para o próximo. O `OK` único saiu. ESC continua deixando só uma linha em branco.
+
+51 testes passaram. O binário no mesmo caminho foi recompilado. Os oito que você já marcou entram como Managed no próximo scan. Para ver as linhas verdes, marque algum que ainda esteja em Outside.
+
+D:\proj\infra-local\core\tool\repols\core\target\release\repols.exe scan D:\
+
+## Turno 19 — 2026-12-11 23:33 (ed-z2)
+
+### Prompt
+Ajuste:
+- os que acabaram de ser inicializados devem aparecer verde, caminho completo, e ao lado " is now managed by me.";
+- os que deram erro vêm com " could not be managed because:" e na próxima linha o motivo do erro entre "[]"
+
+### Resposta
+O sucesso fica numa linha só, verde: `D:\proj\exemplo is now managed by me.`
+
+A falha fica em vermelho: `D:\proj\exemplo could not be managed because:` e, na linha seguinte, `[motivo]`.
+
+O binário no mesmo caminho foi recompilado.
+
+## Turno 20 — 2026-12-11 23:40 (ed-z2)
+
+### Prompt
+1. Sempre precisa ter uma linha em branco no fim do programa.
+2. Na lista usando "list", temos dois problemas:
+- "teams-rec" não tem data de última atualização e nem git. Nesse caso, poderíamos dar um "dir" ordenando por data para pegar o arquivo mais recente e usar a data e hora dele como última atualização.
+- somente "guia-web" tem pasta specs/ com 2 tasks em to-do e 6 tasks em done, mas as barras estão ambas com a mesma largura. cada aba deveria ter a largura proporcional em termos de porcentagem. se são 8 tasks, a barra verde precisa de 6/8 avos do tamanho reservado as barras e a barra laranja precisa de 2/8 avos desse espaço, já contando os espaços entre elas.
+
+### Resposta
+Toda execução termina com uma linha em branco.
+
+No `teams-rec` não há data no `.managed-repo` nem commit. A lista usa a data e a hora do arquivo mais recente, sem entrar em `.git`, `node_modules` ou `target`.
+
+As barras de `guia-web` dividem o espaço na proporção das tasks. Com 2 em to-do e 6 em done, a laranja fica com 2/8 e a verde com 6/8, já tirado o espaço entre elas.
+
+53 testes passaram. O binário no mesmo caminho foi recompilado.
+
+D:\proj\infra-local\core\tool\repols\core\target\release\repols.exe list
+
+## Turno 21 — 2026-12-11 23:43 (ed-z2)
+
+### Prompt
+Já é possivel retirar um repo do gerenciamento?
+
+### Resposta
+Não. Os comandos são `list`, `init`, `scan` e `update`. Nenhum tira um repositório da lista.
+
+O `init` registra o caminho, cria o `.managed-repo` e acrescenta a regra no arquivo de agente. O `update` só reescreve as regras quando a versão do arquivo está atrás. O `--uninstall` do script de instalação remove o binário do repols, não um repositório.
+
+## Turno 22 — 2026-12-11 23:49 (ed-z2)
+
+### Prompt
+1. Com o uso da data do último arquivo no repositório  foi adotado no caso do repo "teams-rec", o próprio arquivo `.managed-repo` criado a atualização de AGENTS.md foi responsável pela data atualizada. Esses dois arquivos precisam ser ignorados. Acho que vamos ter que tirar esse modo de comparação em "list" e fazer esse esquema com o "dir" ainda no init, se no init não for encontrada a data de ultima atualização das maneiras já programadas. O que achas?
+
+2. depois disso, vamos bolar a função de remoção do gerenciamento.
+
+### Resposta
+Concordo em tirar a varredura do `list`. O `list` volta a só ler.
+
+A varredura fica no `init`, e acontece antes de criar o `.managed-repo` e antes de alterar o arquivo de agente. Nesse momento esses dois arquivos ainda não foram gravados por nós. Ignorar só os dois nomes não fecha o caso: o `init` também pode gravar `.cursorrules`, `repols.mdc`, `.clinerules` e `.aider.conf.yml`.
+
+A varredura só roda quando não há último commit. Se houver commit, a data continua sendo a do commit.
+
+Eu gravaria essa data num campo próprio da seção 2. O `list` usa esse campo só quando `updated_at` está vazio e não há commit. Um commit posterior continua valendo. Quando a IA preencher `updated_at`, esse valor continua valendo. Se a data fosse para o próprio `updated_at`, ela passaria na frente de qualquer commit futuro até alguém substituir o campo.
+
+O `teams-rec` já foi inicializado com o campo vazio. O `init` de hoje não regrava a seção 2. Para ele receber a data, o `init` preenche esse campo uma vez, quando ainda estiver vazio e não houver commit.
+
+Se esse caminho estiver certo, eu implemento. A função de tirar um repositório do gerenciamento fica para o passo seguinte.
+
+## Turno 23 — 2026-12-11 23:53 (ed-z2)
+
+### Prompt
+Vamos implementar por esse caminho então, mas usando updated_at ao invés de um campo próprio, pois esse campo novo nunca mais seria atualizado e ficaria estranho.
+
+### Resposta
+O `list` voltou a só ler. A data do arquivo entra no `init`, no campo `updated_at`.
+
+A varredura acontece antes de criar o `.managed-repo` e antes de alterar o arquivo de agente. Ela só roda quando não há último commit e `updated_at` está vazio. Se o arquivo já existe com o campo vazio, o `init` preenche uma vez e deixa de lado o `.managed-repo` e os arquivos de agente que ele mesmo altera. Um valor já gravado não é substituído. Se houver commit, o campo continua vazio e a lista segue usando a data do commit.
+
+56 testes passaram. O binário foi recompilado.
+
+Para o `teams-rec` receber a data, rode o init de novo:
+
+D:\proj\infra-local\core\tool\repols\core\target\release\repols.exe init D:\proj\teams-rec
+
+A data gravada passa na frente de um commit futuro, até a IA substituir `updated_at`.

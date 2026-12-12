@@ -2,6 +2,34 @@
 
 Entrada nova no topo.
 
+## 2026-12-11 — data no init
+
+O `list` não varre mais o disco. Sem commit e com `updated_at` vazio, o `init` grava nesse campo a data do arquivo mais recente, antes de criar o `.managed-repo` e de alterar os arquivos de agente. Um campo já preenchido permanece. Um commit deixa o campo vazio.
+
+## 2026-12-11 — lista: data e barras
+
+Toda saída termina com uma linha em branco. Sem data no `.managed-repo` e sem commit, a data vem do arquivo mais recente, fora de `.git`, `node_modules` e `target`. As barras dividem o espaço na proporção das tasks, já descontado o espaço entre elas.
+
+## 2026-12-11 — texto do resultado
+
+Sucesso: caminho completo em verde e ` is now managed by me.` Falha: caminho em vermelho e ` could not be managed because:`, com o motivo na linha seguinte entre `[]`.
+
+## 2026-12-11 — resultado da inicialização
+
+Cada repositório inicializado aparece na hora: verde se deu certo, vermelho se falhou, com o motivo na linha seguinte. O `OK` único saiu.
+
+## 2026-12-11 — scan: caminho, menu e ESC
+
+O `\\?\` sai do caminho mostrado. O item marcado leva espaço antes e depois, na mesma cor. `Select` reescreve a mesma lista. ESC sai da lista e do menu. Sair deixa uma linha em branco, sem `OK`.
+
+## 2026-12-11 — menu, pontos e inglês
+
+O `scan` escolhe com setas: Exit, Manage all e Select na horizontal; a lista de repositórios na vertical, espaço marca, Enter confirma. Um `.` por segundo ocupa a linha de baixo do cabeçalho enquanto `list` ou `scan` preparam a lista. O texto do executável e dos scripts de produto passou para inglês.
+
+## 2026-12-11 — cabeçalho em toda tela
+
+A primeira linha de toda saída do `repols` é `MANAGED REPOSITORIES by Eduardo Alcântara`, com uma linha em branco em seguida. Antes isso só aparecia no `list`.
+
 ## 2026-12-11 — spec 06
 
 Scripts de build, teste e instalação em PowerShell e Bash. O `.ps1` compilou, testou, instalou e desinstalou. O `.sh` não rodou neste shell. Relatório em `reports/validacao-2026-12-11.md`. Ciclo inicial fechado.

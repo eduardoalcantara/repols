@@ -32,6 +32,8 @@ Spec 06 concluída e em `specs/done/`: `build`, `test` e `install` em `.ps1` e `
 
 O ciclo inicial está fechado. A macro também está em `specs/done/`.
 
+Toda saída termina com uma linha em branco. Sem commit e com `updated_at` vazio, o `init` grava nesse campo a data do arquivo mais recente. O `list` só lê. As barras ocupam a fatia proporcional das tasks.
+
 ## Tarefas concluídas
 
 - Saída do modo template.
