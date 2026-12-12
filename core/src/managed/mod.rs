@@ -1,8 +1,8 @@
 //! Arquivo `.managed-repo`.
 //!
 //! A criação é [`ManagedFile::create`]. [`ManagedFile::replace_rules`] troca
-//! só a seção 1 e a versão. Não há função que grave a seção 2 a partir de
-//! dados do chamador. Mudar `data` na struct não grava o arquivo.
+//! só a seção 1 e a versão. [`ManagedFile::set_updated_at`] preenche
+//! `updated_at` quando o campo está vazio e preserva o resto da seção 2.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -12,12 +12,12 @@ use serde::{Deserialize, Serialize};
 
 /// Texto da seção 1. Único ponto; a atualização de regras reusa este texto.
 pub const COMPAT_RULES: &str = "\
-Regras de compatibilidade com o repols.
+Compatibility rules for repols.
 
-- Atualize este arquivo `.managed-repo` antes do commit, para ele entrar no mesmo commit staged. Nunca atualize depois do commit.
-- Cada arquivo dentro de uma pasta de estado é uma task. A contagem é recursiva: subpastas entram na conta.
-- O contêiner de tasks está em `container` (`specs` ou `tasks`). As pastas de estado são `to-do`, `doing` e `done`. Uma pasta extra só conta se `extra` mapeá-la para um desses três estados.
-- Existe a feature de status customizado. A IA pergunta ao usuário se ele quer status customizado ou os padrões. As regras de cada status customizado moram neste repositório. Quando a feature estiver ativa, grave o texto curto em `custom_status`.
+- Update this `.managed-repo` file before the commit, so it lands in the same staged commit. Never update it after the commit.
+- Each file inside a state folder is a task. The count is recursive: subfolders count.
+- The task container is `container` (`specs` or `tasks`). The state folders are `to-do`, `doing` and `done`. An extra folder counts only when `extra` maps it to one of those three states.
+- Custom status is a feature. The AI asks the user whether they want a custom status or the defaults. The rules for each custom status live in this repository. When the feature is on, write the short text in `custom_status`.
 ";
 
 /// Seção 2. Campos vazios são informação ausente, não erro.
@@ -72,23 +72,40 @@ pub struct ManagedFile {
 impl ManagedFile {
     pub fn read(path: &Path) -> Result<Self, String> {
         let text = fs::read_to_string(path)
-            .map_err(|e| format!("ler {}: {e}", path.display()))?;
-        toml::from_str(&text).map_err(|e| format!(".managed-repo inválido: {e}"))
+            .map_err(|e| format!("read {}: {e}", path.display()))?;
+        toml::from_str(&text).map_err(|e| format!("invalid .managed-repo: {e}"))
     }
 
     /// Grava o arquivo inicial. Falha se ele já existe, para não apagar a seção 2.
     pub fn create(path: &Path, cli_version: &str) -> Result<Self, String> {
+        Self::create_with(path, cli_version, None)
+    }
+
+    /// Grava o arquivo inicial com `updated_at` já preenchido, quando houver data.
+    pub fn create_with(path: &Path, cli_version: &str, updated_at: Option<&str>) -> Result<Self, String> {
         if path.exists() {
-            return Err(format!(".managed-repo já existe: {}", path.display()));
+            return Err(format!(".managed-repo already exists: {}", path.display()));
         }
         let file = Self {
             version: cli_version.to_string(),
             rules: COMPAT_RULES.to_string(),
             data: ManagedData {
                 container: "specs".to_string(),
+                updated_at: updated_at.unwrap_or("").to_string(),
                 ..ManagedData::default()
             },
         };
+        write_file(path, &file)?;
+        Ok(file)
+    }
+
+    /// Preenche `updated_at` vazio. Um valor já gravado permanece.
+    pub fn set_updated_at(path: &Path, stamp: &str) -> Result<Self, String> {
+        let mut file = Self::read(path)?;
+        if file.data.own_updated_at().is_some() {
+            return Ok(file);
+        }
+        file.data.updated_at = stamp.to_string();
         write_file(path, &file)?;
         Ok(file)
     }
@@ -112,12 +129,12 @@ fn write_file(path: &Path, file: &ManagedFile) -> Result<(), String> {
     if let Some(parent) = path.parent() {
         if !parent.as_os_str().is_empty() {
             fs::create_dir_all(parent)
-                .map_err(|e| format!("criar pasta de {}: {e}", path.display()))?;
+                .map_err(|e| format!("create folder for {}: {e}", path.display()))?;
         }
     }
     let text = toml::to_string_pretty(file)
         .map_err(|e| format!("serializar .managed-repo: {e}"))?;
-    fs::write(path, text).map_err(|e| format!("gravar {}: {e}", path.display()))
+    fs::write(path, text).map_err(|e| format!("write {}: {e}", path.display()))
 }
 
 fn compare_versions(left: &str, right: &str) -> std::cmp::Ordering {

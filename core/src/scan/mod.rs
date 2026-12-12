@@ -29,7 +29,7 @@ pub enum Choice {
 
 pub fn discover(root: &Path) -> Result<Discovery, String> {
     if !root.exists() {
-        return Err(format!("pasta não encontrada: {}", root.display()));
+        return Err(format!("folder not found: {}", root.display()));
     }
     let mut found = Discovery::default();
     visit(root, &mut found, true);
@@ -48,7 +48,7 @@ pub fn discover_all_drives() -> Discovery {
     found
 }
 
-/// `--quiet` sem `--force` termina. Os dois juntos inicializam todos os de fora.
+/// `--quiet` without `--force` stops. Together they manage every outsider.
 pub fn resolve_choice(quiet: bool, force: bool) -> Option<Choice> {
     if quiet && force {
         Some(Choice::InitAll)
@@ -59,42 +59,10 @@ pub fn resolve_choice(quiet: bool, force: bool) -> Option<Choice> {
     }
 }
 
-pub fn parse_menu(answer: &str) -> Option<Menu> {
-    match answer.trim() {
-        "" | "0" => Some(Menu::Stop),
-        "1" => Some(Menu::InitAll),
-        "2" => Some(Menu::Pick),
-        _ => None,
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Menu {
-    Stop,
-    InitAll,
-    Pick,
-}
-
-pub fn parse_picks(answer: &str, len: usize) -> Result<Vec<usize>, String> {
-    let answer = answer.trim();
-    if answer.is_empty() {
-        return Ok(Vec::new());
-    }
-    let mut picks = Vec::new();
-    for token in answer.split_whitespace() {
-        let number: usize = token.parse().map_err(|_| format!("número inválido: {token}"))?;
-        if number == 0 || number > len {
-            return Err(format!("número fora da lista: {number}"));
-        }
-        let index = number - 1;
-        if !picks.contains(&index) {
-            picks.push(index);
-        }
-    }
-    Ok(picks)
-}
-
-pub fn execute(found: &Discovery, choice: Choice, config_path: &Path) -> Result<(), String> {
+pub fn execute<R>(found: &Discovery, choice: Choice, config_path: &Path, mut report: R) -> Result<(), String>
+where
+    R: FnMut(&Path, Option<&str>),
+{
     let mut config = Config::load_from(config_path)?;
     for path in &found.managed {
         config.add(path.clone());
@@ -106,7 +74,10 @@ pub fn execute(found: &Discovery, choice: Choice, config_path: &Path) -> Result<
         Choice::Pick(indexes) => indexes.iter().map(|index| found.outsiders[*index].as_path()).collect(),
     };
     for path in targets {
-        init::init_with(path, config_path)?;
+        match init::init_with(path, config_path) {
+            Ok(registered) => report(&registered, None),
+            Err(error) => report(path, Some(&error)),
+        }
     }
     Ok(())
 }
@@ -120,7 +91,7 @@ fn visit(dir: &Path, found: &mut Discovery, is_root: bool) {
         }
     }
     if dir.join(".git").exists() {
-        let path = dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf());
+        let path = crate::config::plain_path(dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf()));
         if dir.join(".managed-repo").is_file() {
             found.managed.push(path);
         } else {
@@ -195,11 +166,6 @@ mod tests {
         assert_eq!(resolve_choice(true, false), Some(Choice::Stop));
         assert_eq!(resolve_choice(true, true), Some(Choice::InitAll));
         assert_eq!(resolve_choice(false, false), None);
-        assert_eq!(parse_menu(""), Some(Menu::Stop));
-        assert_eq!(parse_menu("1"), Some(Menu::InitAll));
-        assert!(matches!(parse_menu("2"), Some(Menu::Pick)));
-        assert_eq!(parse_picks("2 2 1", 3).unwrap(), vec![1, 0]);
-        assert!(parse_picks("4", 2).is_err());
     }
 
     #[test]
@@ -215,19 +181,42 @@ mod tests {
         let found = discover(dir.path()).unwrap();
         let config = dir.path().join("repols.json");
 
-        execute(&found, Choice::Stop, &config).unwrap();
+        execute(&found, Choice::Stop, &config, |_, _| {}).unwrap();
         let loaded = Config::load_from(&config).unwrap();
         assert_eq!(loaded.repos.len(), 1);
         assert!(!one.join(".managed-repo").exists());
 
         let index = found.outsiders.iter().position(|path| path.ends_with("two")).unwrap();
-        execute(&found, Choice::Pick(vec![index]), &config).unwrap();
+        execute(&found, Choice::Pick(vec![index]), &config, |_, _| {}).unwrap();
         assert!(two.join(".managed-repo").is_file());
         assert!(!one.join(".managed-repo").exists());
         assert_eq!(Config::load_from(&config).unwrap().repos.len(), 2);
 
-        execute(&found, Choice::InitAll, &config).unwrap();
+        execute(&found, Choice::InitAll, &config, |_, _| {}).unwrap();
         assert!(one.join(".managed-repo").is_file());
         assert_eq!(Config::load_from(&config).unwrap().repos.len(), 3);
+    }
+
+    #[test]
+    fn a_failure_is_reported_and_the_next_repo_still_initializes() {
+        let dir = tempfile::tempdir().unwrap();
+        let good = dir.path().join("good");
+        fs::create_dir(&good).unwrap();
+        let missing = dir.path().join("missing");
+        let found = Discovery {
+            managed: Vec::new(),
+            outsiders: vec![missing.clone(), good.clone()],
+        };
+        let config = dir.path().join("repols.json");
+        let mut reports = Vec::new();
+        execute(&found, Choice::InitAll, &config, |path, error| {
+            reports.push((path.to_path_buf(), error.map(str::to_string)));
+        })
+        .unwrap();
+        assert!(reports[0].0.ends_with("missing"));
+        assert!(reports[0].1.is_some());
+        assert!(reports[1].0.ends_with("good"));
+        assert!(reports[1].1.is_none());
+        assert!(good.join(".managed-repo").is_file());
     }
 }

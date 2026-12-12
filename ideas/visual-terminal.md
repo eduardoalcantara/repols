@@ -8,6 +8,8 @@ O nome do repositório tem tamanho mínimo reservado e não é cortado. O que po
 
 ## Cabeçalho
 
+Toda tela do `repols` abre com essa linha. Enquanto `list` ou `scan` montam a lista, a linha seguinte ganha um `.` a cada segundo. Quando a lista fica pronta, o ponto para e o conteúdo começa na linha de baixo.
+
 A primeira linha é:
 
 `MANAGED REPOSITORIES by Eduardo Alcântara`

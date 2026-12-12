@@ -14,18 +14,18 @@ pub struct Plan {
 
 pub fn select_paths(path: Option<&Path>, all: bool, config_path: &Path) -> Result<Vec<PathBuf>, String> {
     if path.is_some() && all {
-        return Err("informe um caminho ou --all, não os dois".to_string());
+        return Err("provide a path or --all, not both".to_string());
     }
     if all {
         return Ok(Config::load_from(config_path)?.repos);
     }
     let Some(path) = path else {
-        return Err("informe um caminho ou --all".to_string());
+        return Err("provide a path or --all".to_string());
     };
     if !path.is_dir() {
-        return Err(format!("não é uma pasta: {}", path.display()));
+        return Err(format!("not a folder: {}", path.display()));
     }
-    Ok(vec![path.canonicalize().map_err(|e| format!("caminho: {e}"))?])
+    Ok(vec![crate::config::plain_path(path.canonicalize().map_err(|e| format!("path: {e}"))?)])
 }
 
 pub fn plan(paths: &[PathBuf], cli_version: &str) -> Result<Vec<Plan>, String> {
@@ -33,7 +33,7 @@ pub fn plan(paths: &[PathBuf], cli_version: &str) -> Result<Vec<Plan>, String> {
     for path in paths {
         let marker = path.join(".managed-repo");
         if !marker.is_file() {
-            return Err(format!("sem .managed-repo: {}", path.display()));
+            return Err(format!("no .managed-repo: {}", path.display()));
         }
         let file = ManagedFile::read(&marker)?;
         if needs_update(&file, cli_version) {
@@ -84,7 +84,7 @@ mod tests {
         let after = ManagedFile::read(&repo.join(".managed-repo")).unwrap();
         assert_eq!(after.version, "0.1.0");
         assert_eq!(after.data, before.data);
-        assert!(after.rules.contains("antes do commit"));
+        assert!(after.rules.contains("before the commit"));
         assert!(plan(&[repo], "0.1.0").unwrap().is_empty());
     }
 

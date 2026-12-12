@@ -1,7 +1,12 @@
 //! Render da lista. A largura entra como parâmetro para o teste não depender do terminal.
 
 use std::cmp::Ordering;
+use std::io::{self, IsTerminal, Write};
 use std::path::{Component, Path, Prefix};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering as AtomicOrdering};
+use std::sync::Arc;
+use std::thread;
+use std::time::Duration;
 
 use unicode_width::UnicodeWidthStr;
 
@@ -28,11 +33,10 @@ pub struct Layout {
 }
 
 pub fn render(repos: &[ManagedRepo], layout: Layout) -> String {
-    let mut out = header(layout.color);
-    out.push('\n');
     if repos.is_empty() {
-        return out;
+        return String::new();
     }
+    let mut out = String::new();
     let name_width = repos.iter().map(|repo| width(&repo.name)).max().unwrap_or(0);
     let status_width = repos
         .iter()
@@ -79,6 +83,78 @@ pub fn terminal_width() -> usize {
 
 pub fn color_enabled(no_color: bool, is_tty: bool) -> bool {
     !no_color && is_tty
+}
+
+/// Cabeçalho de toda tela. A linha seguinte fica para os pontos de espera.
+pub fn print_opening() {
+    let color = color_enabled(std::env::var_os("NO_COLOR").is_some(), io::stdout().is_terminal());
+    print!("{}", opening(color));
+    let _ = io::stdout().flush();
+}
+
+fn opening(color: bool) -> String {
+    format!("{}\n", header(color))
+}
+
+const DOT_STEP_MS: u64 = 50;
+const DOT_EVERY_MS: u64 = 1000;
+
+/// Um `.` a cada segundo, na linha de baixo do cabeçalho, até a lista ficar pronta.
+pub struct Dots {
+    stop: Arc<AtomicBool>,
+    printed: Arc<AtomicUsize>,
+    handle: Option<thread::JoinHandle<()>>,
+}
+
+impl Dots {
+    pub fn start() -> Self {
+        if !io::stdout().is_terminal() {
+            return Self {
+                stop: Arc::new(AtomicBool::new(true)),
+                printed: Arc::new(AtomicUsize::new(0)),
+                handle: None,
+            };
+        }
+        let stop = Arc::new(AtomicBool::new(false));
+        let printed = Arc::new(AtomicUsize::new(0));
+        let stop_flag = Arc::clone(&stop);
+        let printed_flag = Arc::clone(&printed);
+        let handle = thread::spawn(move || {
+            let mut waited = 0u64;
+            while !stop_flag.load(AtomicOrdering::Relaxed) {
+                thread::sleep(Duration::from_millis(DOT_STEP_MS));
+                if stop_flag.load(AtomicOrdering::Relaxed) {
+                    break;
+                }
+                let (next, due) = next_dot(waited, DOT_STEP_MS);
+                waited = next;
+                if due {
+                    print!(".");
+                    let _ = io::stdout().flush();
+                    printed_flag.fetch_add(1, AtomicOrdering::Relaxed);
+                }
+            }
+        });
+        Self { stop, printed, handle: Some(handle) }
+    }
+}
+
+impl Drop for Dots {
+    fn drop(&mut self) {
+        self.stop.store(true, AtomicOrdering::Relaxed);
+        if let Some(handle) = self.handle.take() {
+            let _ = handle.join();
+        }
+        if self.printed.load(AtomicOrdering::Relaxed) > 0 {
+            println!();
+            let _ = io::stdout().flush();
+        }
+    }
+}
+
+fn next_dot(waited_ms: u64, step_ms: u64) -> (u64, bool) {
+    let waited = waited_ms.saturating_add(step_ms);
+    if waited >= DOT_EVERY_MS { (0, true) } else { (waited, false) }
 }
 
 fn render_row(repo: &ManagedRepo, name_width: usize, status_width: usize, layout: Layout) -> String {
@@ -178,7 +254,7 @@ fn render_bars(tasks: &TaskCounts, budget: usize, color: bool) -> String {
     if visible.is_empty() || budget == 0 {
         return String::new();
     }
-    let widths = split_budget(budget, visible.len());
+    let widths = proportional(budget.saturating_sub(visible.len().saturating_sub(1)), &visible.iter().map(|(count, _, _)| *count).collect::<Vec<_>>());
     let mut out = String::new();
     for ((count, label, kind), bar_width) in visible.into_iter().zip(widths) {
         if bar_width == 0 {
@@ -206,21 +282,29 @@ fn bar_body(count: u32, label: &str, bar_width: usize) -> String {
     pad_right(&text, bar_width)
 }
 
-fn split_budget(budget: usize, n: usize) -> Vec<usize> {
-    if n == 0 {
-        return Vec::new();
+fn proportional(inner: usize, counts: &[u32]) -> Vec<usize> {
+    let total: u64 = counts.iter().map(|count| u64::from(*count)).sum();
+    if counts.is_empty() || total == 0 || inner == 0 {
+        return vec![0; counts.len()];
     }
-    let gaps = n - 1;
-    let inner = budget.saturating_sub(gaps);
-    let base = inner / n;
-    let mut extra = inner % n;
-    let mut widths = vec![base; n];
-    for slot in widths.iter_mut().rev() {
-        if extra == 0 {
+    let mut widths = Vec::with_capacity(counts.len());
+    let mut used = 0usize;
+    let mut remainders = Vec::with_capacity(counts.len());
+    for (index, count) in counts.iter().enumerate() {
+        let product = (inner as u64) * u64::from(*count);
+        let share = (product / total) as usize;
+        widths.push(share);
+        used += share;
+        remainders.push((product % total, index));
+    }
+    remainders.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+    let mut left = inner - used;
+    for (_, index) in remainders {
+        if left == 0 {
             break;
         }
-        *slot += 1;
-        extra -= 1;
+        widths[index] += 1;
+        left -= 1;
     }
     widths
 }
@@ -327,7 +411,7 @@ mod tests {
         ];
         let narrow = render(&repos, Layout { width: 12, color: false, show_drive: false });
         assert!(narrow.contains("nome-que-nao-pode-sumir"));
-        let lines: Vec<_> = narrow.lines().skip(1).collect();
+        let lines: Vec<_> = narrow.lines().collect();
         let status_at = [
             column_of(lines[0], "ACTIVE"),
             column_of(lines[1], "LATE"),
@@ -361,6 +445,54 @@ mod tests {
     }
 
     #[test]
+    fn bars_take_the_share_of_the_tasks() {
+        assert_eq!(proportional(80, &[2, 6]), vec![20, 60]);
+        assert_eq!(proportional(79, &[2, 6]), vec![20, 59]);
+        let repos = vec![repo(
+            "guia-web",
+            "D:/guia-web",
+            RepoStatus::Forgotten,
+            TaskCounts { todo: 2, doing: 0, done: 6 },
+            git(GitHost::Other, true, Some(0), Some(0), false),
+            Some("2026-03-24T19:06:00Z"),
+        )];
+        let text = render(&repos, Layout { width: 120, color: false, show_drive: false });
+        let line = text.lines().next().unwrap();
+        let todo = line.find("2 tasks to-do").unwrap();
+        let done = line.find("6 tasks done").unwrap();
+        let todo_width = done - todo;
+        let done_width = line.len() - done;
+        assert!(done_width > todo_width * 2, "done {done_width} todo {todo_width}");
+    }
+
+    #[test]
+    fn opening_is_the_title_line() {
+        let text = opening(true);
+        let header = text.lines().next().unwrap();
+        let managed = header.find("MANAGED REPOSITORIES").unwrap();
+        let by = header.find("by").unwrap();
+        let author = header.find("Eduardo Alcântara").unwrap();
+        assert!(header.find(BRIGHT_WHITE).unwrap() < managed);
+        assert!(header.find(DARK_GRAY).unwrap() < by);
+        assert!(header.find(DARK_GREEN).unwrap() < author);
+        assert!(managed < by && by < author);
+        assert_eq!(text.lines().nth(1), None);
+        assert!(text.ends_with('\n'));
+        assert!(!text.ends_with("\n\n"));
+        assert_eq!(opening(false), "MANAGED REPOSITORIES by Eduardo Alcântara\n");
+    }
+
+    #[test]
+    fn a_dot_is_due_once_per_second() {
+        let (waited, due) = next_dot(0, 50);
+        assert_eq!((waited, due), (50, false));
+        let (waited, due) = next_dot(950, 50);
+        assert_eq!((waited, due), (0, true));
+        let (waited, due) = next_dot(0, 1000);
+        assert_eq!((waited, due), (0, true));
+    }
+
+    #[test]
     fn header_and_status_colors() {
         let repos = vec![repo(
             "repo",
@@ -371,14 +503,6 @@ mod tests {
             Some("2026-12-11T00:00:00Z"),
         )];
         let colored = render(&repos, Layout { width: 120, color: true, show_drive: false });
-        let header = colored.lines().next().unwrap();
-        let managed = header.find("MANAGED REPOSITORIES").unwrap();
-        let by = header.find("by").unwrap();
-        let author = header.find("Eduardo Alcântara").unwrap();
-        assert!(header.find(BRIGHT_WHITE).unwrap() < managed);
-        assert!(header.find(DARK_GRAY).unwrap() < by);
-        assert!(header.find(DARK_GREEN).unwrap() < author);
-        assert!(managed < by && by < author);
         assert!(colored.contains(&format!("{LIGHT_BLUE}ACTIVE{RESET}")));
         assert!(colored.contains(BG_ORANGE));
         assert!(colored.contains(BLACK));
@@ -396,7 +520,7 @@ mod tests {
             repo("hub", "D:/e", RepoStatus::Forgotten, TaskCounts::default(), git(GitHost::GitHub, true, Some(2), Some(4), true), Some("2025-01-01T00:00:00Z")),
         ];
         let text = render(&repos, Layout { width: 140, color: false, show_drive: false });
-        let lines: Vec<_> = text.lines().skip(1).collect();
+        let lines: Vec<_> = text.lines().collect();
         assert!(lines[0].ends_with("G!"));
         assert!(!lines[0].contains("R:"));
         assert!(lines[1].ends_with("R:!"));

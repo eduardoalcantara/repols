@@ -29,8 +29,8 @@ impl Config {
         if !path.exists() {
             return Ok(Self::default());
         }
-        let text = fs::read_to_string(path).map_err(|e| format!("ler config: {e}"))?;
-        serde_json::from_str(&text).map_err(|e| format!("config inválido: {e}"))
+        let text = fs::read_to_string(path).map_err(|e| format!("read config: {e}"))?;
+        serde_json::from_str(&text).map_err(|e| format!("invalid config: {e}"))
     }
 
     pub fn save(&self) -> Result<(), String> {
@@ -39,10 +39,10 @@ impl Config {
 
     pub fn save_to(&self, path: &Path) -> Result<(), String> {
         if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent).map_err(|e| format!("criar pasta do config: {e}"))?;
+            fs::create_dir_all(parent).map_err(|e| format!("create config folder: {e}"))?;
         }
-        let text = serde_json::to_string_pretty(self).map_err(|e| format!("serializar config: {e}"))?;
-        fs::write(path, text + "\n").map_err(|e| format!("gravar config: {e}"))
+        let text = serde_json::to_string_pretty(self).map_err(|e| format!("serialize config: {e}"))?;
+        fs::write(path, text + "\n").map_err(|e| format!("write config: {e}"))
     }
 
     pub fn contains(&self, path: &Path) -> bool {
@@ -60,6 +60,18 @@ impl Config {
 
 fn config_dir() -> PathBuf {
     dirs::config_dir().unwrap_or_else(|| PathBuf::from("."))
+}
+
+/// `canonicalize` no Windows devolve `\\?\`. A lista mostra o caminho normal.
+pub fn plain_path(path: PathBuf) -> PathBuf {
+    let text = path.to_string_lossy();
+    if let Some(rest) = text.strip_prefix(r"\\?\UNC\") {
+        return PathBuf::from(format!(r"\\{rest}"));
+    }
+    if let Some(rest) = text.strip_prefix(r"\\?\") {
+        return PathBuf::from(rest);
+    }
+    path
 }
 
 #[cfg(test)]
@@ -92,5 +104,18 @@ mod tests {
             path.parent().and_then(|p| p.file_name()).and_then(|n| n.to_str()),
             Some("repols")
         );
+    }
+
+    #[test]
+    fn plain_path_drops_the_verbatim_prefix() {
+        assert_eq!(
+            plain_path(PathBuf::from(r"\\?\D:\proj\cars")).to_string_lossy(),
+            r"D:\proj\cars"
+        );
+        assert_eq!(
+            plain_path(PathBuf::from(r"\\?\UNC\server\share")).to_string_lossy(),
+            r"\\server\share"
+        );
+        assert_eq!(plain_path(PathBuf::from(r"D:\proj\cars")).to_string_lossy(), r"D:\proj\cars");
     }
 }

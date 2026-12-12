@@ -9,14 +9,15 @@ use crate::config::Config;
 use crate::init::init_with;
 use crate::managed::COMPAT_RULES;
 use crate::render::{self, Layout};
-use crate::scan::{self, Choice, Menu};
+use crate::menu::{self, MenuChoice};
+use crate::scan::{self, Choice};
 use crate::update;
 
 #[derive(Debug, Parser)]
 #[command(
     name = "repols",
     version,
-    about = "Visão global dos repositórios git locais assistidos por IA",
+    about = "Global view of local AI-assisted git repositories",
     disable_help_subcommand = true
 )]
 pub struct Cli {
@@ -26,46 +27,55 @@ pub struct Cli {
 
 #[derive(Debug, Subcommand)]
 pub enum Command {
-    /// Lista os repositórios já gerenciados.
+    /// Lists the managed repositories.
     List {
-        /// Busca o remoto antes de contar à frente e atrás.
+        /// Fetches the remote before counting ahead and behind.
         #[arg(long)]
         fetch: bool,
-        /// Ordem: updated, name, status. Vários campos separados por vírgula.
-        #[arg(long, value_name = "CAMPOS", default_value = "updated")]
+        /// Order: updated, name, status. Several fields separated by a comma.
+        #[arg(long, value_name = "FIELDS", default_value = "updated")]
         sort: String,
     },
-    /// Cria o .managed-repo e registra o repositório.
+    /// Creates .managed-repo and registers the repository.
     Init {
         path: String,
     },
-    /// Procura repositórios git e oferece inicializar os de fora.
+    /// Searches for git repositories and offers to manage the ones outside.
     Scan {
         path: Option<String>,
-        /// Não pergunta. Sem --force, termina sem inicializar.
+        /// Does not ask. Without --force, stops without managing.
         #[arg(long)]
         quiet: bool,
-        /// Com --quiet, inicializa todos os que estão de fora.
+        /// With --quiet, manages every repository that is outside.
         #[arg(long)]
         force: bool,
     },
-    /// Atualiza as regras do .managed-repo quando a versão é anterior.
+    /// Updates .managed-repo rules when the file version is older.
     Update {
         path: Option<String>,
-        /// Atualiza todos os repositórios do config.
+        /// Updates every repository in the config.
         #[arg(long)]
         all: bool,
-        /// Não pergunta. Exige --force para gravar.
+        /// Does not ask. Requires --force to write.
         #[arg(long)]
         quiet: bool,
-        /// Grava sem confirmação.
+        /// Writes without confirmation.
         #[arg(long)]
         force: bool,
     },
 }
 
 pub fn run() -> Result<(), String> {
-    let cli = Cli::parse();
+    let cli = match Cli::try_parse() {
+        Ok(cli) => cli,
+        Err(err) => {
+            render::print_opening();
+            err.print().map_err(|e| format!("write message: {e}"))?;
+            println!();
+            std::process::exit(err.exit_code());
+        }
+    };
+    render::print_opening();
     match cli.command {
         None => {
             let mut cmd = Cli::command();
@@ -74,8 +84,11 @@ pub fn run() -> Result<(), String> {
             Ok(())
         }
         Some(Command::List { fetch, sort }) => {
-            let config = Config::load()?;
-            let mut repos = load_all(&config.repos, fetch);
+            let mut repos = {
+                let _dots = render::Dots::start();
+                let config = Config::load()?;
+                load_all(&config.repos, fetch)
+            };
             render::sort_repos(&mut repos, &sort);
             let layout = Layout {
                 width: render::terminal_width(),
@@ -96,42 +109,71 @@ pub fn run() -> Result<(), String> {
 }
 
 fn run_scan(path: Option<String>, quiet: bool, force: bool) -> Result<(), String> {
-    let found = if let Some(path) = path {
-        scan::discover(std::path::Path::new(&path))?
-    } else {
-        scan::discover_all_drives()
+    let found = {
+        let _dots = render::Dots::start();
+        if let Some(path) = path {
+            scan::discover(std::path::Path::new(&path))?
+        } else {
+            scan::discover_all_drives()
+        }
     };
-    println!("Gerenciados: {}", found.managed.len());
+    println!("Managed: {}", found.managed.len());
     for repo in &found.managed {
         println!("  {}", repo.display());
     }
-    println!("De fora: {}", found.outsiders.len());
-    for (index, repo) in found.outsiders.iter().enumerate() {
-        println!("  {} {}", index + 1, repo.display());
-    }
+    println!("Outside: {}", found.outsiders.len());
     let choice = if let Some(choice) = scan::resolve_choice(quiet, force) {
         choice
     } else {
         ask_scan(&found)?
     };
-    scan::execute(&found, choice, &Config::path())?;
-    println!("OK");
+    let color = render::color_enabled(std::env::var_os("NO_COLOR").is_some(), io::stdout().is_terminal());
+    let mut failed = false;
+    scan::execute(&found, choice, &Config::path(), |path, error| {
+        print_outcome(path, error, color);
+        if error.is_some() {
+            failed = true;
+        }
+    })?;
+    if failed {
+        println!();
+        std::process::exit(1);
+    }
     Ok(())
 }
 
+fn print_outcome(path: &std::path::Path, error: Option<&str>, color: bool) {
+    let success = error.is_none();
+    for line in outcome_lines(path, error) {
+        println!("{}", paint_outcome(&line, success, color));
+    }
+}
+
+fn outcome_lines(path: &std::path::Path, error: Option<&str>) -> Vec<String> {
+    let text = path.display().to_string();
+    if let Some(error) = error {
+        vec![
+            format!("{text} could not be managed because:"),
+            format!("[{error}]"),
+        ]
+    } else {
+        vec![format!("{text} is now managed by me.")]
+    }
+}
+
+fn paint_outcome(text: &str, success: bool, color: bool) -> String {
+    if !color {
+        return text.to_string();
+    }
+    let code = if success { "\u{1b}[32m" } else { "\u{1b}[31m" };
+    format!("{code}{text}\u{1b}[0m")
+}
+
 fn ask_scan(found: &scan::Discovery) -> Result<Choice, String> {
-    loop {
-        println!("0 = terminar, 1 = inicializar todos os de fora, 2 = ticar na lista. Enter = 0.");
-        match scan::parse_menu(&read_line()?) {
-            Some(Menu::Stop) => return Ok(Choice::Stop),
-            Some(Menu::InitAll) => return Ok(Choice::InitAll),
-            Some(Menu::Pick) => {
-                println!("Números separados por espaço. Enter = nenhum.");
-                let picks = scan::parse_picks(&read_line()?, found.outsiders.len())?;
-                return Ok(Choice::Pick(picks));
-            }
-            None => println!("Opção inválida. Digite 0, 1 ou 2."),
-        }
+    match menu::ask_outside(&found.outsiders)? {
+        MenuChoice::Exit => Ok(Choice::Stop),
+        MenuChoice::ManageAll => Ok(Choice::InitAll),
+        MenuChoice::Picks(picks) => Ok(Choice::Pick(picks)),
     }
 }
 
@@ -139,18 +181,18 @@ fn run_update(path: Option<String>, all: bool, quiet: bool, force: bool) -> Resu
     let selected = update::select_paths(path.as_deref().map(std::path::Path::new), all, &Config::path())?;
     let plans = update::plan(&selected, crate::domain::CLI_VERSION)?;
     if plans.is_empty() {
-        println!("Nenhum .managed-repo precisa de atualização.");
+        println!("No .managed-repo needs an update.");
         return Ok(());
     }
     for plan in &plans {
         println!("{}: {} -> {}", plan.path.display(), plan.from, plan.to);
     }
-    println!("A seção 2 permanece. A seção 1 fica assim:");
+    println!("Section 2 stays. Section 1 becomes:");
     println!("{COMPAT_RULES}");
     let confirmed = if force {
         true
     } else if quiet {
-        return Err("atualização com --quiet exige --force".to_string());
+        return Err("update with --quiet requires --force".to_string());
     } else {
         ask_confirm()?
     };
@@ -165,17 +207,17 @@ fn run_update(path: Option<String>, all: bool, quiet: bool, force: bool) -> Resu
 
 fn ask_confirm() -> Result<bool, String> {
     loop {
-        println!("Atualizar as regras? 1 = sim, 0 = não. Enter = 0.");
+        println!("Update the rules? 1 = yes, 0 = no. Enter = 0.");
         if let Some(answer) = update::parse_confirm(&read_line()?) {
             return Ok(answer);
         }
-        println!("Opção inválida. Digite 1 ou 0.");
+        println!("Invalid option. Type 1 or 0.");
     }
 }
 
 fn read_line() -> Result<String, String> {
     let mut line = String::new();
-    io::stdin().read_line(&mut line).map_err(|e| format!("ler resposta: {e}"))?;
+    io::stdin().read_line(&mut line).map_err(|e| format!("read answer: {e}"))?;
     Ok(line)
 }
 
@@ -216,5 +258,25 @@ mod tests {
             }
             other => panic!("list esperado, veio {other:?}"),
         }
+    }
+
+    #[test]
+    fn outcome_is_green_on_success_and_red_on_failure() {
+        let path = std::path::Path::new(r"D:\proj\cast");
+        let ok = outcome_lines(path, None);
+        assert_eq!(ok, vec![r"D:\proj\cast is now managed by me."]);
+        let painted = paint_outcome(&ok[0], true, true);
+        assert!(painted.contains("\u{1b}[32m"));
+        let fail = outcome_lines(path, Some("not a folder"));
+        assert_eq!(
+            fail,
+            vec![
+                r"D:\proj\cast could not be managed because:".to_string(),
+                "[not a folder]".to_string(),
+            ]
+        );
+        assert!(paint_outcome(&fail[0], false, true).contains("\u{1b}[31m"));
+        assert!(paint_outcome(&fail[1], false, true).contains("\u{1b}[31m"));
+        assert_eq!(paint_outcome(&ok[0], true, false), ok[0]);
     }
 }
