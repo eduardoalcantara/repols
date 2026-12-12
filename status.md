@@ -32,7 +32,7 @@ Spec 06 concluída e em `specs/done/`: `build`, `test` e `install` em `.ps1` e `
 
 O ciclo inicial está fechado. A macro também está em `specs/done/`.
 
-Toda saída termina com uma linha em branco. Sem commit e com `updated_at` vazio, o `init` grava nesse campo a data do arquivo mais recente. O `list` só lê. As barras ocupam a fatia proporcional das tasks. `remove` tira repos da lista e, na outra opção, troca o `.managed-repo` por uma regra de saída. A lista e o menu ficam separados por uma linha em branco. O resultado do scan também. O menu do scan é `Exit`, `Select repos from list above` e `Manage all repos above`. A contagem de fora se chama `Not Managed`. A barra curta guarda o estado (`7 to-do`) e só então cai para o número.
+Toda saída termina com uma linha em branco. Sem commit e com `updated_at` vazio, o `init` grava nesse campo a data do arquivo mais recente. O `list` só lê. As barras ocupam a fatia proporcional das tasks. `remove` tira repos da lista e, na outra opção, troca o `.managed-repo` por uma regra de saída. A lista e o menu ficam separados por uma linha em branco. O resultado do scan também. O menu do scan é `Exit`, `Select repos from list above` e `Manage all repos above`. A contagem de fora se chama `Not Managed`. No fim do `list` e do `scan`, um caminho que não é mais pasta pergunta `Remove`, `Maintain` ou `Exit`. A barra curta guarda o estado (`7 to-do`) e só então cai para o número. A coluna de tasks é a última; a de git fica antes dela. Há um espaço a mais entre data e nome, status e git. Entre o git e as barras fica um espaço.
 
 ## Tarefas concluídas
 

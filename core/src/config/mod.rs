@@ -62,6 +62,11 @@ impl Config {
         self.repos.retain(|repo| repo != path);
         self.repos.len() != before
     }
+
+    /// Caminhos do registro que não são mais uma pasta.
+    pub fn missing(&self) -> Vec<PathBuf> {
+        self.repos.iter().filter(|path| !path.is_dir()).cloned().collect()
+    }
 }
 
 fn config_dir() -> PathBuf {
@@ -103,6 +108,18 @@ mod tests {
         assert!(config.remove(Path::new("D:/proj/a")));
         assert!(!config.remove(Path::new("D:/proj/a")));
         assert_eq!(config.repos, vec![PathBuf::from("D:/proj/b")]);
+    }
+
+    #[test]
+    fn missing_is_a_registered_path_that_is_not_a_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let present = dir.path().join("here");
+        std::fs::create_dir(&present).unwrap();
+        let gone = dir.path().join("gone");
+        let mut config = Config::default();
+        config.add(present);
+        config.add(gone.clone());
+        assert_eq!(config.missing(), vec![gone]);
     }
 
     #[test]

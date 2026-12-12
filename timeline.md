@@ -2,6 +2,34 @@
 
 Entrada nova no topo.
 
+## 2026-12-12 — espaço entre os grupos
+
+A linha ganha um espaço a mais entre data e nome, status e git. Entre o git e as barras continua um espaço.
+
+## 2026-12-12 — barras no fim
+
+A coluna de tasks passa a ser a última. A coluna de git fica entre o status e as barras.
+
+## 2026-12-12 — --no-color
+
+`--no-color` tira a cor em qualquer comando, antes ou depois do nome. As barras mostram a largura com `|`.
+
+## 2026-12-12 — amarelo e barras sem fundo
+
+A barra de to-do usa amarelo básico. Sem cor (`NO_COLOR`, saída redirecionada ou `TERM=dumb`), o vazio da barra vira `|`, e o espaço antes e depois do texto permanece.
+
+## 2026-12-12 — marcador e barras
+
+`Exit` é a primeira opção do aviso de caminho ausente. O item marcado usa `»`. As barras de to-do, doing e done ficam coladas e dividem todo o espaço livre.
+
+## 2026-12-12 — aviso vermelho
+
+O caminho ausente aparece em vermelho: `was not found. Do you want to:`.
+
+## 2026-12-12 — caminho sumido
+
+No fim do `list` e do `scan`, cada caminho do registro que não é mais uma pasta pergunta `Remove`, `Maintain` ou `Exit`. O destaque começa em `Exit`. `Remove` tira só o registro.
+
 ## 2026-12-12 — rótulos do scan
 
 O menu do scan é `Exit`, `Select repos from list above` e `Manage all repos above`. A contagem de quem está de fora se chama `Not Managed`.

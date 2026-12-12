@@ -21,7 +21,7 @@ const LIGHT_YELLOW: &str = "\u{1b}[93m";
 const RED: &str = "\u{1b}[31m";
 const GRAY: &str = "\u{1b}[37m";
 const BLACK: &str = "\u{1b}[30m";
-const BG_ORANGE: &str = "\u{1b}[48;5;208m";
+const BG_YELLOW: &str = "\u{1b}[43m";
 const BG_BLUE: &str = "\u{1b}[44m";
 const BG_GREEN: &str = "\u{1b}[42m";
 
@@ -82,12 +82,17 @@ pub fn terminal_width() -> usize {
 }
 
 pub fn color_enabled(no_color: bool, is_tty: bool) -> bool {
-    !no_color && is_tty
+    let term = std::env::var("TERM").ok();
+    accepts_color(no_color, is_tty, term.as_deref())
+}
+
+fn accepts_color(no_color: bool, is_tty: bool, term: Option<&str>) -> bool {
+    is_tty && !no_color && term != Some("dumb")
 }
 
 /// Cabeçalho de toda tela. A linha seguinte fica para os pontos de espera.
-pub fn print_opening() {
-    let color = color_enabled(std::env::var_os("NO_COLOR").is_some(), io::stdout().is_terminal());
+pub fn print_opening(no_color: bool) {
+    let color = color_enabled(no_color || std::env::var_os("NO_COLOR").is_some(), io::stdout().is_terminal());
     print!("{}", opening(color));
     let _ = io::stdout().flush();
 }
@@ -166,13 +171,13 @@ fn render_row(repo: &ManagedRepo, name_width: usize, status_width: usize, layout
         paint(status_label, status_color(&repo.status), layout.color),
         " ".repeat(status_width.saturating_sub(width(status_label)))
     );
-    let fixed = width(&prefix) + 1 + status_width + 1 + width(&git);
+    let fixed = width(&prefix) + 2 + status_width + 2 + width(&git);
     let budget = layout.width.saturating_sub(fixed + 1);
     let bars = render_bars(&repo.tasks, budget, layout.color);
     if bars.is_empty() {
-        format!("{prefix} {status} {git}")
+        format!("{prefix}  {status}  {git}")
     } else {
-        format!("{prefix} {status} {bars} {git}")
+        format!("{prefix}  {status}  {git} {bars}")
     }
 }
 
@@ -254,14 +259,11 @@ fn render_bars(tasks: &TaskCounts, budget: usize, color: bool) -> String {
     if visible.is_empty() || budget == 0 {
         return String::new();
     }
-    let widths = proportional(budget.saturating_sub(visible.len().saturating_sub(1)), &visible.iter().map(|(count, _, _)| *count).collect::<Vec<_>>());
+    let widths = proportional(budget, &visible.iter().map(|(count, _, _)| *count).collect::<Vec<_>>());
     let mut out = String::new();
     for ((count, label, kind), bar_width) in visible.into_iter().zip(widths) {
         if bar_width == 0 {
             continue;
-        }
-        if !out.is_empty() {
-            out.push(' ');
         }
         let body = bar_body(count, label, bar_width);
         out.push_str(&paint_bar(&body, kind, color));
@@ -341,14 +343,33 @@ fn paint(text: &str, code: &str, color: bool) -> String {
 
 fn paint_bar(text: &str, kind: Bar, color: bool) -> String {
     if !color {
-        return text.to_string();
+        return fill_bar(text);
     }
     let (fg, bg) = match kind {
-        Bar::Todo => (BLACK, BG_ORANGE),
+        Bar::Todo => (BLACK, BG_YELLOW),
         Bar::Doing => (BRIGHT_WHITE, BG_BLUE),
         Bar::Done => (BLACK, BG_GREEN),
     };
     format!("{fg}{bg}{text}{RESET}")
+}
+
+/// Sem fundo, o miolo vazio da barra vira `|`. O espaço antes do texto e o espaço logo depois ficam.
+fn fill_bar(text: &str) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    if chars.is_empty() {
+        return String::new();
+    }
+    let mut out = chars.clone();
+    if let Some(last_text) = chars.iter().rposition(|ch| *ch != ' ') {
+        for slot in out.iter_mut().skip(last_text + 2) {
+            *slot = '|';
+        }
+    } else if chars.len() >= 2 {
+        for slot in out.iter_mut().take(chars.len() - 1).skip(1) {
+            *slot = '|';
+        }
+    }
+    out.into_iter().collect()
 }
 
 fn pad_right(text: &str, target: usize) -> String {
@@ -452,6 +473,10 @@ mod tests {
     fn bars_take_the_share_of_the_tasks() {
         assert_eq!(proportional(80, &[2, 6]), vec![20, 60]);
         assert_eq!(proportional(79, &[2, 6]), vec![20, 59]);
+        let joined = render_bars(&TaskCounts { todo: 2, doing: 0, done: 6 }, 80, false);
+        assert_eq!(joined.len(), 80);
+        assert!(joined.contains("2 tasks to-do"));
+        assert!(joined.contains("6 tasks done"));
         let repos = vec![repo(
             "guia-web",
             "D:/guia-web",
@@ -462,6 +487,8 @@ mod tests {
         )];
         let text = render(&repos, Layout { width: 120, color: false, show_drive: false });
         let line = text.lines().next().unwrap();
+        assert!(line.contains("guia-web  FORGOTTEN  G2 R:0 L:0 "));
+        assert!(line.find("G2 R:0 L:0").unwrap() < line.find("2 tasks to-do").unwrap());
         let todo = line.find("2 tasks to-do").unwrap();
         let done = line.find("6 tasks done").unwrap();
         let todo_width = done - todo;
@@ -479,6 +506,9 @@ mod tests {
         assert!(tight.starts_with(" 7 "));
         assert!(!tight.contains("to-do"));
         assert!(!bar_body(7, "to-do", 9).starts_with("  "));
+        assert_eq!(fill_bar(" 7 to-do    "), " 7 to-do |||");
+        assert_eq!(fill_bar(" 7 "), " 7 ");
+        assert_eq!(fill_bar("     "), " ||| ");
     }
 
     #[test]
@@ -520,7 +550,7 @@ mod tests {
         )];
         let colored = render(&repos, Layout { width: 120, color: true, show_drive: false });
         assert!(colored.contains(&format!("{LIGHT_BLUE}ACTIVE{RESET}")));
-        assert!(colored.contains(BG_ORANGE));
+        assert!(colored.contains(BG_YELLOW));
         assert!(colored.contains(BLACK));
         let plain = render(&repos, Layout { width: 120, color: false, show_drive: false });
         assert!(!plain.contains('\u{1b}'));
@@ -578,8 +608,10 @@ mod tests {
 
     #[test]
     fn color_flag_follows_tty_and_no_color() {
-        assert!(!color_enabled(true, true));
-        assert!(!color_enabled(false, false));
-        assert!(color_enabled(false, true));
+        assert!(!accepts_color(true, true, Some("xterm-256color")));
+        assert!(!accepts_color(false, false, Some("xterm-256color")));
+        assert!(accepts_color(false, true, Some("xterm-256color")));
+        assert!(accepts_color(false, true, None));
+        assert!(!accepts_color(false, true, Some("dumb")));
     }
 }

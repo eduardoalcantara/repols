@@ -10,8 +10,6 @@ use crossterm::terminal::{self, disable_raw_mode, enable_raw_mode, Clear, ClearT
 use crossterm::QueueableCommand;
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
-use crate::render;
-
 const ACTIONS: [&str; 3] = ["Exit", "Select repos from list above", "Manage all repos above"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -99,7 +97,7 @@ pub enum MenuChoice {
 
 pub fn action_text(label: &str, selected: bool) -> String {
     if selected {
-        format!(" > {label} ")
+        format!(" » {label} ")
     } else {
         format!("   {label} ")
     }
@@ -111,14 +109,14 @@ pub fn row_text(path: &str, marked: bool, cursor: bool, selecting: bool) -> Stri
     }
     let mark = if marked { "[x]" } else { "[ ]" };
     if cursor {
-        format!(" > {mark} {path} ")
+        format!(" » {mark} {path} ")
     } else {
         format!("   {mark} {path} ")
     }
 }
 
-pub fn ask_outside(paths: &[impl AsRef<Path>]) -> Result<MenuChoice, String> {
-    let mut ui = Ui::enter()?;
+pub fn ask_outside(paths: &[impl AsRef<Path>], color: bool) -> Result<MenuChoice, String> {
+    let mut ui = Ui::enter(color)?;
     let mut action = 0usize;
     let mut picks = Picks::new(paths.len());
     let mut scroll = 0usize;
@@ -202,8 +200,8 @@ pub enum RemoveChoice {
     ListAndFolder(Vec<usize>),
 }
 
-pub fn ask_remove(paths: &[impl AsRef<Path>]) -> Result<RemoveChoice, String> {
-    let mut ui = Ui::enter()?;
+pub fn ask_remove(paths: &[impl AsRef<Path>], color: bool) -> Result<RemoveChoice, String> {
+    let mut ui = Ui::enter(color)?;
     let mut picks = Picks::new(paths.len());
     let mut scroll = 0usize;
     let view = ui.list_view(paths.len());
@@ -268,6 +266,55 @@ pub fn ask_remove(paths: &[impl AsRef<Path>]) -> Result<RemoveChoice, String> {
     }
 }
 
+pub const MISSING_ACTIONS: [&str; 3] = ["Exit", "Remove", "Maintain"];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MissingChoice {
+    Remove,
+    Maintain,
+    Exit,
+}
+
+/// `entered` falso é ESC: para de perguntar e mantém o que falta.
+pub fn missing_choice(action: usize, entered: bool) -> MissingChoice {
+    if !entered {
+        return MissingChoice::Exit;
+    }
+    match action {
+        1 => MissingChoice::Remove,
+        2 => MissingChoice::Maintain,
+        _ => MissingChoice::Exit,
+    }
+}
+
+pub fn ask_missing(color: bool) -> Result<MissingChoice, String> {
+    let mut ui = Ui::enter(color)?;
+    let mut action = 0usize;
+    ui.paint_actions(&MISSING_ACTIONS, action)?;
+    loop {
+        match ui.read_key()? {
+            Key::Left => {
+                action = step_action(action, ActionKey::Left, MISSING_ACTIONS.len());
+                ui.paint_actions(&MISSING_ACTIONS, action)?;
+            }
+            Key::Right => {
+                action = step_action(action, ActionKey::Right, MISSING_ACTIONS.len());
+                ui.paint_actions(&MISSING_ACTIONS, action)?;
+            }
+            Key::Enter => {
+                ui.end_line()?;
+                return Ok(missing_choice(action, true));
+            }
+            Key::Esc => {
+                ui.end_line()?;
+                return Ok(missing_choice(action, false));
+            }
+            Key::Cancel => return Err("interrupted".to_string()),
+            _ => {}
+        }
+    }
+}
+
 struct Ui {
     color: bool,
     width: usize,
@@ -275,7 +322,7 @@ struct Ui {
 }
 
 impl Ui {
-    fn enter() -> Result<Self, String> {
+    fn enter(color: bool) -> Result<Self, String> {
         if !io::stdout().is_terminal() {
             return Err("the menu needs a terminal".to_string());
         }
@@ -287,7 +334,7 @@ impl Ui {
         }
         let (columns, rows) = terminal::size().unwrap_or((80, 24));
         Ok(Self {
-            color: render::color_enabled(std::env::var_os("NO_COLOR").is_some(), true),
+            color,
             width: columns as usize,
             rows: rows as usize,
         })
@@ -483,6 +530,11 @@ mod tests {
             ACTIONS,
             ["Exit", "Select repos from list above", "Manage all repos above"]
         );
+        assert_eq!(MISSING_ACTIONS, ["Exit", "Remove", "Maintain"]);
+        assert_eq!(missing_choice(0, true), MissingChoice::Exit);
+        assert_eq!(missing_choice(1, true), MissingChoice::Remove);
+        assert_eq!(missing_choice(2, true), MissingChoice::Maintain);
+        assert_eq!(missing_choice(1, false), MissingChoice::Exit);
     }
 
     #[test]
@@ -511,9 +563,9 @@ mod tests {
 
     #[test]
     fn selected_item_has_a_space_on_each_side() {
-        assert_eq!(action_text("Select", true), " > Select ");
+        assert_eq!(action_text("Select", true), " » Select ");
         assert_eq!(action_text("Select", false), "   Select ");
-        assert_eq!(row_text(r"D:\proj\cars", false, true, true), r" > [ ] D:\proj\cars ");
+        assert_eq!(row_text(r"D:\proj\cars", false, true, true), " » [ ] D:\\proj\\cars ");
         assert_eq!(row_text(r"D:\proj\cars", true, false, true), r"   [x] D:\proj\cars ");
         assert_eq!(row_text(r"D:\proj\cars", false, false, false), r"  D:\proj\cars");
     }

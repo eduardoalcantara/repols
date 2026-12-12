@@ -9,7 +9,7 @@ use crate::config::Config;
 use crate::init::init_with;
 use crate::managed::COMPAT_RULES;
 use crate::render::{self, Layout};
-use crate::menu::{self, MenuChoice, RemoveChoice};
+use crate::menu::{self, MenuChoice, MissingChoice, RemoveChoice};
 use crate::remove::{self, Mode};
 use crate::scan::{self, Choice};
 use crate::update;
@@ -22,6 +22,9 @@ use crate::update;
     disable_help_subcommand = true
 )]
 pub struct Cli {
+    /// Prints without color. The bars show their width with |.
+    #[arg(long, global = true)]
+    pub no_color: bool,
     #[command(subcommand)]
     pub command: Option<Command>,
 }
@@ -72,13 +75,14 @@ pub fn run() -> Result<(), String> {
     let cli = match Cli::try_parse() {
         Ok(cli) => cli,
         Err(err) => {
-            render::print_opening();
+            render::print_opening(false);
             err.print().map_err(|e| format!("write message: {e}"))?;
             println!();
             std::process::exit(err.exit_code());
         }
     };
-    render::print_opening();
+    render::print_opening(cli.no_color);
+    let color = use_color(cli.no_color);
     match cli.command {
         None => {
             let mut cmd = Cli::command();
@@ -87,18 +91,21 @@ pub fn run() -> Result<(), String> {
             Ok(())
         }
         Some(Command::List { fetch, sort }) => {
-            let mut repos = {
+            let (mut repos, missing) = {
                 let _dots = render::Dots::start();
                 let config = Config::load()?;
-                load_all(&config.repos, fetch)
+                let missing = config.missing();
+                let present: Vec<_> = config.repos.iter().filter(|path| path.is_dir()).cloned().collect();
+                (load_all(&present, fetch), missing)
             };
             render::sort_repos(&mut repos, &sort);
             let layout = Layout {
                 width: render::terminal_width(),
-                color: render::color_enabled(std::env::var_os("NO_COLOR").is_some(), io::stdout().is_terminal()),
+                color,
                 show_drive: cfg!(windows),
             };
             print!("{}", render::render(&repos, layout));
+            review_missing(&missing, color)?;
             Ok(())
         }
         Some(Command::Init { path }) => {
@@ -106,20 +113,26 @@ pub fn run() -> Result<(), String> {
             println!("OK   {}", registered.display());
             Ok(())
         }
-        Some(Command::Scan { path, quiet, force }) => run_scan(path, quiet, force),
+        Some(Command::Scan { path, quiet, force }) => run_scan(path, quiet, force, color),
         Some(Command::Update { path, all, quiet, force }) => run_update(path, all, quiet, force),
-        Some(Command::Remove) => run_remove(),
+        Some(Command::Remove) => run_remove(color),
     }
 }
 
-fn run_scan(path: Option<String>, quiet: bool, force: bool) -> Result<(), String> {
-    let found = {
+fn use_color(no_color: bool) -> bool {
+    render::color_enabled(no_color || std::env::var_os("NO_COLOR").is_some(), io::stdout().is_terminal())
+}
+
+fn run_scan(path: Option<String>, quiet: bool, force: bool, color: bool) -> Result<(), String> {
+    let (found, missing) = {
         let _dots = render::Dots::start();
-        if let Some(path) = path {
+        let found = if let Some(path) = path {
             scan::discover(std::path::Path::new(&path))?
         } else {
             scan::discover_all_drives()
-        }
+        };
+        let missing = Config::load()?.missing();
+        (found, missing)
     };
     println!("Managed: {}", found.managed.len());
     for repo in &found.managed {
@@ -129,13 +142,12 @@ fn run_scan(path: Option<String>, quiet: bool, force: bool) -> Result<(), String
     let choice = if let Some(choice) = scan::resolve_choice(quiet, force) {
         choice
     } else {
-        let choice = ask_scan(&found)?;
+        let choice = ask_scan(&found, color)?;
         if !matches!(choice, Choice::Stop) {
             println!();
         }
         choice
     };
-    let color = render::color_enabled(std::env::var_os("NO_COLOR").is_some(), io::stdout().is_terminal());
     let mut failed = false;
     scan::execute(&found, choice, &Config::path(), |path, error| {
         print_outcome(path, error, color);
@@ -143,11 +155,56 @@ fn run_scan(path: Option<String>, quiet: bool, force: bool) -> Result<(), String
             failed = true;
         }
     })?;
+    review_missing(&missing, color)?;
     if failed {
         println!();
         std::process::exit(1);
     }
     Ok(())
+}
+
+fn review_missing(missing: &[std::path::PathBuf], color: bool) -> Result<(), String> {
+    if missing.is_empty() {
+        return Ok(());
+    }
+    if !io::stdout().is_terminal() {
+        for path in missing {
+            println!("{}", missing_prompt(path));
+        }
+        return Ok(());
+    }
+    println!();
+    for (index, path) in missing.iter().enumerate() {
+        if index > 0 {
+            println!();
+        }
+        println!("{}", paint_outcome(&missing_prompt(path), false, color));
+        println!();
+        match menu::ask_missing(color)? {
+            MissingChoice::Exit => return Ok(()),
+            MissingChoice::Maintain => {}
+            MissingChoice::Remove => {
+                println!();
+                let error = drop_registered(path).err();
+                for line in remove::lines(path, Mode::ListOnly, error.as_deref()) {
+                    println!("{}", paint_outcome(&line, error.is_none(), color));
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+fn missing_prompt(path: &std::path::Path) -> String {
+    format!("{} was not found. Do you want to: ", path.display())
+}
+
+fn drop_registered(path: &std::path::Path) -> Result<(), String> {
+    let mut config = Config::load()?;
+    if !config.remove(path) {
+        return Err("not in the list".to_string());
+    }
+    config.save()
 }
 
 fn print_outcome(path: &std::path::Path, error: Option<&str>, color: bool) {
@@ -177,19 +234,18 @@ fn paint_outcome(text: &str, success: bool, color: bool) -> String {
     format!("{code}{text}\u{1b}[0m")
 }
 
-fn run_remove() -> Result<(), String> {
+fn run_remove(color: bool) -> Result<(), String> {
     let config = Config::load()?;
     if config.repos.is_empty() {
         println!("No managed repositories.");
         return Ok(());
     }
-    let (mode, picks) = match menu::ask_remove(&config.repos)? {
+    let (mode, picks) = match menu::ask_remove(&config.repos, color)? {
         RemoveChoice::Cancel => return Ok(()),
         RemoveChoice::ListOnly(picks) => (Mode::ListOnly, picks),
         RemoveChoice::ListAndFolder(picks) => (Mode::ListAndFolder, picks),
     };
     println!();
-    let color = render::color_enabled(std::env::var_os("NO_COLOR").is_some(), io::stdout().is_terminal());
     let mut failed = false;
     remove::execute(&config.repos, &picks, mode, &Config::path(), |path, error| {
         for line in remove::lines(path, mode, error) {
@@ -206,8 +262,8 @@ fn run_remove() -> Result<(), String> {
     Ok(())
 }
 
-fn ask_scan(found: &scan::Discovery) -> Result<Choice, String> {
-    match menu::ask_outside(&found.outsiders)? {
+fn ask_scan(found: &scan::Discovery, color: bool) -> Result<Choice, String> {
+    match menu::ask_outside(&found.outsiders, color)? {
         MenuChoice::Exit => Ok(Choice::Stop),
         MenuChoice::ManageAll => Ok(Choice::InitAll),
         MenuChoice::Picks(picks) => Ok(Choice::Pick(picks)),
@@ -276,6 +332,17 @@ mod tests {
         assert!(help.contains("scan"));
         assert!(help.contains("update"));
         assert!(help.contains("remove"));
+        assert!(help.contains("--no-color"));
+    }
+
+    #[test]
+    fn no_color_works_before_and_after_the_command() {
+        let before = Cli::try_parse_from(["repols", "--no-color", "list"]).unwrap();
+        assert!(before.no_color);
+        let after = Cli::try_parse_from(["repols", "list", "--no-color"]).unwrap();
+        assert!(after.no_color);
+        let plain = Cli::try_parse_from(["repols", "list"]).unwrap();
+        assert!(!plain.no_color);
     }
 
     #[test]
@@ -316,5 +383,13 @@ mod tests {
         assert!(paint_outcome(&fail[0], false, true).contains("\u{1b}[31m"));
         assert!(paint_outcome(&fail[1], false, true).contains("\u{1b}[31m"));
         assert_eq!(paint_outcome(&ok[0], true, false), ok[0]);
+    }
+
+    #[test]
+    fn a_missing_repo_is_asked_in_red() {
+        let path = std::path::Path::new(r"D:\proj\gone");
+        let line = missing_prompt(path);
+        assert_eq!(line, r"D:\proj\gone was not found. Do you want to: ");
+        assert!(paint_outcome(&line, false, true).contains("\u{1b}[31m"));
     }
 }
