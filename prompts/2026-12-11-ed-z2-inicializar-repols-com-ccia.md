@@ -350,3 +350,51 @@ Padrões que adotei e sinalizei, revisáveis: `list` sem `fetch` por padrão (`-
 A seguir mudo para o modo plan e deixo o plano de execução para você rodar com o Grok.
 
 Próximo passo: executar a spec 01.
+
+## Turno 12 — 2026-12-11 22:37 (ed-z2)
+
+### Prompt
+Plano de execução do repols
+
+As specs estão em specs/to-do/. A regra do repo manda implementar só a spec ativa por vez e mover para specs/done/ ao concluir. Siga a ordem da macro — ela não é a ordem numérica, porque list vem antes de init (os irmãos de core/tool servem de teste já listável).
+
+Etapa 1 — spec-01-nucleo-e-dominio.md Projeto Rust em /core (clap, crossterm, unicode-width, serde, serde_json, dirs), domínio sem IO, config em repols/repols.json, CLI_VERSION, e ajuda quando não há parâmetros. Fecha com cargo test verde.
+
+Etapa 2 — spec-02-managed-repo.md Formato do .managed-repo (duas seções), leitor tolerante a seção 2 vazia, escrita única create, campo version, needs_update. Fixtures.
+
+Etapa 3 — spec-04-coleta-git-tasks-status.md Leitura do git via binário, contagem recursiva de tasks (specs/ ou tasks/), status por dias com fallback para o último commit, G!/R:!, list sem fetch.
+
+Etapa 4 — spec-05-list-e-render.md repols list: largura medida, nome protegido, barras que encolhem, cabeçalho colorido, 4 colunas, --sort, --fetch. Teste de layout com largura injetada.
+
+Etapa 5 — spec-03-init-compatibilidade-procura-update.md init, tabela de compatibilidade (só acrescenta, idempotente), procura recursiva com as três opções no fim, update preservando a seção 2. Testar em pasta temporária antes de tocar nos irmãos.
+
+Etapa 6 — spec-06-scripts-produto-e-validacao.md build/test/install (+--uninstall) em .ps1 e .sh, cabeçalho via table-cli, relatório em reports/.
+
+Como conduzir cada etapa
+- cargo test verde antes de fechar; registrar o que não deu para validar.
+- Ao concluir, mover a spec para specs/done/ e atualizar status.md/timeline.md.
+- Commit por etapa. Lembrete da sua própria regra: no futuro, ao implementar o .managed-repo, a IA atualiza o arquivo antes do commit.
+Nome do subcomando de procura (proposta: scan).
+Host de remoto fora de GitHub/GitLab e repo com os dois: G2.
+Confirmar os padrões que adotei: list offline por padrão e --sort.
+Fazer commit e push depois de todas as specs finalizadas.
+
+### Resposta
+O ciclo inicial do repols está fechado. As seis specs e a macro estão em `specs/done/`. `cargo test` ficou verde, com 42 testes.
+
+Os padrões que você confirmou estão no código. O subcomando de procura se chama `scan`. Host fora de GitHub/GitLab, ou os dois no mesmo repositório, usa a sigla `G2`. `list` não faz fetch. A ordem padrão é `updated`, e `--sort` aceita `updated`, `name` e `status`, separados por vírgula.
+
+Os commits deste ciclo, do núcleo até os scripts, são `3e740b2`, `608983c`, `f131f0d`, `cf31eab`, `adccfad`, `005897d` e `d4f79d6`. Enviei `main` para `https://github.com/eduardoalcantara/repols.git`, inclusive este turno.
+
+O que não deu para validar está em `reports/validacao-2026-12-11.md`:
+
+- Os scripts `.sh` não rodaram. O `bash` deste PATH é o WSL e não abriu, e não há Git Bash.
+- A toolchain MSVC padrão não linka aqui, por falta de `kernel32.lib`. Os testes e o `build.ps1` usaram `stable-x86_64-pc-windows-gnu`. Os scripts continuam chamando `cargo` sem fixar a toolchain.
+- Não provoquei o `FAIL` de cabeçalho sem `table-cli`, porque ele está instalado. O cabeçalho apareceu. `install -Uninstall -Ssh` sem `-Force` recusou, como a regra pede.
+- Não rodei `scan` no disco inteiro.
+- Não inicializei os irmãos de `core/tool`. `init`, `scan` e `update` foram testados em pasta temporária. O `list` real só mostrou o cabeçalho, porque o config ainda não tem repositórios.
+- Não redimensionei o terminal à mão. O layout foi testado com largura injetada.
+
+A instalação copiou o binário, acrescentou o PATH e o `-Uninstall -Force` desfez os dois. O PATH do usuário voltou ao que era.
+
+Não inicializo os irmãos até você pedir.
