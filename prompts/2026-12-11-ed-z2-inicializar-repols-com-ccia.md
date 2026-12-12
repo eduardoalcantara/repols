@@ -880,3 +880,209 @@ coloque um espaço em branco extra entre o grupo de dados 1 2 e 3. Não precisa 
 Entre o bloco da data e do nome e o status há dois espaços. Entre o status e o git também. Entre o git e as barras continua um espaço.
 
 63 testes passaram. O binário foi recompilado.
+
+## Turno 37 — 2026-12-12 12:10 (ed-z2)
+
+### Prompt
+Agora precisamos de uma tela para mostrar apenas um repo em detalhes. Estou em dúvida se devemos criar um parâmetro antes de especificar o nome do repo ou se simplesmente usamos só o nome do repo para vê-lo. Existe um padrão de mercado CLI para isso?
+
+### Resposta
+O padrão é um verbo e, na palavra seguinte, o repo.
+
+`gh repo view`, `kubectl describe`, `docker inspect` e `git remote show` abrem o detalhe de um item desse jeito. A flag muda um comando que já existe. O nome solto na primeira palavra aparece em programa cuja invocação principal já é o objeto, como `python arquivo.py`.
+
+No repols a primeira palavra já é o verbo: `list`, `init`, `scan`, `update`, `remove`. Um nome de pasta nesse lugar disputa com esses verbos. Uma flag, como `--detail`, mudaria o comando que hoje, sem argumentos, mostra a ajuda.
+
+`repols show guia-web` deixa o `list` como a tabela e abre a ficha de um repo. Quando duas pastas têm o mesmo nome, o caminho é o argumento que aponta uma só.
+
+## Turno 38 — 2026-12-12 12:13 (ed-z2)
+
+### Prompt
+Perfeito.
+Vamos projetar essa tela.
+Você acha de devemos seguir um modelo  parecido com o que o table-cli faz, usando uma tabela com borda com 2 colulas do tipo chave/valor, msotrando os dados que já têm na "list" e mais outros dados que não caberiam em uma linha do "list"? Ou devemos seguir um modelo mais solte que permita como por exemplo, dar até um dir no root do repo?
+
+### Resposta
+A ficha fica numa tabela de duas colunas, com a moldura simples do table-cli. O repols desenha essa caixa. A largura e o `--no-color` continuam no mesmo lugar.
+
+O `list` compara vários repos numa linha. A ficha abre o mesmo registro: nome, data, status, contagem de tasks e git, escritos por extenso, mais o que a linha comprime. O caminho inteiro é o primeiro desses. A URL do remoto é o segundo: o `list` já a lê para decidir `GH`, `GL` ou `G2`, e só guarda a sigla.
+
+```text
+┌─────────┬────────────────────────────────────────┐
+│ name    │ guia-web                               │
+│ path    │ D:\proj\guia\repo\guia-web             │
+│ updated │ 2026-03-24 19:06                       │
+│ status  │ FORGOTTEN                              │
+│ tasks   │ 2 to-do, 6 done                        │
+│ git     │ GitHub, clean, behind 0, ahead 0      │
+│ remote  │ https://github.com/exemplo/guia-web   │
+└─────────┴────────────────────────────────────────┘
+```
+
+Um valor longo quebra dentro da célula. O caminho não é cortado.
+
+O dir do root continua com o terminal. A ficha responde o que o repo é.
+
+## Turno 39 — 2026-12-12 12:17 (ed-z2)
+
+### Prompt
+O table-cli quebra a linha se for especificado no parametro, você não leu o help.
+Por falar em G2, GH etc. precisamos de uma linha no fim da lista em "list" para explicar o que cada sigla significa. Esqueci de te pedir isso ontem.
+
+### Resposta
+Li o help. A quebra só entra com `--wrap`. `--max-col-width` também liga a quebra, porque limita a coluna. Sem um desses dois, a célula fica numa linha só e a coluna cresce com o texto. Na ficha, o caminho longo fica assim.
+
+O `list` agora fecha com esta linha:
+
+GH GitHub, GL GitLab, G2 other or both, G! no git, R:! no remote, R: remote ahead, L: local ahead, - no upstream, * dirty
+
+63 testes passaram. O binário foi recompilado.
+
+## Turno 40 — 2026-12-12 12:20 (ed-z2)
+
+### Prompt
+Quase perfeito. Crie o "GX" para "other remote git"
+
+### Resposta
+`GX` é o remoto que não é GitHub nem GitLab. `G2` fica para o repo que tem os dois.
+
+A linha do fim do `list`:
+
+GH GitHub, GL GitLab, G2 both, GX other remote git, G! no git, R:! no remote, R: remote ahead, L: local ahead, - no upstream, * dirty
+
+63 testes passaram. O binário foi recompilado.
+
+## Turno 41 — 2026-12-12 12:23 (ed-z2)
+
+### Prompt
+Antes do prompt do terminal estão ficando 2 linhas em branco. Era para ser só uma. verifique qual função está criando uma linha em branco final sem saber que o fim do programa também cria uma linha em branco.
+
+### Resposta
+A linha extra saía em `run`, no `println!("{help}")`, quando o repols abre sem comando. O texto da ajuda já termina com uma quebra de linha. Esse `println!` criava uma linha em branco, e o `main` criava a outra.
+
+O `list` já terminava com uma só. A legenda fecha a própria linha, e o `main` põe a linha em branco.
+
+Agora a ajuda é impressa sem essa quebra extra. Sem comando e no `list`, a saída medida termina com uma linha em branco.
+
+O teste da ajuda passou. O binário foi recompilado.
+
+## Turno 42 — 2026-12-12 12:29 (ed-z2)
+
+### Prompt
+Mas isso continua acontecendo com "list", deve ser por causa da possibilidade de perguntas em caso de não encontrar algum repo. cada tela não deve imprimir uma linha extra no seu fim, deve deixar isso para o fim do programa fazer.
+---
+2025-08-26 10:33 D: api       FORGOTTEN  R:! *
+2025-08-22 16:06 D: mayte     FORGOTTEN  R:! *
+GH GitHub, GL GitLab, G2 both, GX other remote git, G! no git, R:! no remote, R: remote ahead, L: local ahead, - no upstream, * dirty
+
+
+D:\proj\infra-local\core\tool\repols\core\target\release>
+
+### Resposta
+O menu do scan fecha a própria linha ao sair. A legenda do list faz o mesmo. O fim do programa imprimia outra linha em branco em seguida. Fora do terminal a saída já terminava com uma linha em branco. No terminal as duas ficam antes do prompt.
+
+O fim do programa agora imprime essa linha em branco quando a saída vai para um arquivo ou um pipe. No terminal, a última linha da tela já está fechada e fica uma linha em branco antes do prompt.
+
+A linha em branco de um grupo novo continua na frente dele: entre a lista e o menu, e entre a escolha e o resultado. As linhas de uma listagem seguem uma embaixo da outra.
+
+63 testes passaram. O binário foi recompilado.
+
+## Turno 43 — 2026-12-12 12:32 (ed-z2)
+
+### Prompt
+Uma boa prática para isso é, sempre que uma função imprime uma linha em um grupo novo de dados, é melhor imprimir a linha em branco antes, do que depois, pois o proximo grupo de dados vai fazer o mesmo. claro que isso não se aplica a cada linha de uma listagem, por exemplo.
+
+### Resposta
+O menu do scan fecha a própria linha ao sair. A legenda do list faz o mesmo. O fim do programa imprimia outra linha em branco em seguida. Fora do terminal a saída já terminava com uma linha em branco. No terminal as duas ficam antes do prompt.
+
+O fim do programa agora imprime essa linha em branco quando a saída vai para um arquivo ou um pipe. No terminal, a última linha da tela já está fechada e fica uma linha em branco antes do prompt.
+
+A linha em branco de um grupo novo continua na frente dele: entre a lista e o menu, e entre a escolha e o resultado. As linhas de uma listagem seguem uma embaixo da outra.
+
+63 testes passaram. O binário foi recompilado.
+
+## Turno 44 — 2026-12-12 12:36 (ed-z2)
+
+### Prompt
+"SCAN" também imprime duas linhas:
+---
+@c:\Users\Eduardo\.cursor\projects\d-proj-infra-local-core-tool-repols\terminals\2.txt:251-260
+
+### Resposta
+O menu do scan fecha a própria linha ao sair. A legenda do list faz o mesmo. O fim do programa imprimia outra linha em branco em seguida. Fora do terminal a saída já terminava com uma linha em branco. No terminal as duas ficam antes do prompt.
+
+O fim do programa agora imprime essa linha em branco quando a saída vai para um arquivo ou um pipe. No terminal, a última linha da tela já está fechada e fica uma linha em branco antes do prompt.
+
+A linha em branco de um grupo novo continua na frente dele: entre a lista e o menu, e entre a escolha e o resultado. As linhas de uma listagem seguem uma embaixo da outra.
+
+63 testes passaram. O binário foi recompilado.
+
+## Turno 45 — 2026-12-12 12:56 (ed-z2)
+
+### Prompt
+Agora precisamos saber por que o repo music está IANCTIVE com sua data de atualização de somente 2026-09-10 colocando ele em primeiro na lista como o mais recente
+...
+2026-09-10 08:20 M: music          INACTIVE   GH R:0 L:0 *  14 tasks to-do                                                                                 14 tasks done
+2026-05-22 09:58 D: dir2md         FORGOTTEN  GX R:0 L:0 *
+2026-05-18 13:31 D: cci3d          FORGOTTEN  GH R:0 L:4 *
+2026-03-25 16:36 D: guia-api       FORGOTTEN  GX R:0 L:5 *  7 tasks to-do                       30 tasks done
+2026-03-24 19:06 D: guia-web       FORGOTTEN  GX R:0 L:0 *  2 tasks to-do                                  6 tasks done
+2026-03-24 19:06 D: guia-web       FORGOTTEN  GX R:0 L:0 *  2 tasks to-do                                  6 tasks done
+2026-03-24 19:06 D: guia-web       FORGOTTEN  GX R:0 L:0 *
+2025-12-13 15:56 D: cast           FORGOTTEN  GH R:0 L:0 *
+2025-11-13 15:25 D: guia-ad-copy!  FORGOTTEN  GX R:0 L:0 *
+2025-09-12 16:32 D: guia-docs!     FORGOTTEN  GX R:0 L:0 *
+2025-08-26 10:33 D: api            FORGOTTEN  R:! *
+2025-08-22 16:06 D: mayte          FORGOTTEN  R:! *
+2024-02-16 13:39 D: adx-service!   FORGOTTEN  GX R:0 L:0 *
+GH GitHub, GL GitLab, G2 both, GX other remote git, G! no git, R:! no remote, R: remote ahead, L: local ahead, - no upstream, * dirty
+
+### Resposta
+A data vem do último commit. No `.managed-repo` de `M:\music` o campo `updated_at` está vazio, então a lista usa `git log -1`. Esse commit é `ced36cd`, de 2026-09-10 08:20, com a mensagem "Adiciona The Crow aos favorites, sync ADB e regra de chat em PT-BR."
+
+De 10 de setembro até hoje, 12 de dezembro, são 93 dias. INACTIVE é a faixa de 32 a 180 dias.
+
+Ele fica em primeiro porque a ordem padrão é a data mais recente primeiro. O seguinte é `dir2md`, em 2026-05-22.
+
+O `*` é a árvore suja: `.cursorrules`, `.prompt-status`, `AGENTS.md`, `status.md`, `timeline.md` e o `.managed-repo` ainda fora do git. Essas alterações não mudam a data da lista.
+
+## Turno 46 — 2026-12-12 12:58 (ed-z2)
+
+### Prompt
+certo. quero sugestões de que dados colocaremos a mais na pagina de detalhes.
+
+### Resposta
+A ficha já combina o que o `list` mostra, escrito por extenso, com o caminho e a URL do remoto. O que cabe a mais é o que a linha comprime ou o que o `.managed-repo` guarda e a lista não usa.
+
+Eu colocaria estas linhas:
+
+- **date from** — `last commit` ou `updated_at`. No `music` a lista mostra 2026-09-10 sem dizer que o campo do arquivo está vazio e que a data é o commit `ced36cd`.
+- **commit** — hash curto e a primeira linha da mensagem. A data já está em `updated`. O commit é outro fato, e continua visível quando `updated_at` estiver preenchido.
+- **branch** — o nome do branch atual. O `R:` e o `L:` passam a ter um lugar.
+- **prompt, started, finished, duration** — a seção 2. O contrato guarda isso como histórico; a lista só usa o fim para os dias. Célula vazia fica em branco.
+- **container** — `specs` ou `tasks`. Diz de onde saiu a contagem.
+- **extra** — o mapa de pasta extra, ou em branco quando não há.
+- **file** — a versão do `.managed-repo`. Quando ela for menor que a do CLI, a mesma linha diz que o `update` tem o que escrever.
+
+O texto das regras da seção 1 fica de fora: é um parágrafo, não um campo. A lista de arquivos do root também fica de fora.
+
+## Turno 47 — 2026-12-12 13:16 (ed-z2)
+
+### Prompt
+é bom também que as GH, GX, L, R, ! etc. sejam por extenso.
+acho que também que poderíamos colocar uma regra nova no arquivo do repo para que a IA escreve em poucas palavras duas novas variáveis: stack e description - stack informa, por exemplo rust+tauri ou java21+angular19 etc. e description obviamente descreve a função do repo, como por exemplo "ferramenta cli para gerenciar status de repositórios locais de forma unificada"
+isso fará com que aumente o número da versão de `.managed-repo` e nosso repols já poderá detectar essa diferença e sugerir atualizar o arquivo, mudando a seção de regras e mantendo as variáveis já preenchidas e adicionando as outras para que a IA de cada repo preencha na proxima ver que ler as regras.
+o repols deve perguntar se deve atualizar os repos necessários um a um, assim como faz com os repos que não existem mais.
+nesse ponto, percebi que quando o "list" não acha um repo, ele já não mostra na lista, mostrando apenas na hora de fazer a pergunta de deve apagar dos registros. isso está errado, ele precisa aparecer na lista sim, mas sem os dados que ele não tem mais como pegar, mostrar com texto vermelho, e no campo status "NOT FOUND".
+
+### Resposta
+Na ficha, `GH`, `GL`, `G2`, `GX`, `G!`, `R:!`, `R:`, `L:`, `-` e `*` ficam por extenso. A lista segue com a sigla. A ficha em si ainda não está no comando.
+
+O `.managed-repo` passou para `0.2.0`. As regras agora pedem duas variáveis, em poucas palavras: `stack` (por exemplo rust+tauri ou java21+angular19) e `description` (o que o repo faz). O repols não preenche esses textos. A IA de cada repo escreve na próxima vez que ler as regras.
+
+No fim do `list` e do `scan`, cada arquivo com versão menor pergunta, um por vez, em vermelho: `Exit`, `Update`, `Skip`. O destaque começa em `Exit`. `Update` troca a seção 1 e a versão, mantém o que já está preenchido e acrescenta `stack` e `description` vazios. `Skip` deixa o arquivo. `Exit` para de perguntar. `Exit` na pergunta de caminho ausente também para a de atualização.
+
+Um caminho registrado que não é mais pasta continua na lista. A linha inteira fica vermelha, o status é `NOT FOUND`, e data, git e tasks ficam em branco. A ordem padrão coloca essa linha no fim, junto das que não têm data. A pergunta de `Remove` ou `Maintain` continua depois da lista.
+
+67 testes passaram. O binário foi recompilado.
+
