@@ -10,7 +10,7 @@ use crate::status::derive;
 use crate::tasks::count;
 
 pub fn load(path: &Path, fetch: bool) -> ManagedRepo {
-    let path = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
+    let path = crate::config::plain_path(path.canonicalize().unwrap_or_else(|_| path.to_path_buf()));
     let name = path
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
@@ -99,6 +99,15 @@ mod tests {
         assert_eq!(repo.status, RepoStatus::NoInfo);
         assert!(repo.updated_at.is_none());
         assert_eq!(repo.git.host, GitHost::NoGit);
+    }
+
+    #[test]
+    fn a_loose_file_does_not_fill_the_date() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("note.txt"), "a").unwrap();
+        let repo = load(dir.path(), false);
+        assert_eq!(repo.status, RepoStatus::NoInfo);
+        assert!(repo.updated_at.is_none());
     }
 
     #[test]

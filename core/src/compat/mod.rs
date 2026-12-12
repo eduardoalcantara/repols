@@ -4,7 +4,7 @@ use std::fs;
 use std::path::Path;
 
 /// Frase única acrescentada aos arquivos de agente.
-pub const AGENT_RULE: &str = "Leia e obedeça o arquivo `.managed-repo` na raiz deste repositório. Ele contém regras de compatibilidade com o repols e dados que a IA atualiza antes de cada commit.";
+pub const AGENT_RULE: &str = "Read and follow the `.managed-repo` file at the root of this repository. It holds repols compatibility rules and data the AI updates before each commit.";
 
 const MARKER: &str = ".managed-repo";
 
@@ -45,6 +45,22 @@ const TARGETS: &[Target] = &[
     Target::Dir { dir: ".github/instructions", file: "repols.instructions.md", frontmatter: false },
 ];
 
+/// Arquivos de agente que já existem. O `init` os altera e, numa segunda
+/// passagem, a data deles não serve de última atualização.
+pub fn existing_rule_files(root: &Path) -> Vec<std::path::PathBuf> {
+    let mut found = Vec::new();
+    for target in TARGETS {
+        let path = match *target {
+            Target::File(rel) => root.join(rel),
+            Target::Dir { dir, file, .. } => root.join(dir).join(file),
+        };
+        if path.is_file() {
+            found.push(path);
+        }
+    }
+    found
+}
+
 pub fn apply(root: &Path) -> Result<(), String> {
     let mut found = false;
     for target in TARGETS {
@@ -77,7 +93,7 @@ pub fn apply(root: &Path) -> Result<(), String> {
 }
 
 fn append_rule(path: &Path) -> Result<(), String> {
-    let text = fs::read_to_string(path).map_err(|e| format!("ler {}: {e}", path.display()))?;
+    let text = fs::read_to_string(path).map_err(|e| format!("read {}: {e}", path.display()))?;
     if text.contains(MARKER) {
         return Ok(());
     }
@@ -95,7 +111,7 @@ fn append_rule(path: &Path) -> Result<(), String> {
     }
     next.push_str(&rule);
     next.push('\n');
-    fs::write(path, next).map_err(|e| format!("gravar {}: {e}", path.display()))
+    fs::write(path, next).map_err(|e| format!("write {}: {e}", path.display()))
 }
 
 fn ensure_dir_rule(dir: &Path, file_name: &str, frontmatter: bool) -> Result<(), String> {
@@ -103,23 +119,23 @@ fn ensure_dir_rule(dir: &Path, file_name: &str, frontmatter: bool) -> Result<(),
         return Ok(());
     }
     let body = if frontmatter {
-        format!("---\ndescription: regras do repols\nalwaysApply: true\n---\n\n{AGENT_RULE}\n")
+        format!("---\ndescription: repols rules\nalwaysApply: true\n---\n\n{AGENT_RULE}\n")
     } else {
         format!("{AGENT_RULE}\n")
     };
     let path = dir.join(file_name);
-    fs::write(&path, body).map_err(|e| format!("gravar {}: {e}", path.display()))
+    fs::write(&path, body).map_err(|e| format!("write {}: {e}", path.display()))
 }
 
 fn dir_has_marker(dir: &Path) -> Result<bool, String> {
-    let entries = fs::read_dir(dir).map_err(|e| format!("ler {}: {e}", dir.display()))?;
+    let entries = fs::read_dir(dir).map_err(|e| format!("read {}: {e}", dir.display()))?;
     for entry in entries {
-        let entry = entry.map_err(|e| format!("ler {}: {e}", dir.display()))?;
+        let entry = entry.map_err(|e| format!("read {}: {e}", dir.display()))?;
         let path = entry.path();
         if !path.is_file() {
             continue;
         }
-        let text = fs::read_to_string(&path).map_err(|e| format!("ler {}: {e}", path.display()))?;
+        let text = fs::read_to_string(&path).map_err(|e| format!("read {}: {e}", path.display()))?;
         if text.contains(MARKER) {
             return Ok(true);
         }
