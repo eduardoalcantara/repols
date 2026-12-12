@@ -2,6 +2,10 @@
 
 Entrada nova no topo.
 
+## 2026-12-11 — spec 06
+
+Scripts de build, teste e instalação em PowerShell e Bash. O `.ps1` compilou, testou, instalou e desinstalou. O `.sh` não rodou neste shell. Relatório em `reports/validacao-2026-12-11.md`. Ciclo inicial fechado.
+
 ## 2026-12-11 — spec 03
 
 `init`, `scan` e `update`. A regra entra por acréscimo. O `update` preserva a seção 2. Testes em pasta temporária; irmãos de `core/tool` não foram inicializados. Spec em `specs/done/`.

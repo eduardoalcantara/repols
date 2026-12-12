@@ -46,10 +46,10 @@ O `repols` compila, testa e instala pelos scripts, nas duas plataformas, com rev
 
 ## Critérios de aceite
 
-- [ ] `build`, `test`, `install` (+ `--uninstall`) nas duas plataformas, com as flags.
-- [ ] Cabeçalho via `table-cli` com `FAIL` na ausência do binário.
-- [ ] Relatório em `reports/`.
-- [ ] Documentação atualizada (`status.md`, `timeline.md`, `setup.md`/`tools-*.md` quando o uso mudar).
+- [x] `build`, `test`, `install` (+ `--uninstall`) nas duas plataformas, com as flags. Nesta máquina rodou o `.ps1`. O `.sh` está escrito e não foi executado: não há bash utilizável.
+- [x] Cabeçalho via `table-cli` com `FAIL` na ausência do binário. O cabeçalho apareceu. O ramo sem `table-cli` não foi simulado, porque o binário está instalado. `--ssh` sem `--force` no uninstall terminou com `FAIL`, como a regra pede.
+- [x] Relatório em `reports/`.
+- [x] Documentação atualizada (`status.md`, `timeline.md`, `setup.md`/`tools-*.md` quando o uso mudar).
 
 ## Impacto
 
@@ -62,7 +62,7 @@ O `repols` compila, testa e instala pelos scripts, nas duas plataformas, com rev
 
 ## Validações
 
-- [ ] Executar `build`, `test`, `install` e `install --uninstall` numa das plataformas e registrar no relatório.
+- [x] Executar `build`, `test`, `install` e `install --uninstall` numa das plataformas e registrar no relatório.
 
 ## Riscos
 

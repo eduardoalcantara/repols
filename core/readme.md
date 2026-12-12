@@ -1,6 +1,6 @@
 # core/
 
-Núcleo **essencial** do produto/sistema — o que permite continuar a manutenção se o resto do repositório sumir.
+Núcleo **essencial** do produto. O `repols` é o crate Rust em `src/`, com scripts de build, teste e instalação em `scripts/`.
 
 ## Critério de decisão (obrigatório)
 

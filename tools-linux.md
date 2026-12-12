@@ -7,7 +7,8 @@
 | `git` | Versionamento |
 | Cursor IDE | Implementação assistida por agente |
 | `bash` | Scripts em `scripts/` |
-| Ferramentas de domínio | Conforme o projeto em `/core` |
+| Rust (`rustup`, `cargo`) | Compilar o `repols` em `/core` |
+| `table-cli` | Cabeçalho dos scripts de produto |
 
 ## Comandos úteis
 

@@ -7,7 +7,8 @@
 | Git for Windows | Versionamento |
 | Cursor IDE | Implementação assistida por agente |
 | PowerShell 7+ (recomendado) | Scripts em `scripts/` |
-| Ferramentas de domínio | Conforme o projeto em `/core` |
+| Rust (`rustup`, `cargo`) | Compilar o `repols` em `/core` |
+| `table-cli` | Cabeçalho dos scripts de produto |
 
 ## Comandos úteis
 

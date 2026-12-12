@@ -28,7 +28,9 @@ Spec 05 concluída e em `specs/done/`: `repols list` com `--sort` (padrão `upda
 
 Spec 03 concluída e em `specs/done/`: `init`, `scan` e `update`. O `update` troca só a seção 1. Testes em pasta temporária, com config temporário. Os irmãos de `core/tool` não foram inicializados. A procura no disco inteiro não foi executada.
 
-Spec 06 segue em `specs/to-do/`.
+Spec 06 concluída e em `specs/done/`: `build`, `test` e `install` em `.ps1` e `.sh`. Nesta máquina rodou o `.ps1`, incluindo instalação e desinstalação. O relatório está em `reports/validacao-2026-12-11.md`.
+
+O ciclo inicial está fechado. A macro também está em `specs/done/`.
 
 ## Tarefas concluídas
 
@@ -41,20 +43,21 @@ Spec 06 segue em `specs/to-do/`.
 - Spec 04: git, tasks e status por dias.
 - Spec 05: `list`, barras, cores e `--sort`.
 - Spec 03: `init`, `scan` e `update`, sem apagar regra existente.
+- Spec 06: scripts de build, teste e instalação, com relatório.
 
 ## Tarefas pendentes
 
-- Implementar a spec 06 (scripts de produto e relatório).
-- Mover cada spec para `specs/done/` ao concluir.
+- Nenhuma spec do ciclo inicial. Inicializar os irmãos de `core/tool` fica para quando for pedido.
 
 ## Riscos
 
 ## Próximos passos
 
-- Implementar a spec 06: `build`, `test` e `install` em `.ps1` e `.sh`, e o relatório em `reports/`.
+- Quando for pedido, inicializar os irmãos de `core/tool` com `repols init`, depois do teste em pasta temporária que já foi feito.
 
 ## Mudanças recentes
 
+- 2026-12-11: spec 06 em `specs/done/`. Scripts de produto e relatório de validação.
 - 2026-12-11: spec 03 em `specs/done/`. `init`, `scan` e `update` testados em pasta temporária.
 - 2026-12-11: spec 05 em `specs/done/`. `list` alinhado, com barras que encolhem.
 - 2026-12-11: spec 04 em `specs/done/`. Coleta de git, tasks e status.

@@ -7,6 +7,30 @@
 - Cursor IDE
 - Ferramentas de domínio conforme `tools-linux.md` ou `tools-windows.md`
 
+## Produto
+
+O binário é o crate Rust em `/core`. O cabeçalho dos scripts usa o `table-cli` instalado; sem ele o script termina com `FAIL`.
+
+Neste shell a toolchain MSVC padrão não achou `kernel32.lib`. A validação usou `stable-x86_64-pc-windows-gnu`. Os scripts chamam `cargo` sem fixar a toolchain.
+
+```powershell
+# Windows
+.\core\scripts\build.ps1
+.\core\scripts\test.ps1
+.\core\scripts\install.ps1
+.\core\scripts\install.ps1 -Uninstall
+```
+
+```bash
+# Linux / macOS
+./core/scripts/build.sh
+./core/scripts/test.sh
+./core/scripts/install.sh
+./core/scripts/install.sh --uninstall
+```
+
+No Windows o binário vai para `%LOCALAPPDATA%\repols\bin`. No Linux, para `~/.local/bin`.
+
 ## Instalação
 
 1. Clone o repositório:

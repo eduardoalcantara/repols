@@ -15,7 +15,7 @@ Esta é a spec de índice. O escopo detalhado vive nas specs filhas. Em conflito
 ## Stack (decisão)
 
 - Linguagem: **Rust**, como nos irmãos `table-cli` e `repo2md`.
-- Crates previstos: `clap` (CLI), `crossterm` (tamanho do terminal e cores), `unicode-width` (alinhamento de nomes), `serde` + `serde_json` (config), `dirs` (pasta de config). Parsing do `.managed-repo`: `serde` sobre um formato declarado na spec 02.
+- Crates: `clap` (CLI), `crossterm` (tamanho do terminal e cores), `unicode-width` (alinhamento de nomes), `serde` + `serde_json` (config), `toml` (`.managed-repo`), `dirs` (pasta de config).
 - Leitura do git: chamando o binário `git` via `std::process` (porcelain estável). Não usar libgit2 nesta versão.
 - Essas escolhas são o padrão adotado; mudança exige nota explícita antes de implementar.
 
@@ -30,10 +30,9 @@ Esta é a spec de índice. O escopo detalhado vive nas specs filhas. Em conflito
 
 ## Fora de escopo
 
-- Qualquer escrita do repols no `.managed-repo` depois da criação. Após criar, o repols só lê. A escrita passa a ser do usuário do repo ou da IA dele.
+- Escrita da seção 2 do `.managed-repo` depois da criação. O `update` troca só a seção 1. A seção 2 fica com o usuário do repo ou a IA dele.
 - `pull`, `commit`, ou escrita de conteúdo em repositórios gerenciados.
 - Status subjetivo calculado pela ferramenta (fica para versão futura; ver spec 04).
-- Host de remoto diferente de GitHub e GitLab, e repositório com os dois (sem sigla definida ainda).
 
 ## Ordem de implementação
 
@@ -57,9 +56,9 @@ Um binário `repols` que:
 
 ## Critérios de aceite
 
-- [ ] As seis specs filhas existem em `specs/to-do/` e foram implementadas e movidas para `specs/done/`.
-- [ ] `cargo test` verde em `/core`.
-- [ ] Documentação atualizada (`status.md`, `timeline.md`).
+- [x] As seis specs filhas foram implementadas e movidas para `specs/done/`.
+- [x] `cargo test` verde em `/core`.
+- [x] Documentação atualizada (`status.md`, `timeline.md`).
 
 ## Impacto
 
@@ -74,7 +73,7 @@ Um binário `repols` que:
 
 ## Validações
 
-- [ ] Cada spec filha tem seus próprios critérios de aceite validados.
+- [x] Cada spec filha tem seus próprios critérios de aceite validados. O que não deu para executar está no relatório em `reports/`.
 
 ## Riscos
 
@@ -83,4 +82,4 @@ Um binário `repols` que:
 
 ## Próxima spec
 
-- `spec-01-nucleo-e-dominio.md`
+- Nenhuma. O ciclo inicial está em `specs/done/`.

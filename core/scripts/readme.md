@@ -36,7 +36,9 @@ Subpastas opcionais (quando fizer sentido): `automation/`, `maintenance/`, `boot
 
 | Script | Função |
 |---|---|
-| _(preencher ao criar o produto)_ | |
+| `build.ps1` / `build.sh` | Compila o `repols` em release |
+| `test.ps1` / `test.sh` | Roda `cargo test` e a fumaça da ajuda e do `list` |
+| `install.ps1` / `install.sh` | Instala o binário release; `--uninstall` desfaz só o que instalou |
 
 ## Wrappers na raiz (opcional)
 
