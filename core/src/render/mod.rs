@@ -271,9 +271,12 @@ fn render_bars(tasks: &TaskCounts, budget: usize, color: bool) -> String {
 
 fn bar_body(count: u32, label: &str, bar_width: usize) -> String {
     let full = format!(" {count} tasks {label} ");
-    let short = format!("  {count} ");
+    let typed = format!(" {count} {label} ");
+    let short = format!(" {count} ");
     let text = if width(&full) <= bar_width {
         full
+    } else if width(&typed) <= bar_width {
+        typed
     } else if width(&short) <= bar_width {
         short
     } else {
@@ -440,7 +443,8 @@ mod tests {
         assert!(wide.contains(" 4 tasks done "));
         let narrow = render(&repos, Layout { width: 60, color: false, show_drive: false });
         assert!(narrow.contains("repo"));
-        assert!(narrow.contains("  9 "));
+        assert!(narrow.contains(" 9 to-do "));
+        assert!(narrow.contains(" 4 "));
         assert!(!narrow.contains("tasks"));
     }
 
@@ -463,6 +467,18 @@ mod tests {
         let todo_width = done - todo;
         let done_width = line.len() - done;
         assert!(done_width > todo_width * 2, "done {done_width} todo {todo_width}");
+    }
+
+    #[test]
+    fn a_short_bar_keeps_the_state_before_dropping_to_the_number() {
+        assert_eq!(bar_body(7, "to-do", 15), " 7 tasks to-do ");
+        assert_eq!(bar_body(7, "to-do", 9), " 7 to-do ");
+        assert_eq!(bar_body(7, "to-do", 3), " 7 ");
+        let tight = bar_body(7, "to-do", 8);
+        assert_eq!(tight.len(), 8);
+        assert!(tight.starts_with(" 7 "));
+        assert!(!tight.contains("to-do"));
+        assert!(!bar_body(7, "to-do", 9).starts_with("  "));
     }
 
     #[test]
