@@ -22,7 +22,9 @@ Spec 01 concluída e em `specs/done/`: núcleo Rust, domínio sem IO, config e a
 
 Spec 02 concluída e em `specs/done/`: `.managed-repo` em TOML, leitura tolerante à seção 2 vazia, `create` como única escrita, `needs_update`.
 
-Specs 03, 04, 05 e 06 seguem em `specs/to-do/`.
+Spec 04 concluída e em `specs/done/`: git via binário, contagem recursiva, status por dias com fallback para o último commit. `list` ainda não busca (`fetch` só quando pedido). Leitura só de leitura do irmão `table-cli` coberta por teste; os irmãos não foram inicializados.
+
+Specs 03, 05 e 06 seguem em `specs/to-do/`.
 
 ## Tarefas concluídas
 
@@ -32,20 +34,22 @@ Specs 03, 04, 05 e 06 seguem em `specs/to-do/`.
 - Objetivo e público alinhados em `spec-root.md` e `readme.md`.
 - Spec 01: núcleo, domínio sem IO, config e ajuda sem parâmetros.
 - Spec 02: formato, leitura e criação única do `.managed-repo`.
+- Spec 04: git, tasks e status por dias.
 
 ## Tarefas pendentes
 
-- Implementar as specs que restam, na ordem da macro (04 → 05 → 03 → 06).
+- Implementar as specs que restam, na ordem da macro (05 → 03 → 06).
 - Mover cada spec para `specs/done/` ao concluir.
 
 ## Riscos
 
 ## Próximos passos
 
-- Implementar a spec 04 (git, tasks e status).
+- Implementar a spec 05 (`list` e render).
 
 ## Mudanças recentes
 
+- 2026-12-11: spec 04 em `specs/done/`. Coleta de git, tasks e status.
 - 2026-12-11: spec 02 em `specs/done/`. Leitura e criação única do `.managed-repo`.
 - 2026-12-11: spec 01 em `specs/done/`. Núcleo, domínio, config e ajuda. Testes verdes na toolchain GNU.
 - 2026-12-11: specs escritas em `specs/to-do/` (macro + 01 a 06). Confirmadas a escrita única do repols, `R:!` e `G!`.
