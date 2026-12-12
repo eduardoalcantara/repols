@@ -259,3 +259,94 @@ No infra-local, a linha entrou em `core/repos.tsv` com visibilidade `a-confirmar
 O commit do repols levou o que já estava na pasta, inclusive `specs/doing/` no lugar de `specs/optional/`.
 
 Próximo passo: elaborar as regras do status customizado, ou seguir para a spec.
+
+## Turno 9 — 2026-12-11 21:35 (ed-z2)
+
+### Prompt
+Sim, precisamos determinar as regras que estarão dentro de `.managed-repos` e farão com o que cada repo trabalhe para contrinuir com o funcionamento correto dessa ferramenta.
+
+Antes de determinas as regras, quero saber de você quais regras você acha que deveriam existir nesse arquivo e porquê.
+
+### Resposta
+Proposta para discutir, não decisão. Nada gravado como contrato ainda.
+
+Como eu vejo o arquivo: ele é contrato (como o repo se deixa ler) e cache (dados que a IA escreve para o repols não recalcular). Quase toda regra serve a uma de duas finalidades: manter o contrato parseável igual em qualquer repo, ou manter o cache honesto.
+
+Seção 1 — compatibilidade:
+- Local e formato estável e versionado: raiz, UTF-8, formato fixo. É o que faz o repols funcionar num parque de repos diferentes.
+- Versão casada com a CLI: sem isso a função de atualização não sabe o que migrar.
+- Onde ficam as specs e o que conta como 1 spec (arquivo ou pasta): senão a barra de porcentagem de um repo não significa o mesmo que a de outro.
+- Fronteira com o git: versionar ou ignorar o `.managed-repo`. Se versionado e a IA grava timestamp a cada tarefa, ele mesmo suja a árvore e gera commit, bagunçando a coluna 4. Se ignorado, some num clone novo.
+- Sem segredos nem PII: a IA escreve texto livre e o arquivo pode ir ao remoto.
+
+Seção 2 — disciplina dos dados da IA:
+- Quando atualizar o timestamp (definição de "terminei uma tarefa"): o status por dias depende todo dessa data.
+- Honestidade dos campos subjetivos: se não dá para verificar, `NO INFO`, não palpite. Casa com a regra de nunca mentir.
+- Status customizado: quando pode sobrepor e quem ganha contra os dias ou o `NO TASKS`.
+- Remoto: quem escreve e quando muda, para não haver dois donos do campo.
+
+Três tensões para decidir primeiro, porque mudam o resto: fronteira com o git, unidade de spec, precedência do status customizado.
+
+Próximo passo: você decide as três tensões e eu escrevo as regras.
+
+## Turno 10 — 2026-12-11 21:59 (ed-z2)
+
+### Prompt
+- cada arquivo dentro da pasta é um documento de SPEC, verificação recursiva dentro das pasta da pasta done, to-do e doing, e quem sabe outras barras para outra pasta imediatamente depois de specs/, o que achas disso? Assim o usuário tem mais liberdade para determinar como organiza suas tarefas. Isso é outra coisa: se houver uma pasta tasks/ isso deve ser considerado como specs também - o que me leva a pensar que dentro da barra é melhor dizer `tasks` ao invés de dizer `specs`.
+
+- uma das regras pode ser "sempre atualize atualize `.managed-repo` antes de fazer o commit, para poder incluir esse arquivo no stagged; nunca depois" - isso resolve os dois problemas de fronteira do git. o que você acha?
+
+- o momento ideal para gravar o timestamp como now() é quando terminar a tarefa do prompt que gerou a demanda. Assim como eu fazia quando usava em meus repositórios a regra de `.prompt-status`, que gravava o nº do último prompt, início, fim, e tempo de demora da tarefa.
+
+- `no info` é apenas quando o campo é inexistente ou vazio. vamos tirar essa implementação de subjetividade para a próxima versão. ou será que quando for esse o caso, devemos usar como timestamp a data e hora do último commit e `no info` somente quando nem timestamp nem git existirem no repo?
+
+- os status customizados pela IA podem seguir regras do próprio repo, isso pode ser apenas citado dentro das regras do `.managed-repo` para que a IA tome conhecimento e pergunte ao usuário se ele quer usar essa feature ou usar os status padrão.
+
+- Não entendo sua dúvida em "Remoto: quem escreve e quando muda."
+
+### Resposta
+Registrado em `ideas/contrato-managed-repo.md` e `ideas/visual-terminal.md`.
+
+1. Tasks: concordo. Cada arquivo numa pasta de estado é uma task, contagem recursiva, contêiner `specs/` ou `tasks/`, rótulo `tasks`. Porém as 3 barras têm cor fixa presa aos 3 estados (to-do laranja, doing azul, done verde). Para uma pasta extra, proposta minha a confirmar: só conta se o usuário mapear ela para um dos três estados, para a cor não perder o sentido.
+
+2. "Atualizar antes do commit, nunca depois": concordo. Isso decide que o arquivo é versionado, e o `list` do repols não pode escrever nele.
+
+3. Timestamp `now()` ao fim da tarefa: fechado. Guardar também número do prompt, início, fim e duração, como no `.prompt-status`. O repols usa só o fim para o status por dias.
+
+4. `NO INFO`: recomendo a sua segunda opção. Campo vazio ou ausente cai para a data do último commit; `NO INFO` só quando não há timestamp nem git. Objetivo e adia a subjetividade.
+
+5. Status customizado: de acordo. O `.managed-repo` cita a feature, a IA pergunta ao usuário se usa custom ou padrão, e as regras de cada status moram no próprio repo.
+
+6. A dúvida do remoto era só evitar dois donos do mesmo campo. Seu ponto 2 resolve: o repols não escreve, então sobra a IA. E dá para nem guardar a URL: o repols lê `git remote` ao vivo e tira `GH`/`GL`; `G!` cobre o sem-git. Guardar só se você quiser ver a URL sem consultar o git.
+
+Ainda a confirmar: fallback para a data do último commit, barra extra mapeada, guardar ou não a URL, e `fetch` na listagem.
+
+Próximo passo: você confirma esses pontos e eu redijo a seção de regras do `.managed-repo`.
+
+## Turno 11 — 2026-12-11 22:05 (ed-z2)
+
+### Prompt
+- o repols só escreve o arquivo uma vez no repo, quando vai criá-lo, e depois apenas o lê, a escrita passa a ser responsabilidade do usuário do repo ou sua IA. apenas reforçando isso para você.
+
+- de resto concordo com tudo. Se o remoto não existir no repo, em R:$CR fica "R:!" para identificar que não há endereço remoto ainda. Se não existir pasta ".git", fica apenas o "G!".
+
+Pode fazer as especificações necessárias para o Grok implementá-las. No final, mude para o modo plan e crie um plano para eu executar com o Grok.
+
+### Resposta
+Confirmado e registrado. O repols escreve o `.managed-repo` uma vez, na criação, e depois só lê. Sem remoto: `R:!`. Sem `.git`: `G!`. Tudo em `ideas/contrato-managed-repo.md`.
+
+Escrevi as specs em `specs/to-do/`:
+
+- `spec-repols.md` — macro, com a stack (Rust, git via binário `git`) e a ordem de implementação.
+- `spec-01-nucleo-e-dominio.md` — projeto Rust, domínio, config, ajuda sem parâmetros.
+- `spec-02-managed-repo.md` — formato, leitura, escrita única, versão e detecção de atualização.
+- `spec-04-coleta-git-tasks-status.md` — git, contagem recursiva de tasks, status por dias com fallback.
+- `spec-05-list-e-render.md` — `list`, largura calculada, 4 colunas, cabeçalho, barras.
+- `spec-03-init-compatibilidade-procura-update.md` — `init`, tabela de compatibilidade, procura, `update`.
+- `spec-06-scripts-produto-e-validacao.md` — build, teste, instalação e validação.
+
+Padrões que adotei e sinalizei, revisáveis: `list` sem `fetch` por padrão (`--fetch` opcional), ordem por `--sort`, subcomando de procura `scan` (nome proposto).
+
+A seguir mudo para o modo plan e deixo o plano de execução para você rodar com o Grok.
+
+Próximo passo: executar a spec 01.

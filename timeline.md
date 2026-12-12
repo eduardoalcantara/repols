@@ -2,6 +2,18 @@
 
 Entrada nova no topo.
 
+## 2026-12-11 — spec 01
+
+Núcleo Rust em `/core`: domínio sem IO, config `repols/repols.json`, ajuda sem parâmetros. Testes verdes. Spec em `specs/done/`.
+
+## 2026-12-11 — specs de implementação
+
+Confirmado: o repols escreve o `.managed-repo` uma vez e depois só lê; sem remoto `R:!`; sem `.git` `G!`. Escritas as specs em `specs/to-do/`: `spec-repols.md` (macro) e `spec-01` a `spec-06`. Stack Rust e git via binário `git` como padrão. Nenhuma implementação ainda.
+
+## 2026-12-11 — decisões do contrato (turno 9)
+
+Task é um arquivo em pasta de estado, contado recursivamente; contêiner `specs/` ou `tasks/`; rótulo `tasks`. Timestamp `now()` ao fim da tarefa, com campos à la `.prompt-status`. `.managed-repo` versionado e atualizado antes do commit. Status customizado por opt-in, regras no próprio repo. Remoto lido ao vivo do git. Detalhe em `ideas/contrato-managed-repo.md`. Nenhuma spec.
+
 ## 2026-12-11 — tela do terminal e remoto
 
 Desenho da lista no terminal em `ideas/visual-terminal.md`. Remoto deste repositório: `https://github.com/eduardoalcantara/repols.git`. Nenhuma spec.

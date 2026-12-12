@@ -36,14 +36,57 @@ A IA preenche a segunda seção. Ela faz verificações mais subjetivas do que u
 
 O que a IA grava:
 
-- Ao terminar uma tarefa, um timestamp. Esse timestamp é a definição de última alteração.
-- As pastas de specs to-do, doing e done. O repols aceita a falta de uma ou mais dessas pastas.
-- Quantidade de specs em cada uma dessas pastas. A animação de porcentagem (por fazer, fazendo, feitas) entra na conversa visual.
+- Timestamp de atualização. Ver "Timestamp".
+- Onde ficam as pastas de estado. Ver "Tasks".
 - Dados objetivos e subjetivos do estado do repo. Exemplos citados: poucas palavras, ou de 0% a 100% de implementação; se segue uma estrutura rígida e validada; qual a stack.
 
-Remoto git, duas formas citadas. A mais simples: o repols grava o endereço ou os endereços na primeira verificação e só muda quando o usuário pedir atualização. A outra: a IA grava esses endereços.
+## Tasks (decidido no turno 9)
+
+- Cada arquivo dentro de uma pasta de estado é uma task. A contagem é recursiva: o usuário organiza em subpastas e o repols conta tudo.
+- Os três estados são `to-do`, `doing` e `done`. São as três barras, com cor fixa: laranja, azul, verde.
+- O contêiner pode ser `specs/` ou `tasks/`. O `.managed-repo` declara qual. O repols aceita a falta de uma ou mais pastas de estado.
+- O rótulo na barra usa a palavra `tasks`, não `specs`.
+
+Em aberto: a ideia de uma barra extra para outra pasta sob `specs/`. As três barras têm cor e sentido presos aos três estados. Proposta minha, a confirmar: uma pasta extra só conta se o usuário mapear ela para um dos três estados no `.managed-repo`, para a cor continuar significando o mesmo em todo repo.
+
+## Timestamp (decidido no turno 9)
+
+- `now()` no momento em que a tarefa do prompt que gerou a demanda termina.
+- Guardar também, no estilo do antigo `.prompt-status`: número do prompt, início, fim e duração. O repols usa só o fim para o status por dias; o resto é histórico.
+- Campo vazio ou ausente: usar a data do último commit como data de atualização. Proposta minha, a confirmar.
+- `NO INFO` só quando não há timestamp nem git (ex.: repo `G!` com campo vazio). A subjetividade do preenchimento fica para a próxima versão.
+
+## Fronteira com o git (decidido no turno 9)
+
+- Regra: atualizar o `.managed-repo` antes do commit, para entrar no mesmo commit staged. Nunca depois.
+- Consequência: o arquivo é versionado, não entra no `.gitignore`.
+- O `list` do repols não escreve no `.managed-repo`. Se escrevesse, sujaria a árvore fora de um commit.
+
+## Status customizado (decidido no turno 9)
+
+- O `.managed-repo` apenas cita que a feature existe.
+- A IA, ao ver essa citação, pergunta ao usuário se quer status customizado ou os padrões.
+- As regras de cada status customizado moram no próprio repo, não no repols.
+
+## Remoto (decidido no turno 9, fechado no turno 11)
+
+- O repols lê `git remote` ao vivo e daí tira `GH` ou `GL`. Não guarda a URL no arquivo.
+- Não há dois donos do campo: o repols escreve o `.managed-repo` só na criação; depois só lê.
+- Sem `.git`: só `G!`. Com git e sem remoto configurado: o campo do remoto vira `R:!`.
 
 A lista mostra o host do remoto em duas letras: `GH` para GitHub, `GL` para GitLab.
+
+## Escrita única (fechado no turno 11)
+
+O repols escreve o `.managed-repo` uma só vez, na criação pelo `init`. Depois disso, só lê. A escrita passa a ser do usuário do repositório ou da IA dele.
+
+## Pontos fechados no turno 11
+
+- Fallback do campo vazio para a data do último commit: confirmado.
+- Barra extra só conta se mapeada a um dos três estados: confirmado.
+- URL do remoto não é guardada; lida ao vivo do git.
+
+As decisões estão nas specs em `specs/to-do/` (`spec-repols.md` + `spec-01` a `spec-06`). Ainda em aberto lá: nome do subcomando de procura e host fora de GitHub/GitLab.
 
 Repositório sem git inicializado fica com a sigla `G!`.
 

@@ -45,17 +45,21 @@ Pela tabela de dias sem atividade:
 | `FORGOTTEN` | cinza | não atualizado a partir de 181 dias |
 | `NO INFO` | cinza escuro | a data ainda não existe no arquivo do repo |
 
-O status também pode ser um texto customizado no `.managed-repo`, pelo usuário ou pela IA. As regras desse comportamento ainda serão elaboradas.
+`NO INFO` só quando não há timestamp nem git. Campo vazio cai para a data do último commit (a confirmar). Ver `ideas/contrato-managed-repo.md`.
 
-Se todos os arquivos de spec estiverem em `done/`, o repols pode considerar o status `NO TASKS`.
+O status também pode ser um texto customizado no `.managed-repo`. A IA pergunta ao usuário se quer essa feature ou os padrões; as regras de cada status custom moram no próprio repo.
+
+Se todas as tasks estiverem em `done/`, o repols pode considerar o status `NO TASKS`.
 
 ### Coluna 3 — barras
 
-De 0 a 3 barras de porcentagem, separadas por um espaço. Uma para specs to-do, uma para doing, uma para done.
+De 0 a 3 barras de porcentagem, separadas por um espaço. Uma para `to-do`, uma para `doing`, uma para `done`.
 
 A barra é um retângulo emulado pela cor de fundo: laranja, azul e verde, nessa ordem.
 
-O texto dentro da barra usa uma cor que contraste com o fundo. O texto completo é ` $total_type[x] specs $type[x] `. Exemplo: ` 9 specs to-do `. Se a barra estiver curta demais, fica só `  $total_type[x] `.
+Cada task é um arquivo dentro da pasta de estado, contado de forma recursiva. O contêiner é `specs/` ou `tasks/`, declarado no `.managed-repo`. Ver `ideas/contrato-managed-repo.md`.
+
+O texto dentro da barra usa uma cor que contraste com o fundo. O texto completo é ` $total_type[x] tasks $type[x] `. Exemplo: ` 9 tasks to-do `. Se a barra estiver curta demais, fica só `  $total_type[x] `.
 
 ### Coluna 4 — git
 

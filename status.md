@@ -12,9 +12,15 @@ Repositório fora do modo template. CCIA ligado. Objetivo: visão global dos rep
 
 A validação de árvore (`validate-structure.ps1` / `.sh`) só roda quando o usuário pedir. A da inicialização já foi feita.
 
-Contrato em formação em `ideas/contrato-managed-repo.md` (não é spec). Tela do terminal em `ideas/visual-terminal.md` (não é spec): largura calculada, `list`, status por dias, barras de spec, coluna git. Remoto: `https://github.com/eduardoalcantara/repols.git`. Também em aberto: `fetch` na listagem, host que não é GitHub nem GitLab, regras do status customizado, e o nome do parâmetro de ordem.
+Especificações escritas em `specs/to-do/` (turno 11): `spec-repols.md` (macro) e filhas `spec-01` a `spec-06`. Fonte do escopo: `ideas/contrato-managed-repo.md` e `ideas/visual-terminal.md`. Remoto: `https://github.com/eduardoalcantara/repols.git`.
 
-Não há spec em `specs/to-do/`. Não há implementação em `/core`.
+Decisões fechadas: repols escreve o `.managed-repo` uma só vez (na criação) e depois só lê; sem remoto no repo → `R:!`; sem `.git` → `G!`; task = um arquivo em pasta de estado (recursivo), contêiner `specs/` ou `tasks/`, rótulo `tasks`; timestamp `now()` ao fim da tarefa, campos à la `.prompt-status`; campo vazio cai para a data do último commit, `NO INFO` só sem data e sem git; `.managed-repo` versionado e atualizado antes do commit; status customizado por opt-in; barra extra só se mapeada a um dos três estados.
+
+Padrões confirmados na execução: stack Rust; git lido via binário `git`; `list` sem `fetch` por padrão, com `--fetch` opcional; ordem `--sort`; subcomando de procura `scan`; host fora de GitHub/GitLab, ou os dois no mesmo repo, sigla `G2`.
+
+Spec 01 concluída e em `specs/done/`: núcleo Rust, domínio sem IO, config e ajuda sem parâmetros. `cargo test` verde com a toolchain GNU (`+stable-x86_64-pc-windows-gnu`); a toolchain MSVC padrão deste shell não achou `kernel32.lib`. O host não reconhecido no domínio é `GitHost::Other`, sigla `G2`.
+
+Specs 02, 03, 04, 05 e 06 seguem em `specs/to-do/`.
 
 ## Tarefas concluídas
 
@@ -22,21 +28,24 @@ Não há spec em `specs/to-do/`. Não há implementação em `/core`.
 - CCIA ligado.
 - Regra de validação da árvore registrada em `AGENTS.md`, `rules.md` e `flow.md`.
 - Objetivo e público alinhados em `spec-root.md` e `readme.md`.
+- Spec 01: núcleo, domínio sem IO, config e ajuda sem parâmetros.
 
 ## Tarefas pendentes
 
-- Elaborar as regras do status customizado no `.managed-repo`.
-- Decidir se a listagem faz `fetch`.
-- Abrir a primeira spec em `specs/to-do/` quando o escopo estiver fechado.
+- Implementar as specs que restam, na ordem da macro (02 → 04 → 05 → 03 → 06).
+- Mover cada spec para `specs/done/` ao concluir.
 
 ## Riscos
 
 ## Próximos passos
 
-- Elaborar as regras do status customizado. O desenho do terminal já está anotado.
+- Implementar a spec 02 (formato, leitura e criação única do `.managed-repo`).
 
 ## Mudanças recentes
 
+- 2026-12-11: spec 01 em `specs/done/`. Núcleo, domínio, config e ajuda. Testes verdes na toolchain GNU.
+- 2026-12-11: specs escritas em `specs/to-do/` (macro + 01 a 06). Confirmadas a escrita única do repols, `R:!` e `G!`.
+- 2026-12-11: decisões do turno 9 sobre tasks, timestamp, fronteira do git, status customizado e remoto, em `ideas/contrato-managed-repo.md`.
 - 2026-12-11: tela do terminal anotada em `ideas/visual-terminal.md`. Remoto `https://github.com/eduardoalcantara/repols.git`.
 - 2026-12-11: tabela de compatibilidade com todos os arquivos da pesquisa; a regra do `.managed-repo` é acréscimo, sem apagar regras existentes.
 - 2026-12-11: pesquisa dos arquivos de regras dos agentes em `ideas/pesquisa-arquivos-de-agente.md`.

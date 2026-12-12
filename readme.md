@@ -6,7 +6,7 @@
 
 repols (repository ls) é irmão dos sub-repos de `core/tool`. O objetivo é uma visão global dos repositórios locais assistidos por IA.
 
-O contrato em formação está em `ideas/contrato-managed-repo.md`. A tela do terminal está em `ideas/visual-terminal.md`. Ainda não são spec.
+As notas de desenho estão em `ideas/contrato-managed-repo.md` e `ideas/visual-terminal.md`. As specs de implementação estão em `specs/to-do/` (`spec-repols.md` + `spec-01` a `spec-06`).
 
 Remoto: `https://github.com/eduardoalcantara/repols.git`.
 
