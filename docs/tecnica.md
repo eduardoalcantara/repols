@@ -1,6 +1,6 @@
 # Técnico — mapa do código
 
-O crate está em `core/`. A versão do CLI e a versão gravada no `.managed-repo` saem de `Cargo.toml` por `CLI_VERSION` em `core/src/domain/mod.rs`. Hoje é `0.3.0`.
+O crate está em `core/`. A versão do CLI e a versão gravada no `.managed-repo` saem de `Cargo.toml` por `CLI_VERSION` em `core/src/domain/mod.rs`. Hoje é `0.4.0`.
 
 Não há `chrono`. Data local no Windows usa `GetLocalTime` ou `FileTime`. Git é o binário `git`, não libgit2.
 

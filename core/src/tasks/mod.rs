@@ -1,4 +1,4 @@
-//! Contagem recursiva de tasks. Cada arquivo numa pasta de estado conta um.
+//! Contagem recursiva de tasks. Cada arquivo numa pasta de estado conta um, menos `readme.md`.
 
 use std::fs;
 use std::path::Path;
@@ -52,11 +52,17 @@ fn count_files(dir: &Path) -> u32 {
         let path = entry.path();
         if path.is_dir() {
             total += count_files(&path);
-        } else if path.is_file() {
+        } else if path.is_file() && !is_readme(&path) {
             total += 1;
         }
     }
     total
+}
+
+fn is_readme(path: &Path) -> bool {
+    path.file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| name.eq_ignore_ascii_case("readme.md"))
 }
 
 fn parse_state(raw: &str) -> Option<State> {
@@ -118,5 +124,20 @@ mod tests {
         assert_eq!(counts.doing, 2);
         assert_eq!(counts.todo, 0);
         assert_eq!(counts.done, 0);
+    }
+
+    #[test]
+    fn a_readme_in_a_state_folder_does_not_count() {
+        let dir = tempfile::tempdir().unwrap();
+        touch(&dir.path().join("specs/to-do/readme.md"));
+        touch(&dir.path().join("specs/to-do/spec.md"));
+        touch(&dir.path().join("specs/done/sub/readme.md"));
+        let mut data = ManagedData::default();
+        data.container = "specs".to_string();
+        let counts = count(dir.path(), &data);
+        assert_eq!(counts.todo, 1);
+        assert_eq!(counts.doing, 0);
+        assert_eq!(counts.done, 0);
+        assert!(is_readme(Path::new("Specs/TO-DO/README.md")));
     }
 }

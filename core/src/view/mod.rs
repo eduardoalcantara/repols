@@ -14,6 +14,7 @@ use crate::render::{self, format_when, paint, paint_task, status_color, TaskTone
 use crate::status::derive;
 use crate::tasks::count;
 
+#[derive(Clone)]
 pub struct Input {
     pub fetch: bool,
     pub wrap: bool,
@@ -22,6 +23,17 @@ pub struct Input {
     pub width: usize,
     /// Versão do template em uso. Vazio significa que o repols não achou o template.
     pub template_in_use: Option<String>,
+}
+
+pub fn stored_prompt(path: &Path) -> String {
+    let text = ManagedFile::read(&path.join(".managed-repo"))
+        .map(|file| file.data.prompt.trim().to_string())
+        .unwrap_or_default();
+    if text.is_empty() {
+        "none".to_string()
+    } else {
+        text
+    }
 }
 
 pub fn resolve(target: &str, repos: &[PathBuf]) -> Result<PathBuf, String> {
@@ -101,14 +113,27 @@ pub fn render(path: &Path, input: &Input) -> String {
         &template_value(&plain, input.template_in_use.as_deref(), input.color),
         input.color,
     );
-    let table = table::render(
-        &rows,
-        &table::Options {
-            wrap: input.wrap,
-            max_col_width: input.max_col_width,
-            width: input.width,
-        },
-    );
+    let options = table::Options {
+        wrap: input.wrap,
+        max_col_width: input.max_col_width,
+        width: input.width,
+    };
+    let key_width = rows.iter().map(|row| table::visible(&row.key)).max().unwrap_or(0);
+    let prompt_limit = table::prompt_column_limit(&options, key_width);
+    let rows: Vec<table::Row> = rows
+        .into_iter()
+        .map(|row| {
+            if row.key == "prompt" {
+                table::Row {
+                    value: table::clip_end(&row.value, prompt_limit),
+                    ..row
+                }
+            } else {
+                row
+            }
+        })
+        .collect();
+    let table = table::render(&rows, &options);
     let root = root_block(if exists { plain.as_path() } else { path }, input.width);
     format!("{table}\n{root}\n")
 }
@@ -160,11 +185,12 @@ fn rows(
         Row { key: "git".to_string(), value: git::describe_git(git_info) },
         Row { key: "branch".to_string(), value: card.branch.clone() },
         Row { key: "commit".to_string(), value: card.commit.clone() },
-        Row { key: "remote".to_string(), value: card.remote.clone() },
+        Row { key: "remote".to_string(), value: or_none(&card.remote) },
         Row { key: "repols ver".to_string(), value: version_text(file, color) },
         Row { key: "template".to_string(), value: template.to_string() },
-        Row { key: "observacao".to_string(), value: data.observacao.trim().to_string() },
+        Row { key: "notes".to_string(), value: data.observacao.trim().to_string() },
         Row { key: "prompt".to_string(), value: data.prompt.trim().to_string() },
+        Row { key: "llm".to_string(), value: data.llm.trim().to_string() },
         Row { key: "started".to_string(), value: data.started_at.trim().to_string() },
         Row { key: "finished".to_string(), value: data.finished_at.trim().to_string() },
         Row { key: "duration".to_string(), value: data.duration.trim().to_string() },
@@ -234,6 +260,15 @@ fn version_text(file: Option<&ManagedFile>, color: bool) -> String {
     file.version.clone()
 }
 
+fn or_none(value: &str) -> String {
+    let value = value.trim();
+    if value.is_empty() {
+        "none".to_string()
+    } else {
+        value.to_string()
+    }
+}
+
 fn tasks_text(tasks: &crate::domain::TaskCounts, color: bool) -> String {
     let mut parts = Vec::new();
     if tasks.todo > 0 {
@@ -244,6 +279,9 @@ fn tasks_text(tasks: &crate::domain::TaskCounts, color: bool) -> String {
     }
     if tasks.done > 0 {
         parts.push(paint_task(&format!("{} done", tasks.done), TaskTone::Done, color));
+    }
+    if parts.is_empty() {
+        return "none".to_string();
     }
     parts.join(", ")
 }
@@ -439,6 +477,13 @@ mod tests {
     }
 
     #[test]
+    fn an_empty_task_count_says_none() {
+        assert_eq!(tasks_text(&crate::domain::TaskCounts::default(), false), "none");
+        let some = crate::domain::TaskCounts { todo: 1, doing: 0, done: 0 };
+        assert_eq!(tasks_text(&some, false), "1 to-do");
+    }
+
+    #[test]
     fn the_larger_root_kind_takes_the_first_column() {
         let dir = tempfile::tempdir().unwrap();
         fs::create_dir(dir.path().join("docs")).unwrap();
@@ -515,7 +560,29 @@ mod tests {
             template_in_use: None,
         };
         let text = render(dir.path(), &input);
+        assert!(text.ends_with('\n'));
+        assert!(!text.ends_with("\n\n"));
+
+        let long = "Read AGENTS.md and .managed-repo. ".repeat(30);
+        let wide = ManagedFile {
+            version: CLI_VERSION.to_string(),
+            rules: String::new(),
+            data: ManagedData {
+                prompt: long.clone(),
+                ..ManagedData::default()
+            },
+        };
+        fs::write(dir.path().join(".managed-repo"), toml::to_string_pretty(&wide).unwrap()).unwrap();
+        let narrow = Input { width: 80, ..input.clone() };
+        let text = render(dir.path(), &narrow);
+        let card = text.split("ROOT").next().unwrap();
+        assert!(card.contains("..."));
+        assert!(!card.contains(long.trim()));
+        assert!(card.lines().all(|line| crate::render::table::visible(line) <= 80));
         assert!(text.contains(&format!("{CLI_VERSION} (not implemented)")));
+        assert!(text.contains("│ notes"));
+        assert!(!text.contains("observacao"));
+        assert!(text.lines().any(|line| line.contains("│ remote") && line.contains("none")));
 
         let behind = ManagedFile {
             version: CLI_VERSION.to_string(),
@@ -536,6 +603,7 @@ mod tests {
             data: ManagedData {
                 implemented: true,
                 implemented_version: CLI_VERSION.to_string(),
+                llm: "grok-4.7".to_string(),
                 ..ManagedData::default()
             },
         };
@@ -544,6 +612,7 @@ mod tests {
         assert!(text.contains(CLI_VERSION));
         assert!(!text.contains("not implemented"));
         assert!(!text.contains("(implemented"));
+        assert!(text.lines().any(|line| line.contains("│ llm") && line.contains("grok-4.7")));
     }
 
     #[test]

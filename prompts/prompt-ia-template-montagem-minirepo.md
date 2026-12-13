@@ -8,7 +8,7 @@ Você está no repositório template, em `G:\Meu Drive\02_projects\template`. El
 
 ## O que é o repols
 
-O repols fica em `D:\proj\infra-local\core\tool\repols`. É um programa de linha de comando, em Rust, que dá uma visão global dos repositórios git locais assistidos por IA. O remoto é `https://github.com/eduardoalcantara/repols.git`. A versão do programa hoje é `0.3.0`. Essa versão não é a versão do template.
+O repols fica em `D:\proj\infra-local\core\tool\repols`. É um programa de linha de comando, em Rust, que dá uma visão global dos repositórios git locais assistidos por IA. O remoto é `https://github.com/eduardoalcantara/repols.git`. A versão do programa hoje é `0.4.0`. Essa versão não é a versão do template.
 
 O repols registra repositórios, lista o estado deles e mostra a ficha de um repo (`repols view`, também `show` e `repo`). A governança de cada repo continua no próprio repo.
 

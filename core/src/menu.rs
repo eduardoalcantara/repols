@@ -267,7 +267,14 @@ pub fn ask_remove(paths: &[impl AsRef<Path>], color: bool) -> Result<RemoveChoic
 }
 
 pub const MISSING_ACTIONS: [&str; 3] = ["Exit", "Remove", "Maintain"];
-pub const UPDATE_ACTIONS: [&str; 3] = ["Exit", "Skip", "Update"];
+pub fn update_actions(remaining: usize) -> Vec<String> {
+    vec![
+        "Exit".to_string(),
+        "Skip".to_string(),
+        "Update".to_string(),
+        format!("All ({remaining})"),
+    ]
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MissingChoice {
@@ -319,6 +326,7 @@ pub fn ask_missing(color: bool) -> Result<MissingChoice, String> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UpdateChoice {
     Update,
+    All,
     Skip,
     Exit,
 }
@@ -331,41 +339,28 @@ pub fn update_choice(action: usize, entered: bool) -> UpdateChoice {
     match action {
         1 => UpdateChoice::Skip,
         2 => UpdateChoice::Update,
+        3 => UpdateChoice::All,
         _ => UpdateChoice::Exit,
     }
 }
 
-pub fn ask_update(color: bool) -> Result<UpdateChoice, String> {
-    let mut ui = Ui::enter(color)?;
-    let mut action = 0usize;
-    ui.paint_actions(&UPDATE_ACTIONS, action)?;
-    loop {
-        match ui.read_key()? {
-            Key::Left => {
-                action = step_action(action, ActionKey::Left, UPDATE_ACTIONS.len());
-                ui.paint_actions(&UPDATE_ACTIONS, action)?;
-            }
-            Key::Right => {
-                action = step_action(action, ActionKey::Right, UPDATE_ACTIONS.len());
-                ui.paint_actions(&UPDATE_ACTIONS, action)?;
-            }
-            Key::Enter => {
-                ui.end_line()?;
-                return Ok(update_choice(action, true));
-            }
-            Key::Esc => {
-                ui.end_line()?;
-                return Ok(update_choice(action, false));
-            }
-            Key::Cancel => return Err("interrupted".to_string()),
-            _ => {}
-        }
-    }
+pub fn ask_update(remaining: usize, color: bool) -> Result<UpdateChoice, String> {
+    let labels = update_actions(remaining);
+    let actions: Vec<&str> = labels.iter().map(String::as_str).collect();
+    let (action, entered) = ask_index(&actions, color)?;
+    Ok(update_choice(action, entered))
 }
 
 pub const PULL_ACTIONS: [&str; 3] = ["Exit", "Skip", "Pull"];
 pub const PATH_ACTIONS: [&str; 2] = ["Exit", "Replace"];
-pub const TEMPLATE_UPDATE_ACTIONS: [&str; 3] = ["Exit", "Don't ask again", "Update"];
+pub fn template_update_actions(remaining: usize) -> Vec<String> {
+    vec![
+        "Exit".to_string(),
+        "Don't ask again".to_string(),
+        "Update".to_string(),
+        format!("All ({remaining})"),
+    ]
+}
 pub const TEMPLATE_IMPLEMENT_ACTIONS: [&str; 3] = ["Exit", "Don't ask again", "Implement"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -378,6 +373,7 @@ pub enum PullChoice {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TemplateChoice {
     Apply,
+    All,
     Decline,
     Exit,
 }
@@ -400,6 +396,7 @@ pub fn template_choice(action: usize, entered: bool) -> TemplateChoice {
     match action {
         1 => TemplateChoice::Decline,
         2 => TemplateChoice::Apply,
+        3 => TemplateChoice::All,
         _ => TemplateChoice::Exit,
     }
 }
@@ -677,10 +674,14 @@ mod tests {
             ["Exit", "Select repos from list above", "Manage all repos above"]
         );
         assert_eq!(MISSING_ACTIONS, ["Exit", "Remove", "Maintain"]);
-        assert_eq!(UPDATE_ACTIONS, ["Exit", "Skip", "Update"]);
+        assert_eq!(
+            update_actions(4),
+            ["Exit", "Skip", "Update", "All (4)"]
+        );
         assert_eq!(update_choice(0, true), UpdateChoice::Exit);
         assert_eq!(update_choice(1, true), UpdateChoice::Skip);
         assert_eq!(update_choice(2, true), UpdateChoice::Update);
+        assert_eq!(update_choice(3, true), UpdateChoice::All);
         assert_eq!(update_choice(1, false), UpdateChoice::Exit);
         assert_eq!(pull_choice(2, true), PullChoice::Pull);
         assert_eq!(pull_choice(1, true), PullChoice::Skip);
@@ -692,7 +693,9 @@ mod tests {
         assert_eq!(path_choice(1, true), PathChoice::Replace);
         assert_eq!(path_choice(0, true), PathChoice::Exit);
         assert_eq!(path_choice(1, false), PathChoice::Exit);
-        assert_eq!(TEMPLATE_UPDATE_ACTIONS[1], "Don't ask again");
+        assert_eq!(template_update_actions(2)[1], "Don't ask again");
+        assert_eq!(template_update_actions(2)[3], "All (2)");
+        assert_eq!(template_choice(3, true), TemplateChoice::All);
         assert_eq!(TEMPLATE_IMPLEMENT_ACTIONS[2], "Implement");
         assert_eq!(missing_choice(0, true), MissingChoice::Exit);
         assert_eq!(missing_choice(1, true), MissingChoice::Remove);

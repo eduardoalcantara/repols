@@ -16,7 +16,7 @@ A última linha da lista explica as siglas: `GH`, `GL`, `G2`, `GX`, `G!`, `R:!`,
 
 Um caminho que não é mais pasta continua na lista, em vermelho, com status `NOT FOUND`, sem data, sem git e sem barras. A pergunta de tirá-lo do registro vem depois da lista. O destaque começa em `Exit`.
 
-Um `.managed-repo` de versão antiga aparece com o nome amarelo na lista e na lista `Managed` do `scan`. A pergunta, também amarela, diz de qual versão para qual: `needs a management update from 0.2.0 to 0.3.0`. O menu é `Exit`, `Skip`, `Update`. O destaque começa em `Exit`. `Update` troca o arquivo inteiro quando `implemented_version` está vazio. Nos outros, troca as regras e mantém o que já estava preenchido. `Skip` deixa o arquivo.
+Um `.managed-repo` de versão antiga aparece com o nome amarelo na lista e na lista `Managed` do `scan`. A pergunta, também amarela, diz de qual versão para qual: `needs a management update from 0.3.0 to 0.4.0`. O menu é `Exit`, `Skip`, `Update`, `All (x)`. O destaque começa em `Exit`. `x` é quantos ainda faltam, contando o atual. `Update` grava só esse arquivo: troca o arquivo inteiro quando `implemented_version` está vazio; nos outros, troca as regras e mantém o que já estava preenchido. `All (x)` faz o mesmo com o atual e com os que ainda faltam, e não pergunta de novo. `Skip` deixa o arquivo. Se algum arquivo foi gravado, o fim da execução imprime uma vez o prompt para a IA.
 
 ## init
 
@@ -36,11 +36,11 @@ Um `.managed-repo` de versão antiga aparece com o nome amarelo na lista e na li
 
 `repols view <alvo>` mostra a ficha de um repositório registrado. `repols show` e `repols repo` fazem o mesmo. O alvo é o nome, o caminho ou um pedaço final do caminho. Se mais de um servir, o repols lista os caminhos e para.
 
-A ficha é uma tabela de duas colunas. Abaixo, `ROOT` lista as pastas e os arquivos da raiz, com data e hora. `.git` não aparece. O grupo com mais itens fica na primeira coluna. Empate deixa as pastas primeiro. Em terminal estreito, os dois blocos saem um depois do outro.
+A ficha é uma tabela de duas colunas. Abaixo, `ROOT` lista as pastas e os arquivos da raiz, com data e hora. `.git` não aparece. O grupo com mais itens fica na primeira coluna. Empate deixa as pastas primeiro. Em terminal estreito, os dois blocos saem um depois do outro. A linha `llm` mostra o modelo que respondeu o prompt. O valor vem do campo `llm` do arquivo. Quem escreve é a IA do repo.
 
-`--fetch` consulta o remoto antes. `--wrap` quebra o valor na largura do terminal. `--max-col-width <n>` limita essa coluna e também quebra. `--quiet` mostra a ficha e o texto das perguntas, sem menu.
+`--fetch` consulta o remoto antes. `--wrap` quebra o valor na largura do terminal. `--max-col-width <n>` limita essa coluna e também quebra. `--quiet` mostra a ficha e o texto das perguntas, sem menu. O campo `prompt` cabe na linha e o resto vira `...`. `repols view <repo> --last-prompt` imprime o prompt inteiro, sem a ficha.
 
-As perguntas do fim do `list` também aparecem aqui, para esse repo: caminho ausente, e versão antiga do `.managed-repo`. Depois, se couber, a pergunta de template. `Don't ask again` guarda a recusa para a versão atual do template. A linha `template` continua aparecendo. Quando o template sobe de versão, a pergunta volta. `Exit` só sai.
+As perguntas do fim do `list` também aparecem aqui, para esse repo: caminho ausente, e versão antiga do `.managed-repo`. Depois, se couber, a pergunta de template. Nessa pergunta de atualização o menu é `Exit`, `Don't ask again`, `Update`, `All (1)`. `Don't ask again` guarda a recusa para a versão atual do template. A linha `template` continua aparecendo. Quando o template sobe de versão, a pergunta volta. `Exit` só sai.
 
 ## open
 
@@ -54,7 +54,7 @@ O alvo é o mesmo do `view`: nome, caminho ou pedaço final. Se mais de um servi
 
 `repols template` mostra o template em uso. Se o remoto tiver commit novo, pergunta `Exit`, `Skip`, `Pull`. `repols template --pull` traz sem perguntar. `--quiet` só informa, e com `--pull` traz.
 
-`repols template install <repo>` entrega o template a um repo que ainda não tem versão. `repols template update <repo>` entrega a um repo atrasado. `repols template update --all` passa pelos atrasados. `--quiet` nesse lote exige `--force`. Um repo que recusou a versão atual aparece como `SKIP`.
+`repols template install <repo>` entrega o template a um repo que ainda não tem versão. `repols template update <repo>` entrega a um repo atrasado. `repols template update --all` passa pelos atrasados. O menu é `Exit`, `Skip`, `Update`, `All (x)`. `All (x)` entrega aos que ainda faltam e não pergunta de novo. `--quiet` nesse lote exige `--force`. Um repo que recusou a versão atual aparece como `SKIP` e fica fora dessa conta. Se algum repo recebeu o template, o fim imprime uma vez o prompt para a IA. Ao entregar o template, o repols grava no `.managed-repo` a regra que pede à IA do repo dizer se o repo é novo ou se já tem conteúdo fim, o que disso vai para `core/`, e atualizar as referências nos objetos movidos e nos que ficam.
 
 `repols template path <dir>` passa a usar essa pasta como template. Se ela não existir, o repols copia o template atual, com o git. Se ela já tiver a estrutura do template, só muda a referência. Se tiver outra estrutura, pergunta `Exit` ou `Replace`. `Replace` troca o conteúdo. `--copy` troca sem perguntar. `--reference` só aponta para uma pasta que já é o template. `repols template path --default` volta à pasta da instalação e procura atualização nela. `--quiet` não pergunta.
 

@@ -48,6 +48,7 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 - Spec 06: scripts de build, teste e instalação, com relatório.
 - Spec 07: comando `view`, com aliases `show` e `repo`.
 - Spec 10: `repols open`, com ferramenta padrão e ferramenta desta vez.
+- Regra de produto fim no `.managed-repo` e template 1.1.0 preserva repositórios filhos autônomos.
 
 ## Tarefas pendentes
 
@@ -68,6 +69,16 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Mudanças recentes
 
+- 2026-12-13: o `prompt` da ficha cabe na linha e termina em `...`. `--last-prompt` imprime o texto inteiro.
+- 2026-12-13: ao entregar o template, o repols grava no `.managed-repo` a regra de conteúdo fim. A seção 2 permanece.
+- 2026-12-13: o template em uso é `1.1.0`. A IA do repo diz se ele é novo ou se já tem conteúdo fim, define o que vai para `core/` e atualiza as referências dos dois lados.
+- 2026-12-13: no terminal, o `view` deixa uma linha em branco antes do prompt.
+- 2026-12-13: a pergunta de atualização ganha `All (x)`. O prompt para a IA sai uma vez, se ao menos um repo foi gravado.
+- 2026-12-13: o modelo do `.managed-repo` é `0.4.0`. A seção 2 ganha `llm`, preenchido pela IA com o modelo que respondeu o prompt.
+- 2026-12-13: `remote` vazio na ficha mostra `none`.
+- 2026-12-13: a ficha mostra `notes` no lugar de `observacao`. O campo no arquivo continua `observacao`.
+- 2026-12-13: sem task, a ficha mostra `none`.
+- 2026-12-13: `readme.md` numa pasta de estado não conta como task.
 - 2026-12-13: no `view`, o grupo maior da raiz fica na primeira coluna. Depois de atualizar o `.managed-repo` ou entregar o template, o fim da execução imprime um prompt para a IA do repo.
 - 2026-12-13: `repols open <ferramenta> --path <executável>` grava o arquivo usado quando a ferramenta não está no PATH.
 - 2026-12-13: `repols open --default <ferramenta>` grava a ferramenta. `repols open <repo>` abre com ela. `repols open <ferramenta> <repo>` abre só nessa vez.

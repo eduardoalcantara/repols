@@ -2232,4 +2232,163 @@ Ok, minha preocupação era a IA sobrescrever AGENTS.md o que sumiria com a regr
 ### Resposta
 A frase continua no `AGENTS.md` do mayte, logo abaixo do título. O `_AGENTS.md` do template não a tem. Sobrescrever o arquivo a apagaria. A regra que impediu isso é a geral: arquivo que o repo já tem é mesclado, não sobrescrito, e em conflito a regra local vence e a IA pergunta. Nenhuma frase do `.managed-repo` cita essa sentença pelo nome.
 
+## Turno 112 — 2026-12-13 18:06 (ed-z2)
+
+### Prompt
+Vou agora fazer o teste no repo api e ver como fica o prompt, você já implementou?
+
+### Resposta
+Sim. O prompt já está no executável release, no commit `019315c`. Ele não aparece num `repo` comum: só no fim de uma execução que gravou alguma coisa. Atualizar o `.managed-repo` imprime o texto do modelo. Entregar ou atualizar o template imprime o texto do template. Os dois começam com `Copy this prompt into the AI of {caminho}:`. Use `core\target\release\repols.exe`. Se o `api` já estiver em `0.3.0` e com o template em dia, o `repo api` mostra a ficha e para, sem prompt.
+
+## Turno 113 — 2026-12-13 18:08 (ed-z2)
+
+### Prompt
+No mayte percebi que o repols identifica readme.md como spec em to-do e em done.
+
+### Resposta
+É isso. A contagem trata cada arquivo dentro de `specs/to-do`, `specs/doing` e `specs/done` como task, inclusive `readme.md`. No mayte os dois arquivos são `specs/to-do/readme.md` e `specs/done/readme.md`, por isso a ficha mostra `1 to-do, 1 done`. `specs/readme.md` e `specs/optional/readme.md` ficam de fora. A regra atual não abre exceção para `readme.md`.
+
+## Turno 114 — 2026-12-13 18:08 (ed-z2)
+
+### Prompt
+Faça a correção no código para identificar isso;
+
+### Resposta
+`readme.md` deixa de contar, em qualquer maiúscula e em qualquer subpasta de `to-do`, `doing` e `done`. No mayte a linha `tasks` ficou vazia. A frase nova entra nas regras gravadas daqui pra frente: `A file named readme.md does not count.` O `.managed-repo` que já está no mayte continua com a frase antiga até a próxima atualização do modelo. 114 testes passaram. O release foi recompilado. Nada foi commitado.
+
+## Turno 115 — 2026-12-13 18:10 (ed-z2)
+
+### Prompt
+tasks agora ficou vazio. troque por "none"
+
+### Resposta
+Sem task, a ficha mostra `none`. No mayte a linha `tasks` é `none`. O release foi recompilado. Nada foi commitado.
+
+## Turno 116 — 2026-12-13 18:11 (ed-z2)
+
+### Prompt
+troque "observacao" por "notes"
+
+### Resposta
+Na ficha o rótulo passou a ser `notes`. No mayte a linha é `notes`. O campo dentro do `.managed-repo` continua `observacao`. O release foi recompilado. Nada foi commitado.
+
+## Turno 117 — 2026-12-13 18:11 (ed-z2)
+
+### Prompt
+em "remote" vazio, troque por "none"
+
+### Resposta
+Sem URL, a linha `remote` mostra `none`. No mayte: `remote │ none`. A linha `git` continua `no remote configured`. O release foi recompilado. Nada foi commitado.
+
+## Turno 118 — 2026-12-13 18:13 (ed-z2)
+
+### Prompt
+onde o repols conseguiu essas informações de prompt, started, finished e duration?
+
+### Resposta
+O repols só lê a seção `[data]` de `D:\proj\mayte\.managed-repo`. `prompt` é o campo `prompt`. `started` é `started_at`. `finished` é `finished_at`. `duration` é `duration`. O texto foi escrito pela IA do mayte ao preencher os campos vazios. O repols não calcula esses valores.
+
+## Turno 119 — 2026-12-13 18:15 (ed-z2)
+
+### Prompt
+interessante. vamos colocar também o campo llm e pedir para a IA também informar qual foi o modelo de IA usado para responder o prompt do usuário, considerando que o cursor e outros, o usuário pode escolher os modelos, e quado escolhe auto, o cursor decide qual modelo usar mas o usuário final não fica sabendo. aí com o repols ele poderá identificar. isso vai requerer a subida para versão 0.4.0
+
+### Resposta
+O modelo passou a `0.4.0`. A seção 2 ganha `llm`. A regra e o prompt colável pedem o modelo que respondeu. Se a escolha foi auto, a IA grava o modelo que de fato respondeu, não a palavra auto. No mayte a ficha mostra `0.3.0 (needs update to 0.4.0)` e `llm` vazio. O arquivo do mayte não foi atualizado. 115 testes passaram. O release foi recompilado. Nada foi commitado.
+
+## Turno 120 — 2026-12-13 18:20 (ed-z2)
+
+### Prompt
+por enquanto vou colocar o repols.exe de @core/target/release no path para poder fazer os testes em cmd fora do cursor
+
+### Resposta
+Não há outro `repols` no PATH. A pasta a incluir é `D:\proj\infra-local\core\tool\repols\core\target\release`. O `repols.exe` de lá é o build `0.4.0` das 18:17. Um cmd já aberto não vê a alteração do PATH.
+
+## Turno 121 — 2026-12-13 18:26 (ed-z2)
+
+### Prompt
+1. Em "r needs a management update from x to y", precisamos de uma opção `All (x)` para atualizar todos que precisam de uma vez sem precisar perguntar mais, e o mesmo vale para atualizações de template.
+
+2. você errou ao mostra  o prompt sugerido repetidamente para cada repo atualizado, sendo que o prompt é o mesmo. Eu tinha dito para mostrar "se ao menos um repo fosse atualizado"...
+
+### Resposta
+O menu de atualização do `.managed-repo` e o de template atrasado passam a `Exit`, `Skip`, `Update`, `All (x)`. `x` é quantos ainda faltam perguntar, contando o atual. `All (x)` grava esses e para de perguntar. No `view` a conta é `All (1)`, porque a pergunta é sobre aquele repo. O prompt para a IA sai uma vez, só se ao menos um repo foi gravado. 115 testes passaram. O release foi recompilado. Nada foi commitado.
+
+## Turno 122 — 2026-12-13 18:31 (ed-z2)
+
+### Prompt
+Na tela "view" falta a \n antes de sair do programa:
+
+### Resposta
+No terminal, o `view` agora imprime uma quebra a mais antes de voltar. Essa quebra é a linha em branco antes do prompt. Fora do terminal, a linha continua vindo de `trailing_blank`. O release foi recompilado. Nada foi commitado.
+
+## Turno 123 — 2026-12-13 18:34 (ed-z2)
+
+### Prompt
+uma dúvida, o spec-template atual considera que o repo está fazio e é terra arrasada, chão de fábrica, correto?
+se for verdade, como essa mesclagem do template estará tratando a estrutura atual dos repos sem template? Será que e IA vai entender que deve mover o que for objeto fim do repo para a pasta core/?
+
+### Resposta
+O arquivo `spec-template.md` é o molde em branco de uma spec. A premissa de repo novo está no `spec-root.md`, no `readme.md` e no `setup.md` do template: o repo nasce pelo template e o produto vai para `/core`. A spec opcional de multi-produto diz greenfield. A mesclagem manda copiar o que falta e fundir o que já existe. Não manda mover o produto para `core/`. No mayte, `api/`, `web/` e `win/` continuam na raiz, e `core/readme.md` é o texto do template.
+
+## Turno 124 — 2026-12-13 18:37 (ed-z2)
+
+### Prompt
+Precisamos ajustar isso, precisamos que nosso mini repo saiba identificar quando o repo é novo e quando já tem conteúdo de fato além das regras e pastas de sistema como .repols - qual a melhor forma de fazer isso?
+
+### Resposta
+O teste fica no mini-repo, em `template-changes.md`, usando `scripts/validation/min-tree.txt`. Nome que começa com `.` é sistema. Qualquer outro caminho fora dessa lista é conteúdo de fato. Sem nenhum, o repo é novo e o produto nasce em `/core`. Com algum, a IA lista os caminhos e não move nada sem um sim. O repols continua só entregando a pasta. Nada foi escrito ainda.
+
+## Turno 125 — 2026-12-13 18:41 (ed-z2)
+
+### Prompt
+a regra nova deve perguntar a IA do repo, que é a mais interada sobre se o repo é novo ou se já tem conteúdo fim criado por ela, e dizer para ela definir do que já existe dentro do repo, o que deve ser movido para core/ e atualizar as referencias de pastas e arquivos necessárias nesses objetos movidos e nos não movidos, isso é muito importante.
+
+### Resposta
+A seção `1.1.0` de `core/template/template-changes.md` pede isso à IA do repo. Se o repo é novo, o produto nasce em `/core`. Se já tem conteúdo fim, ela define o que vai para `core/` e atualiza as referências nos objetos movidos e nos que ficam. O plano só entra depois de um sim. O `.template-version` passou a `1.1.0`. O prompt colável repete essa frase. No mayte a ficha mostra a atualização de `1.0.0` para `1.1.0`. O arquivo do mayte não foi atualizado. O release foi recompilado. Nada foi commitado.
+
+## Turno 126 — 2026-12-13 18:44 (ed-z2)
+
+### Prompt
+Não achas que essa regra deve ficar no arquivo `.managed-repo` gravada nele pelo repols no momento que o usuário aceita/pede que o repols insira o modelo do template do seu repo? Acho que fica mais explícito assim para que a IA faça esse trabalho.
+
+### Resposta
+Sim. Ao entregar o template, o repols acrescenta a regra na seção 1 do `.managed-repo`, se ela ainda não estiver lá. A versão e a seção 2 ficam. Arquivo novo já nasce com a frase, porque ela entrou nas regras do modelo. No mayte a frase entra quando a entrega da `1.1.0` for aceita. O release foi recompilado. Nada foi commitado.
+
+## Turno 127 — 2026-12-13 18:52 (ed-z2)
+
+### Prompt
+Um prompt grande quebra a tabela do view, como mostrado abaixo: [ficha com o prompt estourando a linha] a solução é usar só uma parte do prompt para mostrar no limite de espaço da linha e reticencias no final. a quebra não está ocorrendo corretamente da tabela. se o usuário quiser o prompt completo deve usar `repols view <repo> --last-prompt`
+
+### Resposta
+Na ficha, o `prompt` cabe na largura da linha e o que não cabe termina em `...`. `repols view <repo> --last-prompt` imprime o texto inteiro e não desenha a ficha. O release foi recompilado. Nada foi commitado.
+
+## Turno 128 — 2026-12-13 19:04 (ed-z2)
+
+### Prompt
+pedi ao cursor IA nos repos mayte e api que movessem os arquivos e pastas do produto fim para core/ - em mayte a IA fez direito, mas em api a IA apagou todos os arquivos do root. eu tenho que restaurar a partir do ultimo commit, mas todo o novo modelo vai se perder, o que não tem problema, pois já não uso o repo api, mas tenho medo que isso aconteça com outros repos meus e outras pessoas. o que será que causou isso?
+
+### Resposta
+Nenhum arquivo foi apagado e nada foi perdido: todos os arquivos da API, incluindo o commit `534af8c`, código TypeScript e schema do Prisma estão intactos em `D:\proj\mayte\core\api`.
+
+A causa foi o aninhamento: `D:\proj\mayte\api` estava dentro de `D:\proj\mayte`, e ambos estavam cadastrados no `repols.json`. Ao pedir na janela do `mayte` para mover os produtos para `core/`, a IA do `mayte` moveu a pasta inteira `api` para `core/api/`. A raiz antiga de `api` ficou com aparência de apagada porque apenas a pasta residual em lock pelo Cursor permaneceu no local original. Para evitar em outros repositórios, destacou-se a prevenção de subpastas cadastradas como repositórios independentes, a confirmação prévia exigida pela `PRODUCT_RULE` e a preservação estrita dos arquivos de governança na raiz.
+
+## Turno 129 — 2026-12-13 19:15 (ed-z2)
+
+### Prompt
+Fui eu quem defiz as alterações do commit em API. Talvez precisemos melhor a regra do template 1.1.0 para especificar que a modificação deve afetar o repo principal, não seus repos filhos. No máximo perguntar se quer mover os repos filhos para core/ - o que achas?
+
+Quando atualizei mayte paa 1.1.0 e colei seu prompt para a IA desse repo o que a Ia respondeu:
+[resposta da IA do mayte informando que core/api ficou de fora por ter git próprio]
+
+Sim, aplique esse aprimoramento e depois faça commit e push no minirepo e depois aqui
+
+### Resposta
+Aprimoramento aplicado no mini-repo (`core/template`) e no repols: a regra de conteúdo fim agora explicita que repositórios filhos (pastas com `.git` próprio) são autônomos, não devem ser movidos nem alterados pela IA do repo pai, e qualquer intenção de movê-los exige pergunta explícita prévia ao usuário.
+
+No mini-repo (`core/template`): `template-changes.md` atualizado, specs de montagem retiradas, commit `5bbce97` e push para `origin/main` (`https://github.com/eduardoalcantara/repols-template.git`).
+No repols: `PRODUCT_RULE`, `COMPAT_RULES`, `template_ai_prompt()` e documentação atualizados, release recompilado, commit e push realizados.
+
+
+
 

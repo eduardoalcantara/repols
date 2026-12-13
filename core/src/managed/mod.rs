@@ -10,23 +10,30 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
+/// Regra gravada na entrega do template. A IA do repo é quem sabe se o produto já existe.
+pub const PRODUCT_RULE: &str = "\
+- You know whether this repository is new or already has end product you created. If it is new, new product belongs in `core/`. If it already has end product, decide what of the existing content moves to `core/`. Do not move or alter child repositories (folders with their own `.git`); treat them as autonomous unless the user explicitly asks to move them. Update the folder and file references those moves require, in the objects you move and in the objects you leave in place. Show that plan and apply it only after a yes.
+";
+
 /// Texto da seção 1. Único ponto; a atualização de regras reusa este texto.
 pub const COMPAT_RULES: &str = "\
 Compatibility rules for repols.
 
 - Update this `.managed-repo` file before the commit, so it lands in the same staged commit. Never update it after the commit.
-- Each file inside a state folder is a task. The count is recursive: subfolders count.
+- Each file inside a state folder is a task. The count is recursive: subfolders count. A file named readme.md does not count.
 - The task container is `container` (`specs` or `tasks`). The state folders are `to-do`, `doing` and `done`. An extra folder counts only when `extra` maps it to one of those three states.
 - Custom status is a feature. The AI asks the user whether they want a custom status or the defaults. The rules for each custom status live in this repository. When the feature is on, write the short text in `custom_status`.
 - Write `stack` in a few words: the languages and frameworks, for example rust+tauri or java21+angular19.
 - Write `description` in a few words: what this repository does.
 - Read `observacao`. repols writes it when the file model changes. Do not edit it. Fill every empty field, including `stack` and `description`.
+- Write `llm` as the model that answered the user's prompt. If the user chose a model, write that model. If the user chose auto, write the model that actually answered, not the word auto.
 - Read the sections of `.repols/template/template-changes.md` above `template_version`.
 - Compare them with this repository, show the user what you intend to change, and apply only after a yes.
 - A file this repository does not have can be copied whole. A file it has is merged, not overwritten.
 - When you bring a file in, strip exactly one leading `_` from the name.
 - Keep `tools-windows.md` and `tools-linux.md` describing the tools and specs of this repository.
 - On a conflict, the local rule of this repository wins, and you ask.
+- You know whether this repository is new or already has end product you created. If it is new, new product belongs in `core/`. If it already has end product, decide what of the existing content moves to `core/`. Do not move or alter child repositories (folders with their own `.git`); treat them as autonomous unless the user explicitly asks to move them. Update the folder and file references those moves require, in the objects you move and in the objects you leave in place. Show that plan and apply it only after a yes.
 - When finished, write `template_version` and commit it together with `.repols/template/`.
 - When you finish implementing this file, set `implemented` to true. Do not set it back to false.
 - When you finish, set `implemented_version` to the same value as `version`.
@@ -40,6 +47,9 @@ pub struct ManagedData {
     pub updated_at: String,
     #[serde(default)]
     pub prompt: String,
+    /// Modelo que respondeu o prompt. A IA escreve. Vazio significa que ainda não.
+    #[serde(default)]
+    pub llm: String,
     #[serde(default)]
     pub started_at: String,
     #[serde(default)]
@@ -181,6 +191,25 @@ impl ManagedFile {
         file.data.observacao = update_note(&file.data.observacao, &from, cli_version, &today());
         write_file(path, &file)?;
         Ok(file)
+    }
+
+    /// Acrescenta a regra de conteúdo fim. A seção 2 e a versão permanecem. Uma regra já gravada fica uma só.
+    pub fn ensure_product_rule(path: &Path) -> Result<(), String> {
+        if !path.is_file() {
+            return Ok(());
+        }
+        let mut file = Self::read(path)?;
+        if file.rules.contains("end product you created") {
+            return Ok(());
+        }
+        let rules = file.rules.trim_end();
+        file.rules = if rules.is_empty() {
+            PRODUCT_RULE.trim_end().to_string()
+        } else {
+            format!("{rules}\n{}", PRODUCT_RULE.trim_end())
+        };
+        write_file(path, &file)?;
+        Ok(())
     }
 }
 
@@ -340,6 +369,7 @@ mod tests {
         assert!(file.data.custom_status().is_none());
         assert_eq!(file.data.container(), "specs");
         assert!(file.data.extra.is_empty());
+        assert!(file.data.llm.is_empty());
     }
 
     #[test]
@@ -391,6 +421,10 @@ mod tests {
         assert!(COMPAT_RULES.contains("after you implement the template and after each template update"));
         assert!(COMPAT_RULES.contains("set `implemented` to true"));
         assert!(COMPAT_RULES.contains("set `implemented_version` to the same value as `version`"));
+        assert!(COMPAT_RULES.contains("A file named readme.md does not count."));
+        assert!(COMPAT_RULES.contains("Write `llm` as the model that answered the user's prompt."));
+        assert!(COMPAT_RULES.contains("not the word auto"));
+        assert!(COMPAT_RULES.contains(PRODUCT_RULE.trim()));
     }
 
     #[test]
@@ -407,6 +441,30 @@ mod tests {
         assert_eq!(updated.data.implemented_version(), Some("0.2.0"));
         assert!(implementation_pending(&updated));
         assert_eq!(updated.version, "0.3.0");
+    }
+
+    #[test]
+    fn product_rule_is_appended_once_and_keeps_section_2() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(".managed-repo");
+        let mut file = ManagedFile::create(&path, "0.4.0").unwrap();
+        let without = file.rules.replacen(PRODUCT_RULE, "", 1);
+        file.rules = without;
+        file.data.prompt = "12".to_string();
+        file.data.stack = "rust".to_string();
+        write_file(&path, &file).unwrap();
+
+        ManagedFile::ensure_product_rule(&path).unwrap();
+        let once = ManagedFile::read(&path).unwrap();
+        assert_eq!(once.rules.matches("end product you created").count(), 1);
+        assert_eq!(once.version, "0.4.0");
+        assert_eq!(once.data.prompt, "12");
+        assert_eq!(once.data.stack, "rust");
+
+        ManagedFile::ensure_product_rule(&path).unwrap();
+        let twice = ManagedFile::read(&path).unwrap();
+        assert_eq!(twice.rules.matches("end product you created").count(), 1);
+        assert_eq!(twice.data.prompt, "12");
     }
 
     #[test]

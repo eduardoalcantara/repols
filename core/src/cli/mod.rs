@@ -87,6 +87,9 @@ pub enum Command {
         /// Maximum value column width. Also wraps.
         #[arg(long, value_name = "N")]
         max_col_width: Option<usize>,
+        /// Prints the full prompt and skips the card.
+        #[arg(long)]
+        last_prompt: bool,
     },
     /// Shows the template and can bring or deliver it.
     Template {
@@ -203,7 +206,7 @@ pub fn run() -> Result<(), String> {
             let ask = io::stdout().is_terminal();
             if review_missing(&missing, color, ask)? {
                 let (_proceed, updated) = review_updates(&outdated, color, ask)?;
-                print_management_prompts(&updated);
+                print_management_prompt(&updated);
             }
             Ok(())
         }
@@ -215,8 +218,8 @@ pub fn run() -> Result<(), String> {
         Some(Command::Scan { path, quiet, force }) => run_scan(path, quiet, force, color),
         Some(Command::Update { path, all, quiet, force }) => run_update(path, all, quiet, force),
         Some(Command::Remove) => run_remove(color),
-        Some(Command::View { target, fetch, quiet, wrap, max_col_width }) => {
-            run_view(target, fetch, quiet, wrap, max_col_width, color)
+        Some(Command::View { target, fetch, quiet, wrap, max_col_width, last_prompt }) => {
+            run_view(target, fetch, quiet, wrap, max_col_width, last_prompt, color)
         }
         Some(Command::Template { pull, quiet, action }) => run_template(pull, quiet, action, color),
         Some(Command::Open { default, path, tool_or_repo, repo }) => {
@@ -273,7 +276,7 @@ fn run_scan(path: Option<String>, quiet: bool, force: bool, color: bool) -> Resu
     let ask = io::stdout().is_terminal();
     if review_missing(&missing, color, ask)? {
         let (_proceed, updated) = review_updates(&outdated, color, ask)?;
-        print_management_prompts(&updated);
+        print_management_prompt(&updated);
     }
     if failed {
         trailing_blank();
@@ -326,34 +329,53 @@ fn review_updates(outdated: &[Outdated], color: bool, ask: bool) -> Result<(bool
         return Ok((true, updated));
     }
     println!();
-    for (index, item) in outdated.iter().enumerate() {
+    let mut index = 0;
+    while index < outdated.len() {
         if index > 0 {
             println!();
         }
-        println!("{}", paint_update(&update_prompt(&item.path, &item.from, CLI_VERSION), color));
+        let path = outdated[index].path.clone();
+        let remaining = outdated.len() - index;
+        println!("{}", paint_update(&update_prompt(&path, &outdated[index].from, CLI_VERSION), color));
         println!();
-        match menu::ask_update(color)? {
+        match menu::ask_update(remaining, color)? {
             UpdateChoice::Exit => return Ok((false, updated)),
-            UpdateChoice::Skip => {}
+            UpdateChoice::Skip => index += 1,
             UpdateChoice::Update => {
-                println!();
-                let marker = item.path.join(".managed-repo");
-                match managed::ManagedFile::apply_version(&marker, CLI_VERSION) {
-                    Ok(_) => {
-                        let line = format!("{} is updated.", item.path.display());
-                        println!("{}", paint_outcome(&line, true, color));
+                if apply_management(&path, color) {
+                    updated.push(path);
+                }
+                index += 1;
+            }
+            UpdateChoice::All => {
+                for item in &outdated[index..] {
+                    if apply_management(&item.path, color) {
                         updated.push(item.path.clone());
                     }
-                    Err(error) => {
-                        let line = format!("{} could not be updated because:", item.path.display());
-                        println!("{}", paint_outcome(&line, false, color));
-                        println!("{}", paint_outcome(&format!("[{error}]"), false, color));
-                    }
                 }
+                break;
             }
         }
     }
     Ok((true, updated))
+}
+
+fn apply_management(path: &std::path::Path, color: bool) -> bool {
+    println!();
+    let marker = path.join(".managed-repo");
+    match managed::ManagedFile::apply_version(&marker, CLI_VERSION) {
+        Ok(_) => {
+            let line = format!("{} is updated.", path.display());
+            println!("{}", paint_outcome(&line, true, color));
+            true
+        }
+        Err(error) => {
+            let line = format!("{} could not be updated because:", path.display());
+            println!("{}", paint_outcome(&line, false, color));
+            println!("{}", paint_outcome(&format!("[{error}]"), false, color));
+            false
+        }
+    }
 }
 
 struct Outdated {
@@ -479,12 +501,20 @@ fn run_view(
     quiet: bool,
     wrap: bool,
     max_col_width: Option<usize>,
+    last_prompt: bool,
     color: bool,
 ) -> Result<(), String> {
-    let (path, text, missing) = {
+    let config = Config::load()?;
+    let path = crate::view::resolve(&target, &config.repos)?;
+    if last_prompt {
+        println!("{}", crate::view::stored_prompt(&path));
+        if io::stdout().is_terminal() {
+            println!();
+        }
+        return Ok(());
+    }
+    let (text, missing) = {
         let _dots = render::Dots::start();
-        let config = Config::load()?;
-        let path = crate::view::resolve(&target, &config.repos)?;
         let missing = !path.is_dir();
         let template_in_use = crate::template::use_template(&config)?
             .as_ref()
@@ -500,24 +530,28 @@ fn run_view(
                 template_in_use,
             },
         );
-        (path, text, missing)
+        (text, missing)
     };
     println!();
     print!("{text}");
     let ask = io::stdout().is_terminal() && !quiet;
-    if missing {
-        review_missing(std::slice::from_ref(&path), color, ask)?;
-        return Ok(());
-    }
-    let (proceed, updated) = review_updates(&outdated_repos(std::slice::from_ref(&path)), color, ask)?;
-    let delivered = if proceed {
-        review_template(&path, color, ask)?
+    if !missing {
+        let (proceed, updated) = review_updates(&outdated_repos(std::slice::from_ref(&path)), color, ask)?;
+        let delivered = if proceed {
+            review_template(&path, color, ask)?
+        } else {
+            false
+        };
+        print_management_prompt(&updated);
+        if delivered {
+            print_template_prompt(std::slice::from_ref(&path));
+        }
     } else {
-        false
-    };
-    print_management_prompts(&updated);
-    if delivered {
-        print_template_prompts(std::slice::from_ref(&path));
+        review_missing(std::slice::from_ref(&path), color, ask)?;
+    }
+    // A ficha termina na última linha de conteúdo. No terminal, esta quebra é a linha em branco antes do prompt.
+    if io::stdout().is_terminal() {
+        println!();
     }
     Ok(())
 }
@@ -563,18 +597,19 @@ fn review_template(path: &std::path::Path, color: bool, ask: bool) -> Result<boo
     let line = if yellow { paint_update(&prompt, color) } else { prompt.clone() };
     println!("{line}");
     println!();
-    let actions: &[&str] = if matches!(state, crate::template::State::Unused) {
-        &menu::TEMPLATE_IMPLEMENT_ACTIONS
+    let update_labels = menu::template_update_actions(1);
+    let actions: Vec<&str> = if matches!(state, crate::template::State::Unused) {
+        menu::TEMPLATE_IMPLEMENT_ACTIONS.to_vec()
     } else {
-        &menu::TEMPLATE_UPDATE_ACTIONS
+        update_labels.iter().map(String::as_str).collect()
     };
-    match menu::ask_template(actions, color)? {
+    match menu::ask_template(&actions, color)? {
         menu::TemplateChoice::Exit => Ok(false),
         menu::TemplateChoice::Decline => {
             crate::template::record_decline(&Config::path(), path, &version)?;
             Ok(false)
         }
-        menu::TemplateChoice::Apply => {
+        menu::TemplateChoice::Apply | menu::TemplateChoice::All => {
             println!();
             Ok(report_delivery(path, &folder, color)?)
         }
@@ -793,7 +828,7 @@ fn deliver_named(target: &str, purpose: crate::template::Purpose, color: bool) -
         trailing_blank();
         std::process::exit(1);
     }
-    print_template_prompts(std::slice::from_ref(&repo));
+    print_template_prompt(std::slice::from_ref(&repo));
     Ok(())
 }
 
@@ -823,6 +858,7 @@ fn update_template(
     let mut failed = false;
     let mut considered = false;
     let mut delivered = Vec::new();
+    let mut pending = Vec::new();
     for path in &config.repos {
         if !path.is_dir() {
             continue;
@@ -836,30 +872,58 @@ fn update_template(
             println!("SKIP {}", path.display());
             continue;
         }
-        if ask {
-            let Some(prompt) = template_prompt(path, &state) else {
+        pending.push(path.clone());
+    }
+    if ask {
+        let mut index = 0;
+        while index < pending.len() {
+            let path = pending[index].clone();
+            let state = crate::template::detect(&path, &version);
+            let Some(prompt) = template_prompt(&path, &state) else {
+                index += 1;
                 continue;
             };
             println!();
             println!("{}", paint_update(&prompt, color));
             println!();
-            match menu::ask_update(color)? {
+            match menu::ask_update(pending.len() - index, color)? {
                 UpdateChoice::Exit => {
-                    print_template_prompts(&delivered);
+                    print_template_prompt(&delivered);
                     return Ok(());
                 }
-                UpdateChoice::Skip => continue,
-                UpdateChoice::Update => {}
+                UpdateChoice::Skip => index += 1,
+                UpdateChoice::Update => {
+                    println!();
+                    if report_delivery(&path, &folder, color)? {
+                        delivered.push(path);
+                    } else {
+                        failed = true;
+                    }
+                    index += 1;
+                }
+                UpdateChoice::All => {
+                    for path in &pending[index..] {
+                        println!();
+                        if report_delivery(path, &folder, color)? {
+                            delivered.push(path.clone());
+                        } else {
+                            failed = true;
+                        }
+                    }
+                    break;
+                }
             }
-            println!();
         }
-        if report_delivery(path, &folder, color)? {
-            delivered.push(path.clone());
-        } else {
-            failed = true;
+    } else {
+        for path in &pending {
+            if report_delivery(path, &folder, color)? {
+                delivered.push(path.clone());
+            } else {
+                failed = true;
+            }
         }
     }
-    print_template_prompts(&delivered);
+    print_template_prompt(&delivered);
     if !considered {
         println!("No repository needs a template update.");
     }
@@ -902,42 +966,40 @@ fn run_update(path: Option<String>, all: bool, quiet: bool, force: bool) -> Resu
     }
     update::apply(&plans, crate::domain::CLI_VERSION)?;
     println!("OK");
-    print_management_prompts(&plans.iter().map(|plan| plan.path.clone()).collect::<Vec<_>>());
+    print_management_prompt(&plans.iter().map(|plan| plan.path.clone()).collect::<Vec<_>>());
     Ok(())
 }
 
-fn print_management_prompts(paths: &[std::path::PathBuf]) {
-    for path in paths {
-        println!();
-        println!("{}", management_ai_prompt(path));
+fn print_management_prompt(updated: &[std::path::PathBuf]) {
+    if updated.is_empty() {
+        return;
     }
+    println!();
+    println!("{}", management_ai_prompt());
 }
 
-fn print_template_prompts(paths: &[std::path::PathBuf]) {
-    for path in paths {
-        println!();
-        println!("{}", template_ai_prompt(path));
+fn print_template_prompt(delivered: &[std::path::PathBuf]) {
+    if delivered.is_empty() {
+        return;
     }
+    println!();
+    println!("{}", template_ai_prompt());
 }
 
-fn management_ai_prompt(path: &std::path::Path) -> String {
-    format!(
-        "\
-Copy this prompt into the AI of {}:
+fn management_ai_prompt() -> String {
+    "\
+Copy this prompt into the AI of each updated repository:
 
-Read AGENTS.md and .managed-repo at the root. Follow the rules in .managed-repo. Read observacao and do not edit it. Fill every empty field. When you finish implementing this file, set implemented to true. Do not set it back to false. Set implemented_version to the same value as version. Show what you will change and apply only after a yes.",
-        path.display()
-    )
+Read AGENTS.md and .managed-repo at the root. Follow the rules in .managed-repo. Read observacao and do not edit it. Fill every empty field. Write llm as the model that answered the user's prompt. If the user chose auto, write the model that actually answered, not the word auto. When you finish implementing this file, set implemented to true. Do not set it back to false. Set implemented_version to the same value as version. Show what you will change and apply only after a yes."
+        .to_string()
 }
 
-fn template_ai_prompt(path: &std::path::Path) -> String {
-    format!(
-        "\
-Copy this prompt into the AI of {}:
+fn template_ai_prompt() -> String {
+    "\
+Copy this prompt into the AI of each repository that received the template:
 
-Read AGENTS.md and .managed-repo. The template is in .repols/template. Read the sections of .repols/template/template-changes.md above template_version. Compare them with this repository, show what you will change, and apply only after a yes. Copy a missing file whole. Merge a file this repository already has. Strip exactly one leading _ from the name. On a conflict, the local rule of this repository wins, and you ask. When finished, write template_version and commit it together with .repols/template. Then run scripts/validation/validate-structure.ps1 or scripts/validation/validate-structure.sh.",
-        path.display()
-    )
+Read AGENTS.md and .managed-repo. The template is in .repols/template. Read the sections of .repols/template/template-changes.md above template_version. Compare them with this repository, show what you will change, and apply only after a yes. Copy a missing file whole. Merge a file this repository already has. Strip exactly one leading _ from the name. On a conflict, the local rule of this repository wins, and you ask. You know whether this repository is new or already has end product you created. If it is new, new product belongs in core/. If it already has end product, decide what of the existing content moves to core/. Do not move or alter child repositories (folders with their own .git); treat them as autonomous unless the user explicitly asks to move them. Update the folder and file references those moves require, in the objects you move and in the objects you leave in place. Show that plan and apply it only after a yes. When finished, write template_version and commit it together with .repols/template. Then run scripts/validation/validate-structure.ps1 or scripts/validation/validate-structure.sh."
+        .to_string()
 }
 
 fn ask_confirm() -> Result<bool, String> {
@@ -985,17 +1047,24 @@ mod tests {
     }
 
     #[test]
-    fn the_ai_prompts_name_the_repo_and_the_rules() {
-        let path = std::path::Path::new(r"D:\proj\mayte");
-        let management = management_ai_prompt(path);
-        assert!(management.contains(r"D:\proj\mayte"));
+    fn the_ai_prompts_name_the_rules_once() {
+        let management = management_ai_prompt();
+        assert!(management.contains("each updated repository"));
+        assert!(!management.contains(r"D:\proj\mayte"));
         assert!(management.contains("set implemented to true"));
         assert!(management.contains("implemented_version"));
         assert!(management.contains("do not edit it"));
-        let template = template_ai_prompt(path);
+        assert!(management.contains("Write llm as the model that answered the user's prompt."));
+        assert!(management.contains("not the word auto"));
+        let template = template_ai_prompt();
+        assert!(template.contains("each repository that received the template"));
         assert!(template.contains("template-changes.md"));
         assert!(template.contains("Strip exactly one leading _"));
+        assert!(template.contains("end product you created"));
+        assert!(template.contains("Do not move or alter child repositories"));
+        assert!(template.contains("objects you leave in place"));
         assert!(template.contains("validate-structure.ps1"));
+        assert_eq!(management.matches("Copy this prompt").count(), 1);
     }
 
     #[test]
@@ -1119,13 +1188,19 @@ mod tests {
         for name in ["view", "show", "repo"] {
             let cli = Cli::try_parse_from(["repols", name, "repols", "--fetch", "--quiet", "--wrap"]).unwrap();
             match cli.command {
-                Some(Command::View { target, fetch, quiet, wrap, max_col_width }) => {
+                Some(Command::View { target, fetch, quiet, wrap, max_col_width, last_prompt }) => {
                     assert_eq!(target, "repols");
                     assert!(fetch && quiet && wrap);
                     assert!(max_col_width.is_none());
+                    assert!(!last_prompt);
                 }
                 other => panic!("{name} esperado, veio {other:?}"),
             }
+        }
+        let full = Cli::try_parse_from(["repols", "view", "repols", "--last-prompt"]).unwrap();
+        match full.command {
+            Some(Command::View { last_prompt, .. }) => assert!(last_prompt),
+            other => panic!("view esperado, veio {other:?}"),
         }
         let cli = Cli::try_parse_from(["repols", "view", "repols", "--max-col-width", "40"]).unwrap();
         match cli.command {

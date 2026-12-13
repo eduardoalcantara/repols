@@ -2,6 +2,50 @@
 
 Entrada nova no topo.
 
+## 2026-12-13 — regra de produto preserva repositórios filhos
+
+A regra de conteúdo fim no `.managed-repo` e no template 1.1.0 explicita que repositórios filhos (pastas com `.git` próprio) são autônomos e não devem ser movidos ou alterados sem pergunta e confirmação explícita do usuário.
+
+## 2026-12-13 — prompt na ficha
+
+O `prompt` longo da ficha cabe na linha e termina em `...`. `repols view <repo> --last-prompt` imprime o texto inteiro.
+
+## 2026-12-13 — regra no .managed-repo
+
+Ao entregar o template, o repols grava no `.managed-repo` a regra de conteúdo fim. A IA do repo lê esse arquivo.
+
+## 2026-12-13 — template 1.1.0
+
+A seção `1.1.0` de `template-changes.md` pede à IA do repo que diga se o repo é novo ou se já tem conteúdo fim. Se já tem, ela define o que vai para `core/` e atualiza as referências nos objetos movidos e nos que ficam.
+
+## 2026-12-13 — linha em branco no view
+
+No terminal, o `view` imprime uma quebra a mais antes de sair. Fora do terminal, a linha continua vindo de `trailing_blank`.
+
+## 2026-12-13 — All e um prompt
+
+A pergunta de atualização do `.managed-repo` e a de template atrasado ganham `All (x)`. O prompt para a IA sai uma vez quando ao menos um repo foi gravado.
+
+## 2026-12-13 — modelo 0.4.0
+
+O CLI e o `.managed-repo` passam a `0.4.0`. A seção 2 ganha `llm`. A IA grava o modelo que respondeu o prompt. Se a escolha foi auto, grava o modelo que de fato respondeu.
+
+## 2026-12-13 — remote vazio
+
+Sem URL de remoto, a ficha mostra `none` na linha `remote`.
+
+## 2026-12-13 — notes na ficha
+
+A ficha chama de `notes` o campo `observacao` do `.managed-repo`. O nome no arquivo continua `observacao`.
+
+## 2026-12-13 — tasks vazio
+
+Sem task, a ficha mostra `none` no lugar da linha vazia.
+
+## 2026-12-13 — readme não é task
+
+`readme.md` dentro de `to-do`, `doing` ou `done` deixa de contar como task. No mayte, `specs/to-do/readme.md` e `specs/done/readme.md` eram o `1 to-do, 1 done`.
+
 ## 2026-12-13 — coluna do root e prompt da IA
 
 No `view`, o grupo com mais itens da raiz fica na primeira coluna. Empate deixa as pastas. Depois de gravar um `.managed-repo` ou entregar o template, o fim da execução imprime um prompt para colar na IA daquele repo.

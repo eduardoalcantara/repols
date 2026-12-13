@@ -52,6 +52,39 @@ pub fn render(rows: &[Row], options: &Options) -> String {
     out
 }
 
+pub(crate) fn prompt_column_limit(options: &Options, key_width: usize) -> usize {
+    let chrome = key_width + 7;
+    let line = options.width.saturating_sub(chrome).max(1);
+    match options.max_col_width {
+        Some(max) => line.min(max.max(1)),
+        None => line,
+    }
+}
+
+pub(crate) fn clip_end(text: &str, limit: usize) -> String {
+    let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    if visible(&flat) <= limit {
+        return flat;
+    }
+    const MARK: &str = "...";
+    if limit <= MARK.len() {
+        return flat.chars().take(limit).collect();
+    }
+    let keep = limit - MARK.len();
+    let mut out = String::new();
+    let mut used = 0usize;
+    for ch in flat.chars() {
+        let width = unicode_width::UnicodeWidthChar::width(ch).unwrap_or(0);
+        if used + width > keep {
+            break;
+        }
+        out.push(ch);
+        used += width;
+    }
+    out.push_str(MARK);
+    out
+}
+
 fn value_limit(options: &Options, key_width: usize) -> Option<usize> {
     if let Some(max) = options.max_col_width {
         return Some(max.max(1));
@@ -201,6 +234,15 @@ mod tests {
         );
         assert_eq!(line_widths(&left), line_widths(&right));
         assert!(right.contains(&colored));
+    }
+
+    #[test]
+    fn a_long_line_ends_with_an_ellipsis_inside_the_limit() {
+        let text = "Read AGENTS.md ".repeat(40);
+        let clipped = clip_end(&text, 24);
+        assert!(clipped.ends_with("..."));
+        assert!(visible(&clipped) <= 24);
+        assert_eq!(clip_end("short", 24), "short");
     }
 
     #[test]

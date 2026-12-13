@@ -27,7 +27,7 @@ Idade em dias inteiros, `(agora - data) / 86400`. Data no futuro conta 0. `custo
 
 ## Tasks
 
-`tasks::count`. Um arquivo dentro da pasta de estado é uma task, recursivo. O contêiner é `container`, `specs` ou `tasks`. Pasta de estado ausente conta zero. Pasta extra só conta se `extra` a mapeia para `to-do`, `doing` ou `done`.
+`tasks::count`. Um arquivo dentro da pasta de estado é uma task, recursivo. `readme.md` não conta, em qualquer maiúscula e em qualquer subpasta. O contêiner é `container`, `specs` ou `tasks`. Pasta de estado ausente conta zero. Pasta extra só conta se `extra` a mapeia para `to-do`, `doing` ou `done`.
 
 ## Git
 

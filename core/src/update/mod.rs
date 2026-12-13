@@ -97,6 +97,7 @@ mod tests {
         let raw = fs::read_to_string(repo.join(".managed-repo")).unwrap();
         assert!(raw.contains("stack = \"\""));
         assert!(raw.contains("description = \"\""));
+        assert!(raw.contains("llm = \"\""));
         assert!(raw.contains("observacao"));
         assert!(after.rules.contains("before the commit"));
         assert!(plan(&[repo], "0.1.0").unwrap().is_empty());
