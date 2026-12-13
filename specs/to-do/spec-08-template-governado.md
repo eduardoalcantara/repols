@@ -167,7 +167,7 @@ Uma sigla de template depois da coluna de git, antes das barras:
 - `tools-windows.md` e `tools-linux.md` continuam descrevendo as ferramentas e specs deste repo.
 - Em conflito, vale a norma local do repo, e a IA pergunta.
 - Ao terminar, gravar `template_version` e fazer commit junto com `.repols/template/`.
-- Não executar scripts que vieram no template sem pedido do usuário.
+- Não executar scripts que vieram no template sem pedido do usuário, exceto `scripts/validation/validate-structure.ps1` e `validate-structure.sh`: rodar esses dois depois de implementar o template e depois de cada atualização de template.
 
 ## Fora de escopo
 

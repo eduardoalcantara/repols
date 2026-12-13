@@ -2,6 +2,18 @@
 
 Entrada nova no topo.
 
+## 2026-12-13 — validação, table-cli e scripts
+
+A validação da árvore roda depois de implementar o template e depois de cada atualização. O `table-cli` é pergunta no início, com o repositório `https://github.com/eduardoalcantara/table-cli.git`. Modo ativo e passivo fica na regra de script do template, não no produto de cada repo.
+
+## 2026-12-13 — prompt para a IA do template
+
+A cola para o repo do template implementar a montagem do mini-repo está em `prompts/prompt-ia-template-montagem-minirepo.md`.
+
+## 2026-12-13 — ensaio manual e spec do mini-repo
+
+A lista de ensaio das specs 07, 08 e 09 está em `reports/ensaio-manual-2026-12-13.md`. A spec para o script de montagem fica no repo do template. A cópia para levar está em `prompts/spec-montagem-minirepo-para-o-template.md`. O repols não passa a ser o dono do template.
+
 ## 2026-12-13 — `template path` no binário
 
 `repols template path` grava ou apaga a chave `template`. A cópia leva o `.git`. Pasta que já tem a estrutura só muda a referência. Fora dela, a pergunta é `Exit` ou `Replace`.

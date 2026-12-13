@@ -12,7 +12,7 @@ A seção 1 é `rules`, o texto `COMPAT_RULES`, em inglês. A seção 2 é `[dat
 
 Campos: `updated_at`, `prompt`, `started_at`, `finished_at`, `duration`, `container`, `custom_status`, `stack`, `description`, `observacao`, `extra`, `template_version`.
 
-`container` vazio vale `specs`. `custom_status` vazio não entra no status. `stack` e `description` a IA preenche em poucas palavras. `observacao` quem escreve é o repols. `template_version` quem escreve é a IA, depois de aplicar `.repols/template/`. O repols só lê. A seção 1 diz, em inglês, como a IA trata essa pasta.
+`container` vazio vale `specs`. `custom_status` vazio não entra no status. `stack` e `description` a IA preenche em poucas palavras. `observacao` quem escreve é o repols. `template_version` quem escreve é a IA, depois de aplicar `.repols/template/`. O repols só lê. A seção 1 diz, em inglês, como a IA trata essa pasta. Os scripts que vêm no template não rodam sem pedido, exceto `validate-structure.ps1` e `validate-structure.sh`, que rodam depois de implementar o template e depois de cada atualização.
 
 ## Criar
 

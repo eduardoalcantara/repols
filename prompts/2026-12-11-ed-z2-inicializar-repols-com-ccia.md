@@ -1918,4 +1918,67 @@ O executável fica em `core\target\release\repols.exe`.
 - `repols template path --default` apaga a chave, deixa a pasta customizada no disco e procura atualização na pasta padrão. Se ela não existir, `template not found`.
 - `--copy` com `--reference`, `--default` com pasta, `path` sem pasta e `repols template --pull path` terminam em erro.
 
+## Turno 82 — 2026-12-13 15:30 (ed-z2)
+
+### Prompt
+1. Transcreve essa lista de testes num doc em @reports 
+2. faça uma spec para eu colocar no repo original de template/ para que a ia de template/ possa criar o script de compilação do minirepo, ou você prefere tomar o controle de "G:\Meu Drive\02_projects\template" e já criar os scripts necessários lá dentro? Ou achas melhor copiar o repo para dentro deste e trabalhar daqui para manter um controle melhor disso, oficializando o repols como o dono do projeto template/?
+
+### Resposta
+A lista está em `reports/ensaio-manual-2026-12-13.md`.
+
+A spec fica no repo do template. O repols continua dono do mini-repo montado, não da fonte. A spec 08 já separou as duas coisas: a mudança nasce em `G:\Meu Drive\02_projects\template`, o script de lá monta o mini-repo, e o `core/template/` do repols só recebe essa montagem, com git próprio.
+
+Não vou editar `G:\` daqui. Copiar o template para dentro do repols juntaria a fonte e o produto no mesmo histórico.
+
+A spec para a IA do template está em `prompts/spec-montagem-minirepo-para-o-template.md`. Copie para `specs/to-do/` daquele repo. Ela pede `scripts/automation/assemble-mini-repo.ps1` e `.sh`, com `--dest`, o `_` no nome de cada arquivo, e o `.git` do destino preservado.
+
+Nada disso foi commitado.
+
+## Turno 83 — 2026-12-13 15:37 (ed-z2)
+
+### Prompt
+Perfeito, agora crie o prompt para tornar a IA do repo do template consciente desse nosso projeto repols e sua relação com o template e para implementar a spec nova. crie o arquivo com o prompt
+
+### Resposta
+O prompt está em `prompts/prompt-ia-template-montagem-minirepo.md`.
+
+Abra um chat em `G:\Meu Drive\02_projects\template` e passe esse arquivo. Ele explica o que o repols é, que o template continua sendo a fonte, e que o mini-repo é a árvore com `_` no nome de cada arquivo e git próprio. A ordem é implementar a spec de `prompts/spec-montagem-minirepo-para-o-template.md`, sem editar o repols e sem commit, salvo pedido explícito.
+
+Nada disso foi commitado.
+
+## Turno 84 — 2026-12-13 15:41 (ed-z2)
+
+### Prompt
+temos alguma melhoria no repo do repols que possamos ou devamos adicionar em template/
+
+### Resposta
+Uma regra deve ir para o template. O cabeçalho dos scripts pode ir, se você quiser que todo repo derivado dependa do `table-cli`. O resto fica no repols.
+
+Comparei a governança dos dois. `spec-template.md`, `software-development-rules.md`, `CLAUDE.md` e os readmes de `scripts/` estão iguais.
+
+**Deve.** O repols proíbe rodar `validate-structure.ps1` e `validate-structure.sh` sem pedido explícito. A proibição está em `AGENTS.md`, `rules.md` e `flow.md`. No template essa frase não existe, então a IA de um repo novo ainda pode disparar a validação ao abrir um chat ou seguir uma spec. Vale para qualquer repo derivado, e sobrevive à saída do modo template se entrar na seção permanente do `AGENTS.md`.
+
+**Pode.** Em `rules-scripts.md`, o repols troca o cabeçalho em texto puro por uma tabela do `table-cli` (`Campo`/`Valor`, `Script`/`Função`, `--format md --style single --no-color`). Sem o binário, o script termina em `FAIL`. A spec de montagem que está no template segue o texto puro de lá. Se essa regra subir, essa linha da spec muda junto.
+
+**Fica no repols.** O fluxo em `docs/` (`usuario.md`, `tecnica.md`, `ia.md`, os `*_flow.md`), os modos ativo e passivo do CLI, o `setup.md` do binário e do pacote, e o propósito no `spec-root.md` descrevem este programa. As seções `Gatilho — sair do modo template` e `Gatilho — CCIA` do `AGENTS.md` do template têm de continuar lá: o repols apagou as dele porque a pasta raiz já não se chama template.
+
+## Turno 85 — 2026-12-13 15:47 (ed-z2)
+
+### Prompt
+- Sim, validate automático só depois de implementar o template e depois de cada atualização de template.
+- Sim, melhor perguntar ao usuário no início se ele quer usar table-cli nos scripts, ao invés de obrigar, e oferecer o endereço do github https://github.com/eduardoalcantara/table-cli.git .
+- a questão de fazer SCRIPTS com capacidade ativa e passiva já devem, ou ao menos deveriar estar em template. Não vamos joga isso para o produto do repo que use o template pois não se sabe se o repo será usado para faer um cli, um app ou até algo que nao tenha nada haver com programação.
+
+### Resposta
+As três decisões estão no prompt da IA do template e na spec de montagem.
+
+`validate-structure.ps1` e `validate-structure.sh` não rodam em chat, spec ou tarefa intermediária. Rodam depois de implementar o template e depois de cada atualização. A seção 1 do `.managed-repo` agora diz isso em inglês. Arquivo já criado continua com o texto antigo até a versão do modelo mudar. A versão segue `0.2.0`.
+
+O `table-cli` é uma pergunta única no início do projeto derivado. O endereço é `https://github.com/eduardoalcantara/table-cli.git`. Sem o sim, o cabeçalho fica em texto puro.
+
+Modo ativo e passivo entra em `rules-scripts.md` do template, para todo script. A seção do CLI do repols não vai para o produto de cada repo.
+
+A cópia da spec em `G:\Meu Drive\02_projects\template\specs\to-do\` já não exige texto puro. Quem grava as três regras nos arquivos permanentes do template é a IA daquele repo, pelo prompt. Nada foi commitado.
+
 

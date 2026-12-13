@@ -28,7 +28,7 @@ Compatibility rules for repols.
 - Keep `tools-windows.md` and `tools-linux.md` describing the tools and specs of this repository.
 - On a conflict, the local rule of this repository wins, and you ask.
 - When finished, write `template_version` and commit it together with `.repols/template/`.
-- Do not run scripts that came with the template unless the user asks.
+- Do not run scripts that came with the template unless the user asks, except `scripts/validation/validate-structure.ps1` and `scripts/validation/validate-structure.sh`: run those after you implement the template and after each template update.
 ";
 
 /// Seção 2. Campos vazios são informação ausente, não erro.
@@ -340,6 +340,7 @@ mod tests {
         assert!(COMPAT_RULES.contains("template-changes.md"));
         assert!(COMPAT_RULES.contains("template_version"));
         assert!(COMPAT_RULES.contains("strip exactly one leading `_`"));
+        assert!(COMPAT_RULES.contains("after you implement the template and after each template update"));
     }
 
     #[test]

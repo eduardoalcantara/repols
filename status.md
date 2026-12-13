@@ -67,6 +67,9 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Mudanças recentes
 
+- 2026-12-13: validação da árvore só depois de implementar o template e de cada atualização. `table-cli` é opt-in. Modo ativo e passivo é regra de script do template.
+- 2026-12-13: prompt da IA do template em `prompts/prompt-ia-template-montagem-minirepo.md`.
+- 2026-12-13: ensaio manual em `reports/ensaio-manual-2026-12-13.md`. A spec de montagem do mini-repo fica para o repo do template.
 - 2026-12-13: `repols template path` implementado. 93 testes. O ensaio manual espera o mini-repo real.
 - 2026-12-13: spec 09 em `specs/to-do/spec-09-caminho-do-template.md`.
 - 2026-12-13: pasta fora da estrutura não vira referência. A pergunta oferece `Exit` e `Replace`.
