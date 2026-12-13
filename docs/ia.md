@@ -15,6 +15,6 @@ Mudou o que uma área faz: atualize o `*_flow.md` dessa área antes de encerrar.
 
 Se o fluxo e o código discordarem, vale o código do escopo confirmado. Corrija o fluxo na mesma entrega.
 
-## O que ainda não é comando
+## Ficha
 
-A ficha de um repo (`show`) está decidida e ainda não existe como comando. As siglas de git, na ficha, saem por extenso. A lista continua com a sigla. Não procure um `show` no código.
+`view`, `show` e `repo` são o mesmo comando. O fluxo está em [`view_flow.md`](view_flow.md). Na ficha, o git sai por extenso. A lista continua com a sigla. O template está em [`template_flow.md`](template_flow.md). A IA do repo alvo aplica `.repols/template/`; o repols só entrega a pasta.

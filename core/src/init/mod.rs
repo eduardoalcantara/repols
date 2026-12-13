@@ -92,6 +92,18 @@ fn newest_file_stamp(root: &Path, skip_files: &[PathBuf]) -> Option<String> {
     best.and_then(format_stamp)
 }
 
+/// Data e hora locais no formato da ficha: `YYYY-MM-DD HH:MM`.
+pub(crate) fn local_minute(time: SystemTime) -> String {
+    let Some(stamp) = format_stamp(time) else {
+        return String::new();
+    };
+    if stamp.len() >= 16 {
+        format!("{} {}", &stamp[..10], &stamp[11..16])
+    } else {
+        stamp
+    }
+}
+
 fn format_stamp(time: SystemTime) -> Option<String> {
     #[cfg(windows)]
     {

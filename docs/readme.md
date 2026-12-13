@@ -25,3 +25,5 @@ A obrigação de manter estes arquivos no mesmo trabalho que muda o comportament
 | [`scan_flow.md`](scan_flow.md) | `scan` |
 | [`remove_flow.md`](remove_flow.md) | `remove` |
 | [`git_status_flow.md`](git_status_flow.md) | Data, status por dias e siglas de git |
+| [`view_flow.md`](view_flow.md) | `view`, `show` e `repo` |
+| [`template_flow.md`](template_flow.md) | Template governado |

@@ -70,6 +70,58 @@ pub enum Command {
     },
     /// Removes repositories from management.
     Remove,
+    /// Shows one managed repository.
+    #[command(visible_aliases = ["show", "repo"])]
+    View {
+        /// Name or path of the repository.
+        target: String,
+        /// Fetches the remote before reading sync.
+        #[arg(long)]
+        fetch: bool,
+        /// Shows the card and the question text without a menu.
+        #[arg(long)]
+        quiet: bool,
+        /// Wraps the value column to the terminal width.
+        #[arg(long)]
+        wrap: bool,
+        /// Maximum value column width. Also wraps.
+        #[arg(long, value_name = "N")]
+        max_col_width: Option<usize>,
+    },
+    /// Shows the template and can bring or deliver it.
+    Template {
+        /// Brings the template from the remote without asking.
+        #[arg(long)]
+        pull: bool,
+        /// Does not ask. With --pull, still brings the template.
+        #[arg(long)]
+        quiet: bool,
+        #[command(subcommand)]
+        action: Option<TemplateCommand>,
+    },
+}
+
+#[derive(Debug, Subcommand)]
+pub enum TemplateCommand {
+    /// Delivers the template to a repository that has no template version.
+    Install {
+        /// Name or path of the repository.
+        repo: String,
+    },
+    /// Delivers the template to a repository that is behind.
+    Update {
+        /// Name or path of the repository.
+        repo: Option<String>,
+        /// Updates every repository that is behind.
+        #[arg(long)]
+        all: bool,
+        /// Does not ask. With --all, requires --force.
+        #[arg(long)]
+        quiet: bool,
+        /// With --all and --quiet, writes without asking.
+        #[arg(long)]
+        force: bool,
+    },
 }
 
 /// Linha em branco do fim, quando a saída não é um terminal.
@@ -108,6 +160,7 @@ pub fn run() -> Result<(), String> {
                 let present: Vec<_> = config.repos.iter().filter(|path| path.is_dir()).cloned().collect();
                 let mut repos = load_all(&present, fetch);
                 repos.extend(missing.iter().map(|path| collect::not_found(path)));
+                attach_template(&mut repos)?;
                 (repos, missing, outdated)
             };
             render::sort_repos(&mut repos, &sort);
@@ -117,8 +170,9 @@ pub fn run() -> Result<(), String> {
                 show_drive: cfg!(windows),
             };
             print!("{}", render::render_marked(&repos, layout, &update_paths(&outdated)));
-            if review_missing(&missing, color)? {
-                review_updates(&outdated, color)?;
+            let ask = io::stdout().is_terminal();
+            if review_missing(&missing, color, ask)? {
+                review_updates(&outdated, color, ask)?;
             }
             Ok(())
         }
@@ -130,6 +184,10 @@ pub fn run() -> Result<(), String> {
         Some(Command::Scan { path, quiet, force }) => run_scan(path, quiet, force, color),
         Some(Command::Update { path, all, quiet, force }) => run_update(path, all, quiet, force),
         Some(Command::Remove) => run_remove(color),
+        Some(Command::View { target, fetch, quiet, wrap, max_col_width }) => {
+            run_view(target, fetch, quiet, wrap, max_col_width, color)
+        }
+        Some(Command::Template { pull, quiet, action }) => run_template(pull, quiet, action, color),
     }
 }
 
@@ -177,8 +235,9 @@ fn run_scan(path: Option<String>, quiet: bool, force: bool, color: bool) -> Resu
             failed = true;
         }
     })?;
-    if review_missing(&missing, color)? {
-        review_updates(&outdated, color)?;
+    let ask = io::stdout().is_terminal();
+    if review_missing(&missing, color, ask)? {
+        review_updates(&outdated, color, ask)?;
     }
     if failed {
         trailing_blank();
@@ -187,11 +246,11 @@ fn run_scan(path: Option<String>, quiet: bool, force: bool, color: bool) -> Resu
     Ok(())
 }
 
-fn review_missing(missing: &[std::path::PathBuf], color: bool) -> Result<bool, String> {
+fn review_missing(missing: &[std::path::PathBuf], color: bool, ask: bool) -> Result<bool, String> {
     if missing.is_empty() {
         return Ok(true);
     }
-    if !io::stdout().is_terminal() {
+    if !ask {
         for path in missing {
             println!("{}", missing_prompt(path));
         }
@@ -219,15 +278,15 @@ fn review_missing(missing: &[std::path::PathBuf], color: bool) -> Result<bool, S
     Ok(true)
 }
 
-fn review_updates(outdated: &[Outdated], color: bool) -> Result<(), String> {
+fn review_updates(outdated: &[Outdated], color: bool, ask: bool) -> Result<bool, String> {
     if outdated.is_empty() {
-        return Ok(());
+        return Ok(true);
     }
-    if !io::stdout().is_terminal() {
+    if !ask {
         for item in outdated {
             println!("{}", update_prompt(&item.path, &item.from, CLI_VERSION));
         }
-        return Ok(());
+        return Ok(true);
     }
     println!();
     for (index, item) in outdated.iter().enumerate() {
@@ -237,7 +296,7 @@ fn review_updates(outdated: &[Outdated], color: bool) -> Result<(), String> {
         println!("{}", paint_update(&update_prompt(&item.path, &item.from, CLI_VERSION), color));
         println!();
         match menu::ask_update(color)? {
-            UpdateChoice::Exit => return Ok(()),
+            UpdateChoice::Exit => return Ok(false),
             UpdateChoice::Skip => {}
             UpdateChoice::Update => {
                 println!();
@@ -256,7 +315,7 @@ fn review_updates(outdated: &[Outdated], color: bool) -> Result<(), String> {
             }
         }
     }
-    Ok(())
+    Ok(true)
 }
 
 struct Outdated {
@@ -376,6 +435,299 @@ fn ask_scan(found: &scan::Discovery, color: bool) -> Result<Choice, String> {
     }
 }
 
+fn run_view(
+    target: String,
+    fetch: bool,
+    quiet: bool,
+    wrap: bool,
+    max_col_width: Option<usize>,
+    color: bool,
+) -> Result<(), String> {
+    let (path, text, missing) = {
+        let _dots = render::Dots::start();
+        let config = Config::load()?;
+        let path = crate::view::resolve(&target, &config.repos)?;
+        let missing = !path.is_dir();
+        let template_in_use = crate::template::locate(&config).and_then(|folder| crate::template::read_version(&folder));
+        let text = crate::view::render(
+            &path,
+            &crate::view::Input {
+                fetch,
+                wrap: wrap || max_col_width.is_some(),
+                max_col_width,
+                color,
+                width: render::terminal_width(),
+                template_in_use,
+            },
+        );
+        (path, text, missing)
+    };
+    println!();
+    print!("{text}");
+    let ask = io::stdout().is_terminal() && !quiet;
+    if missing {
+        review_missing(std::slice::from_ref(&path), color, ask)?;
+        return Ok(());
+    }
+    if review_updates(&outdated_repos(std::slice::from_ref(&path)), color, ask)? {
+        review_template(&path, color, ask)?;
+    }
+    Ok(())
+}
+
+fn attach_template(repos: &mut [crate::domain::ManagedRepo]) -> Result<(), String> {
+    let config = Config::load()?;
+    let Some(folder) = crate::template::locate(&config) else {
+        return Ok(());
+    };
+    let Some(version) = crate::template::read_version(&folder) else {
+        return Ok(());
+    };
+    for repo in repos {
+        if matches!(repo.status, crate::domain::RepoStatus::NotFound) {
+            continue;
+        }
+        repo.template = Some(crate::template::sigil(&crate::template::detect(&repo.path, &version)));
+    }
+    Ok(())
+}
+
+fn review_template(path: &std::path::Path, color: bool, ask: bool) -> Result<(), String> {
+    let config = Config::load()?;
+    let Some(folder) = crate::template::locate(&config) else {
+        return Ok(());
+    };
+    let Some(version) = crate::template::read_version(&folder) else {
+        return Ok(());
+    };
+    if config.template_declined(path, &version) {
+        return Ok(());
+    }
+    let state = crate::template::detect(path, &version);
+    let Some(prompt) = template_prompt(path, &state) else {
+        return Ok(());
+    };
+    let yellow = !matches!(state, crate::template::State::Unused);
+    if !ask {
+        println!("{prompt}");
+        return Ok(());
+    }
+    println!();
+    let line = if yellow { paint_update(&prompt, color) } else { prompt.clone() };
+    println!("{line}");
+    println!();
+    let actions: &[&str] = if matches!(state, crate::template::State::Unused) {
+        &menu::TEMPLATE_IMPLEMENT_ACTIONS
+    } else {
+        &menu::TEMPLATE_UPDATE_ACTIONS
+    };
+    match menu::ask_template(actions, color)? {
+        menu::TemplateChoice::Exit => Ok(()),
+        menu::TemplateChoice::Decline => crate::template::record_decline(&Config::path(), path, &version),
+        menu::TemplateChoice::Apply => {
+            println!();
+            report_delivery(path, &folder, color)?;
+            Ok(())
+        }
+    }
+}
+
+fn template_prompt(path: &std::path::Path, state: &crate::template::State) -> Option<String> {
+    let text = match state {
+        crate::template::State::Behind { repo, available } => {
+            format!("{} needs a template update from {repo} to {available}. Do you want to: ", path.display())
+        }
+        crate::template::State::Unversioned => {
+            format!("{} seems to use the template without a version. Do you want to: ", path.display())
+        }
+        crate::template::State::Unused => {
+            format!("{} does not use the template. Do you want to: ", path.display())
+        }
+        _ => return None,
+    };
+    Some(text)
+}
+
+fn report_delivery(repo: &std::path::Path, template: &std::path::Path, color: bool) -> Result<bool, String> {
+    match crate::template::deliver(repo, template) {
+        Ok(version) => {
+            crate::template::clear_decline(&Config::path(), repo)?;
+            let line = format!("{} received the template {version} in .repols/template.", repo.display());
+            println!("{}", paint_outcome(&line, true, color));
+            Ok(true)
+        }
+        Err(error) => {
+            let line = format!("{} could not receive the template because:", repo.display());
+            println!("{}", paint_outcome(&line, false, color));
+            println!("{}", paint_outcome(&format!("[{error}]"), false, color));
+            Ok(false)
+        }
+    }
+}
+
+fn run_template(pull: bool, quiet: bool, action: Option<TemplateCommand>, color: bool) -> Result<(), String> {
+    if pull && action.is_some() {
+        return Err("--pull applies to `repols template` without install or update".to_string());
+    }
+    match action {
+        Some(TemplateCommand::Install { repo }) => deliver_named(&repo, crate::template::Purpose::Install, color),
+        Some(TemplateCommand::Update { repo, all, quiet, force }) => {
+            update_template(repo, all, quiet, force, color)
+        }
+        None => show_template(pull, quiet, color),
+    }
+}
+
+fn show_template(pull_now: bool, quiet: bool, color: bool) -> Result<(), String> {
+    let config = Config::load()?;
+    let Some(folder) = crate::template::locate(&config) else {
+        println!("template not found");
+        return Ok(());
+    };
+    if pull_now {
+        if let Err(error) = crate::template::pull(&folder) {
+            println!("{}", paint_outcome("The template could not be pulled because:", false, color));
+            println!("{}", paint_outcome(&format!("[{error}]"), false, color));
+        }
+    }
+    let info = crate::template::info(&folder);
+    println!("Template: {}", info.path.display());
+    println!("Version: {}", info.version.as_deref().unwrap_or("unknown"));
+    println!("Commit: {}", info.short.as_deref().unwrap_or("none"));
+    println!("Remote: {}", info.remote.as_deref().unwrap_or("none"));
+    if info.version_lag {
+        println!("{}", paint_update("The template changed and the version did not.", color));
+    }
+    if info.dirty {
+        println!("{}", paint_update("The template tree is dirty.", color));
+    }
+    let remote = match crate::template::remote_head(&folder) {
+        Ok(head) => head,
+        Err(error) => {
+            println!("{}", paint_update(&format!("The remote could not be checked because: {error}"), color));
+            None
+        }
+    };
+    let newer = matches!((&info.head, &remote), (Some(local), Some(remote)) if local != remote);
+    let ask = io::stdout().is_terminal() && !quiet;
+    if newer && !pull_now {
+        let prompt = "The template has a new version on the remote. Do you want to: ";
+        if ask {
+            println!();
+            println!("{}", paint_update(prompt, color));
+            println!();
+            if matches!(menu::ask_pull(color)?, menu::PullChoice::Pull) {
+                match crate::template::pull(&folder) {
+                    Ok(()) => {
+                        let again = crate::template::info(&folder);
+                        let version = again.version.as_deref().unwrap_or("unknown");
+                        println!("{}", paint_outcome(&format!("The template is at {version}."), true, color));
+                        if let Some(head) = again.head {
+                            crate::template::remember_head(&Config::path(), &head)?;
+                        }
+                        return Ok(());
+                    }
+                    Err(error) => {
+                        println!("{}", paint_outcome("The template could not be pulled because:", false, color));
+                        println!("{}", paint_outcome(&format!("[{error}]"), false, color));
+                    }
+                }
+            }
+        } else {
+            println!("{}", paint_update("The template has a new version on the remote.", color));
+        }
+    }
+    if let Some(head) = info.head {
+        crate::template::remember_head(&Config::path(), &head)?;
+    }
+    Ok(())
+}
+
+fn deliver_named(target: &str, purpose: crate::template::Purpose, color: bool) -> Result<(), String> {
+    let config = Config::load()?;
+    let folder = crate::template::locate(&config).ok_or_else(|| "template not found".to_string())?;
+    let repo = crate::view::resolve(target, &config.repos)?;
+    if !repo.is_dir() {
+        return Err(format!("{} was not found.", repo.display()));
+    }
+    let version = crate::template::read_version(&folder).ok_or_else(|| "the template has no .template-version".to_string())?;
+    let state = crate::template::detect(&repo, &version);
+    if let Some(reason) = crate::template::reject_purpose(&state, purpose) {
+        return Err(reason.to_string());
+    }
+    if !report_delivery(&repo, &folder, color)? {
+        trailing_blank();
+        std::process::exit(1);
+    }
+    Ok(())
+}
+
+fn update_template(
+    repo: Option<String>,
+    all: bool,
+    quiet: bool,
+    force: bool,
+    color: bool,
+) -> Result<(), String> {
+    if repo.is_some() && all {
+        return Err("pass a repository or --all, not both".to_string());
+    }
+    if repo.is_none() && !all {
+        return Err("pass a repository or --all".to_string());
+    }
+    if let Some(repo) = repo {
+        return deliver_named(&repo, crate::template::Purpose::Update, color);
+    }
+    let ask = io::stdout().is_terminal() && !quiet;
+    if !ask && !force {
+        return Err("template update with --quiet requires --force".to_string());
+    }
+    let config = Config::load()?;
+    let folder = crate::template::locate(&config).ok_or_else(|| "template not found".to_string())?;
+    let version = crate::template::read_version(&folder).ok_or_else(|| "the template has no .template-version".to_string())?;
+    let mut failed = false;
+    let mut considered = false;
+    for path in &config.repos {
+        if !path.is_dir() {
+            continue;
+        }
+        let state = crate::template::detect(path, &version);
+        if !matches!(state, crate::template::State::Behind { .. }) {
+            continue;
+        }
+        considered = true;
+        if config.template_declined(path, &version) {
+            println!("SKIP {}", path.display());
+            continue;
+        }
+        if ask {
+            let Some(prompt) = template_prompt(path, &state) else {
+                continue;
+            };
+            println!();
+            println!("{}", paint_update(&prompt, color));
+            println!();
+            match menu::ask_update(color)? {
+                UpdateChoice::Exit => return Ok(()),
+                UpdateChoice::Skip => continue,
+                UpdateChoice::Update => {}
+            }
+            println!();
+        }
+        if !report_delivery(path, &folder, color)? {
+            failed = true;
+        }
+    }
+    if !considered {
+        println!("No repository needs a template update.");
+    }
+    if failed {
+        trailing_blank();
+        std::process::exit(1);
+    }
+    Ok(())
+}
+
 fn run_update(path: Option<String>, all: bool, quiet: bool, force: bool) -> Result<(), String> {
     let selected = update::select_paths(path.as_deref().map(std::path::Path::new), all, &Config::path())?;
     let plans = update::plan(&selected, crate::domain::CLI_VERSION)?;
@@ -438,6 +790,10 @@ mod tests {
         assert!(help.contains("scan"));
         assert!(help.contains("update"));
         assert!(help.contains("remove"));
+        assert!(help.contains("template"));
+        assert!(help.contains("view"));
+        assert!(help.contains("show"));
+        assert!(help.contains("repo"));
         assert!(help.contains("--no-color"));
         assert!(help.ends_with('\n'));
         assert!(!help.ends_with("\n\n"));
@@ -513,5 +869,67 @@ mod tests {
         assert!(painted.contains("\u{1b}[93m"));
         assert!(!painted.contains("\u{1b}[31m"));
         assert_eq!(paint_update(&line, false), line);
+    }
+
+    #[test]
+    fn view_aliases_and_flags_parse() {
+        for name in ["view", "show", "repo"] {
+            let cli = Cli::try_parse_from(["repols", name, "repols", "--fetch", "--quiet", "--wrap"]).unwrap();
+            match cli.command {
+                Some(Command::View { target, fetch, quiet, wrap, max_col_width }) => {
+                    assert_eq!(target, "repols");
+                    assert!(fetch && quiet && wrap);
+                    assert!(max_col_width.is_none());
+                }
+                other => panic!("{name} esperado, veio {other:?}"),
+            }
+        }
+        let cli = Cli::try_parse_from(["repols", "view", "repols", "--max-col-width", "40"]).unwrap();
+        match cli.command {
+            Some(Command::View { wrap, max_col_width, .. }) => {
+                assert!(!wrap);
+                assert_eq!(max_col_width, Some(40));
+            }
+            other => panic!("view esperado, veio {other:?}"),
+        }
+    }
+
+    #[test]
+    fn template_commands_parse() {
+        let cli = Cli::try_parse_from(["repols", "template", "--pull", "--quiet"]).unwrap();
+        match cli.command {
+            Some(Command::Template { pull, quiet, action }) => {
+                assert!(pull && quiet);
+                assert!(action.is_none());
+            }
+            other => panic!("template esperado, veio {other:?}"),
+        }
+        let cli = Cli::try_parse_from(["repols", "template", "install", "cast"]).unwrap();
+        match cli.command {
+            Some(Command::Template { action: Some(TemplateCommand::Install { repo }), .. }) => {
+                assert_eq!(repo, "cast");
+            }
+            other => panic!("install esperado, veio {other:?}"),
+        }
+        let cli = Cli::try_parse_from(["repols", "template", "update", "--all", "--quiet", "--force"]).unwrap();
+        match cli.command {
+            Some(Command::Template { action: Some(TemplateCommand::Update { repo, all, quiet, force }), .. }) => {
+                assert!(repo.is_none() && all && quiet && force);
+            }
+            other => panic!("update esperado, veio {other:?}"),
+        }
+    }
+
+    #[test]
+    fn template_prompts_name_the_state() {
+        let path = std::path::Path::new(r"D:\proj\cast");
+        let behind = crate::template::State::Behind { repo: "1.1.0".into(), available: "1.2.0".into() };
+        assert_eq!(
+            template_prompt(path, &behind).unwrap(),
+            r"D:\proj\cast needs a template update from 1.1.0 to 1.2.0. Do you want to: "
+        );
+        assert!(template_prompt(path, &crate::template::State::Unversioned).unwrap().contains("without a version"));
+        assert!(template_prompt(path, &crate::template::State::Unused).unwrap().contains("does not use"));
+        assert!(template_prompt(path, &crate::template::State::Current { version: "1.2.0".into() }).is_none());
     }
 }

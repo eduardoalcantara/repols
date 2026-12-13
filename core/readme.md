@@ -30,6 +30,12 @@ Governança do repositório (raiz: `spec-*`, `rules*`, `flow.md`, `AGENTS.md`), 
 | Impressão 3D | `models/`, `slicing/`, `materials/` |
 | Híbrido | combinação das acima |
 
+## Mini-repo do template
+
+A pasta `template/` é um repositório git separado, ignorado por este repositório. O repols instalado usa a cópia descompactada. O script que monta essa pasta fica no template original.
+
+Remoto: (ainda não criado)
+
 ## Regra
 
 A governança do repositório fica na raiz; o **produto** (incl. o mínimo operacional) fica em `/core`.

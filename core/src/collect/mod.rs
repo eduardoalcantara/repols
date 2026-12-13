@@ -38,6 +38,7 @@ pub fn load(path: &Path, fetch: bool) -> ManagedRepo {
         tasks,
         status,
         updated_at,
+        template: None,
     }
 }
 
@@ -65,6 +66,7 @@ pub fn not_found(path: &Path) -> ManagedRepo {
         tasks: TaskCounts::default(),
         status: RepoStatus::NotFound,
         updated_at: None,
+        template: None,
     }
 }
 

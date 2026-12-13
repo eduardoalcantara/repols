@@ -1649,4 +1649,73 @@ No plano:
 
 Nada foi commitado. Arquivos alterados: as specs 07 e 08, `rules.md`, `status.md`, `timeline.md` e este CCIA.
 
+## Turno 67 — 2026-12-13 14:16 (ed-z2)
+
+### Prompt
+Lembrei no ultimo momento. Além dos nove arquivos para comparação de existencia de template, precisamos comprar as pastas principais, que são core/, docs/, specs/, scripts/ no mínimo.
+
+### Resposta
+Acrescentei as quatro pastas à detecção do template, na spec 08 e no plano.
+
+Agora um repo sem `template_version` só é "sem versão" (`T?`) se tiver os nove arquivos e também as pastas `core/`, `docs/`, `specs/` e `scripts/`. Se faltar qualquer um desses itens, é "não usa" (`T!`). A detecção continua olhando só se o item existe, não o conteúdo.
+
+Entendi o "no mínimo" como: essas quatro são as pastas exigidas, e as outras pastas do template (`ideas/`, `prompts/`, `references/`, `reports/`, `resources/`, `.gemini/`) ficam fora da detecção. A spec diz isso. Se quiser alguma delas também, me diga.
+
+No plano, o passo de detecção cita as pastas, e os testes ganharam um caso com os nove arquivos e sem uma das pastas, que deve dar "não usa". Também registrei a mudança em `timeline.md`.
+
+O plano continua esperando sua aprovação.
+
+## Turno 68 — 2026-12-13 14:17 (ed-z2)
+
+### Prompt
+"view" e "show" são aliases de "repo"?
+
+### Resposta
+Não. Nas specs e no plano não existe comando `repo`. O comando é `repols view <alvo>`, e `show` é o único alias dele.
+
+`repo` só apareceu na sua pergunta sobre `repols repo nome_do_repo --install-template`. Essa forma foi trocada por `repols template install <repo>` e `repols template update <repo>`. Nesses comandos, `<repo>` é só o argumento com o nome ou o caminho, não um comando.
+
+Se você quiser `repols repo <alvo>` como mais um alias do `view`, eu acrescento na spec 07 e no plano. Não acrescentei porque você não pediu.
+
+## Turno 69 — 2026-12-13 14:18 (ed-z2)
+
+### Prompt
+sim, acrescente "repo" como alias de "view".
+
+### Resposta
+`repo` agora é alias de `view`, junto com `show`, na spec 07 e no plano.
+
+Os três comandos abrem a mesma ficha: `repols view <alvo>`, `repols show <alvo>` e `repols repo <alvo>`. No plano, o CLI usa `visible_aliases = ["show", "repo"]`, então os dois aparecem na ajuda. Os testes de parse e a validação no terminal agora incluem `repo`.
+
+O plano continua esperando sua aprovação.
+
+## Turno 70 — 2026-12-13 14:18 (ed-z2)
+
+### Prompt
+Plano: specs 07 (`view`) e 08 (template governado)
+
+Implement the plan as specified, it is attached for your reference. Do NOT edit the plan file itself.
+
+To-do's from the plan have already been created. Do not create them again. Mark them as in_progress as you work, starting with the first one. Don't stop until you have completed all the to-dos.
+
+### Resposta
+Implementei as duas specs. A versão do CLI continua `0.2.0`. Nada foi commitado.
+
+**Spec 07**, em `specs/done/`. `repols view`, `repols show` e `repols repo` abrem a mesma ficha. Rodei `view cast --quiet`: tabela nativa, `updated` com a origem, `repols ver` com o aviso de `0.1.0` para `0.2.0`, `ROOT` em duas colunas sem `.git`, e a pergunta de versão só como texto. `--max-col-width 24` quebrou a célula. Sem essas flags, cada célula fica numa linha.
+
+**Spec 08** está no código e continua em `specs/to-do/`. Faltam três coisas que dependem de você ou de Linux: o remoto real do mini-repo, rodar `package.sh`, e instalar o pacote (o `install.ps1` escreveria em `%LOCALAPPDATA%\repols`, e eu não apontei para a instalação real).
+
+O que entrou:
+
+- `repols template` mostra o template. Sem ele instalado, imprime `template not found`. `--pull` traz com `git pull --ff-only`. Sem a flag, pergunta `Exit`, `Skip`, `Pull`.
+- `repols template install <repo>` e `repols template update <repo>`. `update --all` pula quem recusou a versão atual. `--quiet` nesse lote exige `--force`.
+- No `view`, `Don't ask again` grava a recusa e a versão. A pergunta volta quando o template sobe de versão.
+- No `list`, a sigla fica depois do git. Sem template instalado, a coluna não aparece. Foi o que o `list` real mostrou.
+- `package.ps1` sem `core/template` termina em `FAIL`. Com um mini-repo falso, o zip levou `repols.exe`, `install.ps1` e `template.zip` com `.git`. Árvore suja sem `--force` também falhou. Apaguei a pasta falsa e o zip.
+- A regra da IA sobre `.repols/template/` está na seção 1 do `.managed-repo`, em inglês. O campo novo é `template_version`.
+
+`cargo test --lib`: 90 testes verdes. O release está em `core/target/release/repols.exe`. O relatório está em `reports/validacao-2026-12-13.md`.
+
+O shell em que rodei não é terminal, então a ficha ao vivo saiu sem cor e sem menu. O amarelo do nome atrasado e de `T^` está coberto por teste.
+
 

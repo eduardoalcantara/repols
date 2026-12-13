@@ -94,6 +94,62 @@ fn is_gitlab(url: &str) -> bool {
     url.contains("gitlab.com") || url.contains("://gitlab.") || url.contains("@gitlab.")
 }
 
+/// Branch, último commit e URLs. Sem fetch: quem pede rede chama [`inspect`] antes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GitCard {
+    pub branch: String,
+    pub commit: String,
+    pub remote: String,
+}
+
+pub fn card(path: &Path) -> GitCard {
+    card_with(path, "git")
+}
+
+fn card_with(path: &Path, git_bin: &str) -> GitCard {
+    if !path.join(".git").exists() {
+        return GitCard {
+            branch: String::new(),
+            commit: String::new(),
+            remote: String::new(),
+        };
+    }
+    GitCard {
+        branch: run(path, git_bin, &["rev-parse", "--abbrev-ref", "HEAD"]).unwrap_or_default(),
+        commit: run(path, git_bin, &["log", "-1", "--format=%h %s"]).unwrap_or_default(),
+        remote: remote_urls(path, git_bin).join(", "),
+    }
+}
+
+pub fn host_words(host: GitHost) -> &'static str {
+    match host {
+        GitHost::GitHub => "GitHub",
+        GitHost::GitLab => "GitLab",
+        GitHost::Other => "GitHub and GitLab",
+        GitHost::External => "other remote git",
+        GitHost::NoGit => "no git repository",
+    }
+}
+
+/// Host, árvore e sincronização por extenso, na mesma frase.
+pub fn describe_git(info: &GitInfo) -> String {
+    if info.host == GitHost::NoGit {
+        return "no git repository".to_string();
+    }
+    let tree = if info.dirty { "dirty (*)" } else { "clean" };
+    format!("{}, {tree}, {}", host_words(info.host), sync_words(info))
+}
+
+pub fn sync_words(info: &GitInfo) -> String {
+    if info.host == GitHost::NoGit || !info.has_remote {
+        return "no remote configured".to_string();
+    }
+    match (info.behind, info.ahead) {
+        (Some(remote), Some(local)) => format!("remote ahead {remote}, local ahead {local}"),
+        _ => "no upstream branch".to_string(),
+    }
+}
+
 fn ahead_behind(path: &Path, git_bin: &str) -> (Option<u32>, Option<u32>) {
     if run(path, git_bin, &["rev-parse", "--abbrev-ref", "@{u}"]).is_none() {
         return (None, None);
@@ -101,6 +157,32 @@ fn ahead_behind(path: &Path, git_bin: &str) -> (Option<u32>, Option<u32>) {
     let ahead = run(path, git_bin, &["rev-list", "--count", "@{u}..HEAD"]).and_then(|text| text.parse().ok());
     let behind = run(path, git_bin, &["rev-list", "--count", "HEAD..@{u}"]).and_then(|text| text.parse().ok());
     (ahead, behind)
+}
+
+pub(crate) fn output(path: &Path, args: &[&str]) -> Option<String> {
+    run(path, "git", args)
+}
+
+pub(crate) fn checked(path: &Path, args: &[&str]) -> Result<String, String> {
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(path)
+        .args(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .output()
+        .map_err(|error| format!("git: {error}"))?;
+    if output.status.success() {
+        return Ok(String::from_utf8_lossy(&output.stdout).trim().to_string());
+    }
+    let err = String::from_utf8_lossy(&output.stderr).trim().to_string();
+    if err.is_empty() {
+        Err(format!("git {} failed", args.join(" ")))
+    } else {
+        Err(err)
+    }
 }
 
 fn run(path: &Path, git_bin: &str, args: &[&str]) -> Option<String> {
@@ -272,5 +354,69 @@ mod tests {
         inspect_with(&repo, true, bat.to_str().unwrap());
         let with = fs::read_to_string(&log).unwrap();
         assert!(with.contains("fetch"), "{with}");
+    }
+
+    #[test]
+    fn words_cover_host_tree_and_sync() {
+        let info = GitInfo {
+            host: GitHost::GitHub,
+            ahead: Some(1),
+            behind: Some(2),
+            dirty: true,
+            has_remote: true,
+        };
+        assert_eq!(
+            describe_git(&info),
+            "GitHub, dirty (*), remote ahead 2, local ahead 1"
+        );
+        assert_eq!(host_words(GitHost::Other), "GitHub and GitLab");
+        assert_eq!(host_words(GitHost::External), "other remote git");
+        assert_eq!(describe_git(&GitInfo {
+            host: GitHost::NoGit,
+            ahead: None,
+            behind: None,
+            dirty: false,
+            has_remote: false,
+        }), "no git repository");
+        assert_eq!(
+            sync_words(&GitInfo {
+                host: GitHost::GitLab,
+                ahead: None,
+                behind: None,
+                dirty: false,
+                has_remote: true,
+            }),
+            "no upstream branch"
+        );
+        assert_eq!(
+            sync_words(&GitInfo {
+                host: GitHost::GitLab,
+                ahead: None,
+                behind: None,
+                dirty: false,
+                has_remote: false,
+            }),
+            "no remote configured"
+        );
+    }
+
+    #[test]
+    fn card_reads_branch_commit_and_remote() {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path().join("repo");
+        git(dir.path(), &["init", "-b", "main", repo.to_str().unwrap()]);
+        fs::write(repo.join("readme.md"), "a").unwrap();
+        git(&repo, &["add", "readme.md"]);
+        commit(&repo, "init the repo");
+        git(&repo, &["remote", "add", "origin", "https://github.com/example/repo.git"]);
+
+        let found = card(&repo);
+        assert_eq!(found.branch, "main");
+        assert!(found.commit.contains("init the repo"), "{}", found.commit);
+        assert_eq!(found.remote, "https://github.com/example/repo.git");
+
+        let empty = card(dir.path());
+        assert!(empty.branch.is_empty());
+        assert!(empty.commit.is_empty());
     }
 }

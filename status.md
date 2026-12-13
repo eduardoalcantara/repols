@@ -4,7 +4,7 @@ Pendências e estado deste repositório.
 
 ## Última atualização
 
-2026-12-11
+2026-12-13
 
 ## Resumo do estado atual
 
@@ -46,11 +46,11 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 - Spec 05: `list`, barras, cores e `--sort`.
 - Spec 03: `init`, `scan` e `update`, sem apagar regra existente.
 - Spec 06: scripts de build, teste e instalação, com relatório.
+- Spec 07: comando `view`, com aliases `show` e `repo`.
 
 ## Tarefas pendentes
 
-- Spec 07 em `specs/to-do/`: comando `view`, ficha detalhada em tabela de 2 colunas, listagem da raiz em duas colunas e pergunta de template.
-- Spec 08 em `specs/to-do/`: template governado pelo repols. Todas as propostas confirmadas. A linha e a pergunta de template da spec 07 dependem dela. O script que monta o mini-repo fica no repo do template original.
+- Spec 08 em `specs/to-do/`: o código está feito. Faltam o remoto real do mini-repo, rodar `package.sh`, e instalar o pacote numa máquina. O script que monta o mini-repo fica no repo do template original.
 - `repols remove` ainda não tem modo ativo (não recebe repo), como pede a regra "Modos ativo e passivo do CLI". Fica para outra spec.
 - Nenhuma spec do ciclo inicial. Inicializar os irmãos de `core/tool` fica para quando for pedido.
 - Melhorar o repo com boas práticas: a primeira forma, o template governado, está na spec 08. Histórico da conversa em `ideas/melhorar-repo.md`.
@@ -59,12 +59,13 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Próximos passos
 
-- Implementar a `spec-07-comando-view.md` e a `spec-08-template-governado.md` pelo plano de implementação, quando aprovado.
+- Fechar a spec 08: criar o remoto do mini-repo, montar `core/template/` de verdade e instalar o pacote.
 - Quando for pedido, inicializar os irmãos de `core/tool` com `repols init`, depois do teste em pasta temporária que já foi feito.
 - Quando for pedido, especificar a capacidade de melhorar o repo com boas práticas. A nota está em `ideas/melhorar-repo.md`.
 
 ## Mudanças recentes
 
+- 2026-12-13: spec 07 em `specs/done/`. Comandos `view`, `show`, `repo` e `template`. Spec 08 implementada e ainda em `specs/to-do/`.
 - 2026-12-13: specs 07 e 08 fechadas; regra "Modos ativo e passivo do CLI" em `rules.md`.
 - 2026-12-13: spec 08 revista com as decisões: `core/template/`, `_` posto pelo script do template, pasta instalada com git, `template_version` no `.managed-repo` 0.2.0, sigla no `list`.
 - 2026-12-13: spec 08 (template governado) escrita; spec 07 ganhou a pergunta de template.

@@ -9,7 +9,7 @@ A linha na tabela está em [`list_flow.md`](list_flow.md). O `scan` também cheg
 1. `Config::missing` devolve os caminhos do registro em que a pasta não existe.
 2. Na lista, esses caminhos também são linhas `NOT FOUND`. No scan, a tabela de `Managed` / `Not Managed` não os inclui; a pergunta sim.
 3. `review_missing` não faz nada se a lista está vazia e devolve verdadeiro, para a pergunta de versão poder seguir.
-4. Sem terminal: imprime `{path} was not found. Do you want to: ` sem cor e mantém o registro.
+4. Sem terminal, ou `view --quiet`: imprime `{path} was not found. Do you want to: ` sem cor e mantém o registro.
 5. Com terminal: uma linha em branco, a frase em vermelho, outra linha em branco, o menu.
 
 ## Menu

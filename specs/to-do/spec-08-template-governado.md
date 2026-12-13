@@ -120,10 +120,15 @@ Todas as propostas desta spec foram confirmadas em 2026-12-13.
 | em dia | `template_version` igual à versão do template em uso |
 | entregue | `.repols/template/.template-version` igual à versão em uso e maior que `template_version`: a IA ainda não aplicou |
 | atrasado | `template_version` menor que a versão em uso, e nenhuma entrega da versão em uso |
-| sem versão | campo vazio, e o repo tem todos os arquivos da lista de comparação |
-| não usa | campo vazio, e falta algum arquivo da lista |
+| sem versão | campo vazio, e o repo tem todos os arquivos e todas as pastas da lista de comparação |
+| não usa | campo vazio, e falta algum arquivo ou pasta da lista |
 
-Lista de comparação: `scripts/validation/validate-structure.ps1`, `scripts/validation/validate-structure.sh`, `flow.md`, `rules.md`, `rules-scripts.md`, `spec-root.md`, `spec-template.md`, `status.md` e `timeline.md`. A detecção olha a presença, não o conteúdo: a saída do modo template já edita esses arquivos.
+Lista de comparação:
+
+- Arquivos: `scripts/validation/validate-structure.ps1`, `scripts/validation/validate-structure.sh`, `flow.md`, `rules.md`, `rules-scripts.md`, `spec-root.md`, `spec-template.md`, `status.md` e `timeline.md`.
+- Pastas: `core/`, `docs/`, `specs/` e `scripts/`. É o mínimo; outras pastas do template não entram na detecção.
+
+A detecção olha a presença, não o conteúdo: a saída do modo template já edita esses arquivos.
 
 `tools-windows.md` e `tools-linux.md` ficam fora da comparação. Cada repo descreve neles as ferramentas e specs que usa, e a IA atualiza esse conteúdo. Na aplicação do template, a IA não troca o conteúdo deles pelo do template.
 
@@ -138,7 +143,7 @@ Uma sigla de template depois da coluna de git, antes das barras:
 | `T?` | sem versão | amarelo `93` |
 | `T!` | não usa | sem cor |
 
-- O custo é baixo: a versão do template em uso é lida uma vez, e cada repo acrescenta a leitura de um campo que o `list` já carrega e, no caso de campo vazio, a verificação de nove arquivos.
+- O custo é baixo: a versão do template em uso é lida uma vez, e cada repo acrescenta a leitura de um campo que o `list` já carrega e, no caso de campo vazio, a verificação de nove arquivos e quatro pastas.
 - Sem cor, `T^` e `T?` se distinguem de `T` pelo texto.
 - Linha `NOT FOUND` não tem sigla.
 - A legenda do fim do `list` ganha as quatro siglas.
@@ -176,18 +181,18 @@ Uma sigla de template depois da coluna de git, antes das barras:
 
 - [ ] `core/template/` ignorado pelo repo do repols e com o remoto registrado em `core/readme.md`.
 - [ ] `package.ps1` e `package.sh` geram o pacote com executável, `template.zip` (com `.git`) e instalador, seguindo `rules-scripts.md`.
-- [ ] Árvore suja no mini-repo impede o pacote sem `--force`.
+- [x] Árvore suja no mini-repo impede o pacote sem `--force`.
 - [ ] A instalação a partir do pacote deixa o template descompactado, como repo git. `--uninstall` remove só o que criou.
 - [ ] `repols template` mostra versão, commit e remoto, e avisa template novo no remoto, versão que não subiu e árvore suja.
 - [ ] `repols template` pergunta se traz o template novo; `--pull` traz sem perguntar; `--quiet` só informa.
-- [ ] `repols template install <repo>` e `repols template update <repo>` entregam o template, recusam o estado errado e apagam a recusa registrada.
-- [ ] `Don't ask again` no `view` grava a recusa e a versão no `repols.json`; o `view` deixa de perguntar, continua mostrando o estado e volta a perguntar quando o template em uso sobe de versão.
-- [ ] `repols template update --all` pergunta repo a repo, pula os recusados e, com `--quiet`, exige `--force`.
-- [ ] Os cinco estados de detecção são cobertos por teste.
-- [ ] O `list` mostra a sigla de template com amarelo em `T^` e `T?`, e a legenda inclui as siglas.
-- [ ] A entrega recria só `.repols/template/`, sem `.git`, e recusa uma pasta que não é do repols.
-- [ ] A regra da seção 1 do `.managed-repo` descreve o que a IA faz com `.repols/template/`.
-- [ ] `docs/template_flow.md`, `docs/list_flow.md`, `docs/usuario.md`, `docs/tecnica.md`, `docs/ia.md`, `setup.md`, `status.md` e `timeline.md` atualizados.
+- [x] `repols template install <repo>` e `repols template update <repo>` entregam o template, recusam o estado errado e apagam a recusa registrada.
+- [x] `Don't ask again` no `view` grava a recusa e a versão no `repols.json`; o `view` deixa de perguntar, continua mostrando o estado e volta a perguntar quando o template em uso sobe de versão.
+- [x] `repols template update --all` pergunta repo a repo, pula os recusados e, com `--quiet`, exige `--force`.
+- [x] Os cinco estados de detecção são cobertos por teste.
+- [x] O `list` mostra a sigla de template com amarelo em `T^` e `T?`, e a legenda inclui as siglas.
+- [x] A entrega recria só `.repols/template/`, sem `.git`, e recusa uma pasta que não é do repols.
+- [x] A regra da seção 1 do `.managed-repo` descreve o que a IA faz com `.repols/template/`.
+- [x] `docs/template_flow.md`, `docs/list_flow.md`, `docs/usuario.md`, `docs/tecnica.md`, `docs/ia.md`, `setup.md`, `status.md` e `timeline.md` atualizados.
 
 ## Riscos
 

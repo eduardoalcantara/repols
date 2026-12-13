@@ -1,0 +1,49 @@
+# TEMPLATE_FLOW — template governado
+
+## Relação
+
+| Documento | Papel |
+|---|---|
+| [`view_flow.md`](view_flow.md) | A ficha mostra a linha e faz a pergunta |
+| [`list_flow.md`](list_flow.md) | A sigla, sem pergunta |
+| [`managed_repo_flow.md`](managed_repo_flow.md) | O campo `template_version` e a regra da IA |
+
+## Onde está o template
+
+`template::locate` usa a chave `template` do `repols.json` quando ela existe. Sem a chave, a pasta é `%LOCALAPPDATA%\repols\template` no Windows e `~/.local/share/repols/template` no Linux (`dirs::data_local_dir`). Pasta ausente: o `list` não desenha a coluna, o `view` mostra `template not found` e `repols template` imprime essa frase.
+
+A versão em uso é a primeira linha de `.template-version`.
+
+## Estados
+
+`template::detect` compara `template_version` do `.managed-repo` com a versão em uso e, se o campo estiver vazio, olha só a presença de nove arquivos e das pastas `core/`, `docs/`, `specs/` e `scripts/`.
+
+| Estado | Sigla | Linha no `view` |
+|---|---|---|
+| em dia | `T` | a versão |
+| entregue | `T^` amarelo | `{repo} ({versão} delivered in .repols/template)` |
+| atrasado | `T^` amarelo | `{repo} (update to {versão} available)` |
+| sem versão | `T?` amarelo | `not versioned (looks like the template)` |
+| não usa | `T!` | `not used` |
+
+## Comando
+
+`repols template` mostra caminho, versão, commit curto e remoto. `git ls-remote` só entra aqui. Aviso amarelo quando o remoto difere do HEAD, quando o HEAD não é o commit de `.template-version`, ou quando a árvore está suja.
+
+Sem `--pull`, e com terminal, a diferença do remoto pergunta `Exit`, `Skip`, `Pull`. `--pull` faz `git pull --ff-only` sem perguntar. `--quiet` não pergunta; com `--pull`, traz. Sem terminal vale `--quiet`. Depois de mostrar, `template::remember_head` grava o HEAD em `template_seen_head`.
+
+`repols template install <repo>` entrega para quem não tem `template_version`. `repols template update <repo>` entrega para quem está atrasado ou já tem a versão em uso em `.repols/template/`. O estado errado para e indica o outro comando. Os dois apagam a recusa.
+
+`update --all` percorre só os atrasados. Recusa da versão em uso vira `SKIP`. Com terminal, o menu é `Exit`, `Skip`, `Update`. `--quiet` exige `--force`.
+
+## Entrega e recusa
+
+`template::deliver` recusa `.repols/template/` sem `.template-version`. Apaga e recria essa pasta com o mini-repo, sem `.git`. Não escreve outro arquivo do repo.
+
+No `view`, `Don't ask again` grava o caminho e a versão em `template_declined`. A pergunta volta quando a versão em uso sobe. `Exit` não grava. `install` e `update` apagam a recusa.
+
+## Pacote
+
+`core/scripts/package.ps1` e `package.sh` exigem o binário release e `core/template/` com `.git`. Árvore suja termina em `FAIL`, salvo `--force`. O zip de distribuição fica em `core/dist/` e contém o executável, `template.zip` (com `.git`) e o instalador do sistema. Pacote já existente só é trocado com `--force`.
+
+`install.ps1` e `install.sh` extraem `template.zip` quando ele está ao lado do script. Sem ele, clonam `core/template/` se existir. Pasta de destino que o script não criou faz a instalação parar, salvo `--force`. O caminho entra no manifesto. `--uninstall` remove só esse caminho.

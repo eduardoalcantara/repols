@@ -12,13 +12,15 @@ use unicode_width::UnicodeWidthStr;
 
 use crate::domain::{GitHost, GitInfo, ManagedRepo, RepoStatus, TaskCounts};
 
-const RESET: &str = "\u{1b}[0m";
+pub mod table;
+
+pub(crate) const RESET: &str = "\u{1b}[0m";
 const BRIGHT_WHITE: &str = "\u{1b}[97m";
 const DARK_GRAY: &str = "\u{1b}[90m";
 const DARK_GREEN: &str = "\u{1b}[32m";
 const LIGHT_BLUE: &str = "\u{1b}[94m";
-const LIGHT_YELLOW: &str = "\u{1b}[93m";
-const RED: &str = "\u{1b}[31m";
+pub(crate) const LIGHT_YELLOW: &str = "\u{1b}[93m";
+pub(crate) const RED: &str = "\u{1b}[31m";
 const GRAY: &str = "\u{1b}[37m";
 const BLACK: &str = "\u{1b}[30m";
 const BG_YELLOW: &str = "\u{1b}[43m";
@@ -54,6 +56,10 @@ pub fn render_marked(repos: &[ManagedRepo], layout: Layout, updates: &[PathBuf])
         out.push('\n');
     }
     out.push_str(GIT_LEGEND);
+    if repos.iter().any(|repo| repo.template.is_some()) {
+        out.push_str(", ");
+        out.push_str(TEMPLATE_LEGEND);
+    }
     out.push('\n');
     out
 }
@@ -211,6 +217,7 @@ fn render_row(
         plain_prefix.clone()
     };
     let git = if not_found { String::new() } else { git_text(&repo.git) };
+    let sigil = template_sigil(repo, not_found, layout.color);
     let status_label = repo.status.label();
     let status_body = if not_found {
         status_label.to_string()
@@ -221,13 +228,15 @@ fn render_row(
         "{status_body}{}",
         " ".repeat(status_width.saturating_sub(width(status_label)))
     );
-    let fixed = width(&plain_prefix) + 2 + status_width + 2 + width(&git);
+    let sigil_width = if sigil.is_empty() { 0 } else { 1 + width(template_sigil_text(repo)) };
+    let fixed = width(&plain_prefix) + 2 + status_width + 2 + width(&git) + sigil_width;
     let budget = layout.width.saturating_sub(fixed + 1);
     let bars = if not_found {
         String::new()
     } else {
         render_bars(&repo.tasks, budget, layout.color)
     };
+    let git = if sigil.is_empty() { git } else { format!("{git} {sigil}") };
     let line = if bars.is_empty() {
         if git.is_empty() {
             format!("{prefix}  {status}")
@@ -275,7 +284,7 @@ fn prefix(repo: &ManagedRepo, name_width: usize, show_drive: bool) -> String {
     }
 }
 
-fn format_when(raw: Option<&str>) -> String {
+pub(crate) fn format_when(raw: Option<&str>) -> String {
     let Some(raw) = raw.map(str::trim).filter(|text| text.len() >= 10) else {
         return " ".repeat(16);
     };
@@ -306,6 +315,22 @@ fn drive_label(path: &Path) -> Option<String> {
 }
 
 const GIT_LEGEND: &str = "GH GitHub, GL GitLab, G2 both, GX other remote git, G! no git, R:! no remote, R: remote ahead, L: local ahead, - no upstream, * dirty";
+const TEMPLATE_LEGEND: &str = "T up to date, T^ outdated, T? no version, T! not used";
+
+fn template_sigil(repo: &ManagedRepo, not_found: bool, color: bool) -> String {
+    let Some(sigil) = repo.template.filter(|_| !not_found) else {
+        return String::new();
+    };
+    if sigil.yellow {
+        paint(sigil.text, LIGHT_YELLOW, color)
+    } else {
+        sigil.text.to_string()
+    }
+}
+
+fn template_sigil_text(repo: &ManagedRepo) -> &str {
+    repo.template.map(|sigil| sigil.text).unwrap_or("")
+}
 
 fn git_text(info: &GitInfo) -> String {
     if info.host == GitHost::NoGit {
@@ -408,7 +433,7 @@ fn header(color: bool) -> String {
     )
 }
 
-fn status_color(status: &RepoStatus) -> &'static str {
+pub(crate) fn status_color(status: &RepoStatus) -> &'static str {
     match status {
         RepoStatus::Active => LIGHT_BLUE,
         RepoStatus::Late => LIGHT_YELLOW,
@@ -420,11 +445,26 @@ fn status_color(status: &RepoStatus) -> &'static str {
     }
 }
 
-fn paint(text: &str, code: &str, color: bool) -> String {
+pub(crate) fn paint(text: &str, code: &str, color: bool) -> String {
     if !color {
         return text.to_string();
     }
     format!("{code}{text}{RESET}")
+}
+
+pub(crate) fn paint_task(text: &str, kind: TaskTone, color: bool) -> String {
+    let kind = match kind {
+        TaskTone::Todo => Bar::Todo,
+        TaskTone::Doing => Bar::Doing,
+        TaskTone::Done => Bar::Done,
+    };
+    paint_bar(text, kind, color)
+}
+
+pub(crate) enum TaskTone {
+    Todo,
+    Doing,
+    Done,
 }
 
 fn paint_bar(text: &str, kind: Bar, color: bool) -> String {
@@ -483,6 +523,7 @@ fn cmp_updated(a: &ManagedRepo, b: &ManagedRepo) -> Ordering {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::TemplateSigil;
     use std::path::PathBuf;
 
     fn repo(
@@ -500,6 +541,7 @@ mod tests {
             tasks,
             status,
             updated_at: updated_at.map(str::to_string),
+            template: None,
         }
     }
 
@@ -548,6 +590,31 @@ mod tests {
             mark_repo_name(PathBuf::from(r"D:\proj\cast").as_path(), false),
             r"D:\proj\cast"
         );
+    }
+
+    #[test]
+    fn a_template_sigil_follows_git_and_extends_the_legend() {
+        let mut listed = repo(
+            "cast",
+            r"D:\proj\cast",
+            RepoStatus::Active,
+            TaskCounts::default(),
+            git(GitHost::GitHub, true, Some(0), Some(0), false),
+            Some("2026-12-11T22:15:00-03:00"),
+        );
+        listed.template = Some(TemplateSigil { text: "T^", yellow: true });
+        let repos = vec![listed];
+        let colored = render_marked(&repos, Layout { width: 160, color: true, show_drive: false }, &[]);
+        let line = colored.lines().next().unwrap();
+        let git_at = line.find("GH").unwrap();
+        let sigil_at = line.find("T^").unwrap();
+        assert!(git_at < sigil_at);
+        assert!(colored.contains(LIGHT_YELLOW));
+        assert!(colored.contains(TEMPLATE_LEGEND));
+        let plain = render_marked(&repos, Layout { width: 160, color: false, show_drive: false }, &[]);
+        assert!(plain.contains("T^"));
+        assert!(!plain.contains(LIGHT_YELLOW));
+        assert!(plain.contains(TEMPLATE_LEGEND));
     }
 
     #[test]

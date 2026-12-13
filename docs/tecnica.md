@@ -8,9 +8,12 @@ Não há `chrono`. Data local no Windows usa `GetLocalTime` ou `FileTime`. Git �
 
 | Módulo | Fluxo | Papel |
 |---|---|---|
-| `cli` | todos | Comandos, perguntas do fim do `list` e do `scan`, linha em branco |
+| `cli` | todos | Comandos, perguntas do fim do `list`, do `scan` e do `view`, linha em branco |
 | `main` | [`saida_flow.md`](saida_flow.md) | `FAIL` e a linha em branco quando a saída não é terminal |
 | `render` | [`list_flow.md`](list_flow.md) | Linha, barras, legenda, pontos de espera, título |
+| `render::table` | [`view_flow.md`](view_flow.md) | Tabela de duas colunas, largura sem ANSI |
+| `view` | [`view_flow.md`](view_flow.md) | Alvo, ficha e listagem da raiz |
+| `template` | [`template_flow.md`](template_flow.md) | Template em uso, detecção, entrega, recusa e pull |
 | `collect` | [`list_flow.md`](list_flow.md) | Monta `ManagedRepo`; `not_found` para pasta ausente |
 | `config` | [`missing_flow.md`](missing_flow.md) | `repols.json` e `missing()` |
 | `managed` | [`managed_repo_flow.md`](managed_repo_flow.md) | Leitura, criação, `replace_rules`, `update_note` |
@@ -20,7 +23,7 @@ Não há `chrono`. Data local no Windows usa `GetLocalTime` ou `FileTime`. Git �
 | `scan` | [`scan_flow.md`](scan_flow.md) | Procura e executa a escolha |
 | `remove` | [`remove_flow.md`](remove_flow.md) | Tira do registro; a outra opção troca o arquivo |
 | `menu` | scan, remove, missing, update | Teclado, `»`, menus |
-| `git` | [`git_status_flow.md`](git_status_flow.md) | Host, ahead, behind, dirty, último commit |
+| `git` | [`git_status_flow.md`](git_status_flow.md) | Host, ahead, behind, dirty, último commit; `card` para a ficha |
 | `status` | [`git_status_flow.md`](git_status_flow.md) | Faixas de dias e `NO TASKS` |
 | `tasks` | [`git_status_flow.md`](git_status_flow.md) | Contagem recursiva |
 | `domain` | todos | Tipos sem IO |

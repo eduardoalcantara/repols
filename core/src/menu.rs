@@ -363,6 +363,84 @@ pub fn ask_update(color: bool) -> Result<UpdateChoice, String> {
     }
 }
 
+pub const PULL_ACTIONS: [&str; 3] = ["Exit", "Skip", "Pull"];
+pub const TEMPLATE_UPDATE_ACTIONS: [&str; 3] = ["Exit", "Don't ask again", "Update"];
+pub const TEMPLATE_IMPLEMENT_ACTIONS: [&str; 3] = ["Exit", "Don't ask again", "Implement"];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PullChoice {
+    Pull,
+    Skip,
+    Exit,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TemplateChoice {
+    Apply,
+    Decline,
+    Exit,
+}
+
+pub fn pull_choice(action: usize, entered: bool) -> PullChoice {
+    if !entered {
+        return PullChoice::Exit;
+    }
+    match action {
+        1 => PullChoice::Skip,
+        2 => PullChoice::Pull,
+        _ => PullChoice::Exit,
+    }
+}
+
+pub fn template_choice(action: usize, entered: bool) -> TemplateChoice {
+    if !entered {
+        return TemplateChoice::Exit;
+    }
+    match action {
+        1 => TemplateChoice::Decline,
+        2 => TemplateChoice::Apply,
+        _ => TemplateChoice::Exit,
+    }
+}
+
+pub fn ask_pull(color: bool) -> Result<PullChoice, String> {
+    let (action, entered) = ask_index(&PULL_ACTIONS, color)?;
+    Ok(pull_choice(action, entered))
+}
+
+pub fn ask_template(actions: &[&str], color: bool) -> Result<TemplateChoice, String> {
+    let (action, entered) = ask_index(actions, color)?;
+    Ok(template_choice(action, entered))
+}
+
+fn ask_index(actions: &[&str], color: bool) -> Result<(usize, bool), String> {
+    let mut ui = Ui::enter(color)?;
+    let mut action = 0usize;
+    ui.paint_actions(actions, action)?;
+    loop {
+        match ui.read_key()? {
+            Key::Left => {
+                action = step_action(action, ActionKey::Left, actions.len());
+                ui.paint_actions(actions, action)?;
+            }
+            Key::Right => {
+                action = step_action(action, ActionKey::Right, actions.len());
+                ui.paint_actions(actions, action)?;
+            }
+            Key::Enter => {
+                ui.end_line()?;
+                return Ok((action, true));
+            }
+            Key::Esc => {
+                ui.end_line()?;
+                return Ok((action, false));
+            }
+            Key::Cancel => return Err("interrupted".to_string()),
+            _ => {}
+        }
+    }
+}
+
 struct Ui {
     color: bool,
     width: usize,
@@ -584,6 +662,14 @@ mod tests {
         assert_eq!(update_choice(1, true), UpdateChoice::Skip);
         assert_eq!(update_choice(2, true), UpdateChoice::Update);
         assert_eq!(update_choice(1, false), UpdateChoice::Exit);
+        assert_eq!(pull_choice(2, true), PullChoice::Pull);
+        assert_eq!(pull_choice(1, true), PullChoice::Skip);
+        assert_eq!(pull_choice(2, false), PullChoice::Exit);
+        assert_eq!(template_choice(1, true), TemplateChoice::Decline);
+        assert_eq!(template_choice(2, true), TemplateChoice::Apply);
+        assert_eq!(template_choice(0, true), TemplateChoice::Exit);
+        assert_eq!(TEMPLATE_UPDATE_ACTIONS[1], "Don't ask again");
+        assert_eq!(TEMPLATE_IMPLEMENT_ACTIONS[2], "Implement");
         assert_eq!(missing_choice(0, true), MissingChoice::Exit);
         assert_eq!(missing_choice(1, true), MissingChoice::Remove);
         assert_eq!(missing_choice(2, true), MissingChoice::Maintain);

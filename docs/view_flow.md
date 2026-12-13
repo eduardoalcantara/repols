@@ -1,0 +1,33 @@
+# VIEW_FLOW — ficha de um repositório
+
+## Relação
+
+| Documento | Papel |
+|---|---|
+| [`saida_flow.md`](saida_flow.md) | Título e linha em branco |
+| [`missing_flow.md`](missing_flow.md) | Pergunta de caminho ausente |
+| [`update_flow.md`](update_flow.md) | Pergunta amarela de versão |
+| [`git_status_flow.md`](git_status_flow.md) | Status, tasks e o git que a lista resume |
+
+A linha `template` e a pergunta de template estão em [`template_flow.md`](template_flow.md).
+
+## Visão geral
+
+1. `Command::View` aceita os aliases `show` e `repo`. Flags: `--fetch`, `--quiet`, `--wrap`, `--max-col-width`.
+2. `view::resolve` procura o alvo no registro. Vale o nome (último componente), o caminho completo ou um sufixo de caminho. No Windows a comparação não distingue maiúsculas. Mais de um resultado só desempatam se um caminho for exatamente o alvo. Sem isso, o erro lista os caminhos.
+3. `render::Dots` cobre a leitura. `view::render` lê o `.managed-repo`, chama `git::inspect` (com fetch só se `--fetch`) e `git::card` (branch, `%h %s`, URLs).
+4. Uma linha em branco separa o título da tabela. `render::table::render` desenha `┌ ─ ┬ ┐ │ └ ┴ ┘`. A largura visível ignora ANSI. Sem `--wrap` e sem `--max-col-width`, cada célula fica numa linha. `--wrap` limita a coluna de valor à largura do terminal. `--max-col-width` limita a essa largura e também quebra.
+5. Outra linha em branco, e `view::root_block`. Só o primeiro nível. `.git` não entra. Pastas na coluna `FOLDERS`, arquivos na `FILES`, cada um com `YYYY-MM-DD HH:MM` local. Ordem alfabética sem diferenciar maiúsculas. Se faltar um tipo, o outro ocupa a primeira coluna. Com os dois tipos e terminal menor que 70 colunas, as colunas viram blocos um depois do outro.
+6. Perguntas, só se couberem. Caminho ausente: `review_missing` com esse único caminho, e as outras não abrem. Pasta presente: `review_updates` se o `.managed-repo` for mais velho que o CLI. Se essa pergunta não terminou em `Exit`, `review_template`. `--quiet` ou saída sem terminal imprime a frase e não abre menu.
+
+## Campos
+
+`name`, `path`, `description`, `stack`, `updated`, `status`, `tasks`, `container`, `extra`, `git`, `branch`, `commit`, `remote`, `repols ver`, `template`, `observacao`, `prompt`, `started`, `finished`, `duration`.
+
+`updated` é `YYYY-MM-DD HH:MM (from updated_at)` ou `(from last commit)`. `git` sai por extenso: `GitHub, clean, remote ahead 0, local ahead 1`. `no git repository` sozinho quando não há git. `tasks` usa as cores das barras e omite contagem zero. `repols ver` acrescenta `(needs update to 0.2.0)` em amarelo quando `managed::needs_update`. Nome amarelo nesse caso. `NOT FOUND` pinta a chave e o valor de `name` de vermelho. `extra` junta `pasta=estado`.
+
+## Textos
+
+- Sem alvo: `No managed repository matches '{alvo}'.`
+- Vários: `More than one repository matches '{alvo}':`
+- Git sem remoto: `no remote configured`. Com remoto e sem upstream: `no upstream branch`.

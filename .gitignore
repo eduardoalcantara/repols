@@ -64,6 +64,10 @@ htmlcov/
 *.local
 .local/
 
+# Mini-repo do template, com git próprio, e o pacote gerado.
+core/template/
+core/dist/
+
 # .prompt-status está desativado. Se um arquivo local sobrar, não versionar.
 .prompt-status
 

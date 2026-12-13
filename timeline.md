@@ -2,6 +2,14 @@
 
 Entrada nova no topo.
 
+## 2026-12-13 — view e template no binário
+
+`repols view` (aliases `show` e `repo`) mostra a ficha. `repols template` mostra o template, traz com `--pull` e entrega com `install` e `update`. A spec 07 foi para `specs/done/`. A spec 08 continua em `specs/to-do/` até o remoto real e a instalação do pacote.
+
+## 2026-12-13 — pastas na detecção do template
+
+A lista de comparação da spec 08 ganhou as pastas `core/`, `docs/`, `specs/` e `scripts/`. "Sem versão" exige os nove arquivos e as quatro pastas.
+
 ## 2026-12-13 — specs 07 e 08 fechadas
 
 Todas as propostas confirmadas. A recusa de template vale até a versão do template em uso subir. `template install|update` dentro de `template`, com `update --all`. `view` ganha o alias `show`, `--fetch` e `--quiet`. A regra "Modos ativo e passivo do CLI" entrou em `rules.md`.

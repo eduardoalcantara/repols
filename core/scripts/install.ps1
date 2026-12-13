@@ -20,7 +20,8 @@ function Show-Usage {
 Usage: install.ps1 [-Uninstall] [-Quiet] [-Force] [-Log <path>] [-Ssh] [-Help]
 
 Copies the release binary to %LOCALAPPDATA%\repols\bin and adds that folder to the user PATH when it is not already there.
---uninstall removes only the binary, the manifest, and the PATH entry created by this script.
+When template.zip sits next to this script, it is extracted to %LOCALAPPDATA%\repols\template. Without the zip, core/template is cloned there when it exists.
+--uninstall removes only the binary, the template folder this script created, the manifest, and the PATH entry created by this script.
 
 Options:
   -Uninstall     Undoes the install recorded by this script
@@ -73,7 +74,7 @@ function Write-Fail {
 
 function Read-Manifest {
     param([string]$Path)
-    $data = @{ binary = ''; path_added = '0' }
+    $data = @{ binary = ''; path_added = '0'; template = '' }
     if (-not (Test-Path -LiteralPath $Path)) {
         return $data
     }
@@ -88,13 +89,13 @@ function Read-Manifest {
 }
 
 function Write-Manifest {
-    param([string]$Path, [string]$Binary, [string]$PathAdded)
+    param([string]$Path, [string]$Binary, [string]$PathAdded, [string]$Template)
     $dir = Split-Path -Parent $Path
     if (-not (Test-Path -LiteralPath $dir)) {
         New-Item -ItemType Directory -Path $dir -Force | Out-Null
     }
     $utf8 = New-Object System.Text.UTF8Encoding $false
-    [System.IO.File]::WriteAllLines($Path, @("binary=$Binary", "path_added=$PathAdded"), $utf8)
+    [System.IO.File]::WriteAllLines($Path, @("binary=$Binary", "path_added=$PathAdded", "template=$Template"), $utf8)
 }
 
 function Get-UserPathEntries {
@@ -257,6 +258,11 @@ if ($Uninstall) {
         Remove-UserPathEntry $destDir
         Write-Info "OK   user PATH no longer has: $destDir"
     }
+    $installedTemplate = [string]$manifest['template']
+    if ($installedTemplate -and (Test-Path -LiteralPath $installedTemplate)) {
+        Remove-Item -LiteralPath $installedTemplate -Recurse -Force
+        Write-Info "OK   removed: $installedTemplate"
+    }
     Remove-Item -LiteralPath $manifestPath -Force
     foreach ($dir in @($destDir, (Split-Path -Parent $destDir))) {
         if ((Test-Path -LiteralPath $dir) -and -not (Get-ChildItem -LiteralPath $dir -Force | Select-Object -First 1)) {
@@ -303,7 +309,48 @@ else {
     Write-Info "OK   user PATH now includes $destDir"
 }
 
-Write-Manifest $manifestPath $destBin $keptPath
+$templateDest = Join-Path $local 'repols\template'
+$templateZip = Join-Path $PSScriptRoot 'template.zip'
+$templateSource = Join-Path $root 'template'
+$templateRecorded = ''
+$haveZip = Test-Path -LiteralPath $templateZip -PathType Leaf
+$haveSource = Test-Path -LiteralPath (Join-Path $templateSource '.git') -PathType Container
+if ($haveZip -or $haveSource) {
+    $owned = $false
+    if (Test-Path -LiteralPath $manifestPath) {
+        $previousTemplate = Read-Manifest $manifestPath
+        if ([string]$previousTemplate['template'] -eq $templateDest) {
+            $owned = $true
+        }
+    }
+    if ((Test-Path -LiteralPath $templateDest) -and -not $owned -and -not $Force) {
+        Write-Fail "FAIL: $templateDest already exists and was not created by this script. Use --force to replace it."
+        exit 1
+    }
+    if (Test-Path -LiteralPath $templateDest) {
+        Remove-Item -LiteralPath $templateDest -Recurse -Force
+    }
+    if ($haveZip) {
+        New-Item -ItemType Directory -Path $templateDest -Force | Out-Null
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        [System.IO.Compression.ZipFile]::ExtractToDirectory($templateZip, $templateDest)
+        Write-Info "OK   template: $templateDest"
+    }
+    else {
+        & git clone $templateSource $templateDest
+        if ($LASTEXITCODE -ne 0) {
+            Write-Fail 'FAIL: git clone of core/template failed'
+            exit 1
+        }
+        Write-Info "OK   template cloned: $templateDest"
+    }
+    $templateRecorded = $templateDest
+}
+else {
+    Write-Info 'SKIP: no template.zip and no core/template'
+}
+
+Write-Manifest $manifestPath $destBin $keptPath $templateRecorded
 Write-Info "OK   manifest: $manifestPath"
 Write-Info 'Summary: install finished'
 exit 0

@@ -84,6 +84,15 @@ pub struct ManagedRepo {
     pub tasks: TaskCounts,
     pub status: RepoStatus,
     pub updated_at: Option<String>,
+    /// Sigla de template. Ausente quando o repols não achou o template, ou na linha `NOT FOUND`.
+    pub template: Option<TemplateSigil>,
+}
+
+/// Sigla da coluna de template na lista.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TemplateSigil {
+    pub text: &'static str,
+    pub yellow: bool,
 }
 
 #[cfg(test)]

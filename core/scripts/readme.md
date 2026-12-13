@@ -38,7 +38,8 @@ Subpastas opcionais (quando fizer sentido): `automation/`, `maintenance/`, `boot
 |---|---|
 | `build.ps1` / `build.sh` | Compila o `repols` em release |
 | `test.ps1` / `test.sh` | Roda `cargo test` e a fumaça da ajuda e do `list` |
-| `install.ps1` / `install.sh` | Instala o binário release; `--uninstall` desfaz só o que instalou |
+| `install.ps1` / `install.sh` | Instala o binário release e, quando houver, o template; `--uninstall` desfaz só o que instalou |
+| `package.ps1` / `package.sh` | Monta `core/dist/repols-<versão>-<sistema>-x64.zip` com o binário, `template.zip` e o instalador |
 
 ## Wrappers na raiz (opcional)
 

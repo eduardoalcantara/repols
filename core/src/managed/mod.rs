@@ -21,6 +21,14 @@ Compatibility rules for repols.
 - Write `stack` in a few words: the languages and frameworks, for example rust+tauri or java21+angular19.
 - Write `description` in a few words: what this repository does.
 - Read `observacao`. repols writes it when the file model changes. Do not edit it. Fill every empty field, including `stack` and `description`.
+- Read the sections of `.repols/template/template-changes.md` above `template_version`.
+- Compare them with this repository, show the user what you intend to change, and apply only after a yes.
+- A file this repository does not have can be copied whole. A file it has is merged, not overwritten.
+- When you bring a file in, strip exactly one leading `_` from the name.
+- Keep `tools-windows.md` and `tools-linux.md` describing the tools and specs of this repository.
+- On a conflict, the local rule of this repository wins, and you ask.
+- When finished, write `template_version` and commit it together with `.repols/template/`.
+- Do not run scripts that came with the template unless the user asks.
 ";
 
 /// Seção 2. Campos vazios são informação ausente, não erro.
@@ -48,6 +56,9 @@ pub struct ManagedData {
     pub observacao: String,
     #[serde(default)]
     pub extra: BTreeMap<String, String>,
+    /// Versão do template já aplicada pela IA. Vazio significa que ainda não foi.
+    #[serde(default)]
+    pub template_version: String,
 }
 
 impl ManagedData {
@@ -59,6 +70,11 @@ impl ManagedData {
 
     pub fn custom_status(&self) -> Option<&str> {
         let text = self.custom_status.trim();
+        if text.is_empty() { None } else { Some(text) }
+    }
+
+    pub fn template_version(&self) -> Option<&str> {
+        let text = self.template_version.trim();
         if text.is_empty() { None } else { Some(text) }
     }
 
@@ -221,7 +237,7 @@ fn write_file(path: &Path, file: &ManagedFile) -> Result<(), String> {
     fs::write(path, text).map_err(|e| format!("write {}: {e}", path.display()))
 }
 
-fn compare_versions(left: &str, right: &str) -> std::cmp::Ordering {
+pub(crate) fn compare_versions(left: &str, right: &str) -> std::cmp::Ordering {
     let a = version_parts(left);
     let b = version_parts(right);
     let n = a.len().max(b.len());
@@ -321,6 +337,9 @@ mod tests {
         assert!(COMPAT_RULES.contains("java21+angular19"));
         assert!(COMPAT_RULES.contains("Write `description` in a few words"));
         assert!(COMPAT_RULES.contains("Read `observacao`"));
+        assert!(COMPAT_RULES.contains("template-changes.md"));
+        assert!(COMPAT_RULES.contains("template_version"));
+        assert!(COMPAT_RULES.contains("strip exactly one leading `_`"));
     }
 
     #[test]

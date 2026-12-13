@@ -14,4 +14,6 @@ pub mod render;
 pub mod scan;
 pub mod status;
 pub mod tasks;
+pub mod template;
 pub mod update;
+pub mod view;

@@ -6,13 +6,33 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Declined {
+    pub path: PathBuf,
+    pub version: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Config {
     pub repos: Vec<PathBuf>,
+    /// Outro caminho de template, para quem desenvolve.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub template: Option<PathBuf>,
+    /// Último commit do template já mostrado.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub template_seen_head: Option<String>,
+    /// Recusa da pergunta de template, por repo e versão.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub template_declined: Vec<Declined>,
 }
 
 impl Default for Config {
     fn default() -> Self {
-        Self { repos: Vec::new() }
+        Self {
+            repos: Vec::new(),
+            template: None,
+            template_seen_head: None,
+            template_declined: Vec::new(),
+        }
     }
 }
 
@@ -67,6 +87,35 @@ impl Config {
     pub fn missing(&self) -> Vec<PathBuf> {
         self.repos.iter().filter(|path| !path.is_dir()).cloned().collect()
     }
+
+    pub fn template_declined(&self, path: &Path, version: &str) -> bool {
+        self.template_declined
+            .iter()
+            .any(|item| same_path(&item.path, path) && item.version == version)
+    }
+
+    pub fn decline_template(&mut self, path: &Path, version: &str) {
+        let path = plain_path(path.to_path_buf());
+        self.template_declined.retain(|item| !same_path(&item.path, &path));
+        self.template_declined.push(Declined {
+            path,
+            version: version.to_string(),
+        });
+    }
+
+    pub fn clear_template_decline(&mut self, path: &Path) {
+        let path = plain_path(path.to_path_buf());
+        self.template_declined.retain(|item| !same_path(&item.path, &path));
+    }
+}
+
+pub(crate) fn same_path(left: &Path, right: &Path) -> bool {
+    let left = plain_path(left.to_path_buf());
+    let right = plain_path(right.to_path_buf());
+    if left == right {
+        return true;
+    }
+    cfg!(windows) && left.to_string_lossy().eq_ignore_ascii_case(&right.to_string_lossy())
 }
 
 fn config_dir() -> PathBuf {
@@ -143,5 +192,31 @@ mod tests {
             r"\\server\share"
         );
         assert_eq!(plain_path(PathBuf::from(r"D:\proj\cars")).to_string_lossy(), r"D:\proj\cars");
+    }
+
+    #[test]
+    fn an_old_file_loads_without_template_fields() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("repols.json");
+        fs::write(&path, "{\n  \"repos\": [\"D:/proj/a\"]\n}\n").unwrap();
+        let loaded = Config::load_from(&path).unwrap();
+        assert!(loaded.template.is_none());
+        assert!(loaded.template_seen_head.is_none());
+        assert!(loaded.template_declined.is_empty());
+        assert_eq!(loaded.repos, vec![PathBuf::from("D:/proj/a")]);
+    }
+
+    #[test]
+    fn a_decline_is_one_version_and_clears() {
+        let mut config = Config::default();
+        let repo = Path::new(r"D:\proj\cast");
+        config.decline_template(repo, "1.0.0");
+        assert!(config.template_declined(repo, "1.0.0"));
+        assert!(!config.template_declined(repo, "1.1.0"));
+        config.decline_template(repo, "1.1.0");
+        assert_eq!(config.template_declined.len(), 1);
+        assert!(config.template_declined(repo, "1.1.0"));
+        config.clear_template_decline(repo);
+        assert!(config.template_declined.is_empty());
     }
 }

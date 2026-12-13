@@ -14,7 +14,8 @@ usage() {
 Usage: install.sh [--uninstall] [--quiet|-q] [--force|-f] [--log <path>] [--ssh] [--help|-h]
 
 Copies the release binary to ~/.local/bin and, when that folder is not on PATH, appends a marked block to ~/.profile.
---uninstall removes only the binary, the manifest, and the PATH block created by this script.
+When template.zip sits next to this script, it is extracted to ~/.local/share/repols/template. Without the zip, core/template is cloned there when it exists.
+--uninstall removes only the binary, the template folder this script created, the manifest, and the PATH block created by this script.
 
 Options:
   --uninstall     Undoes the install recorded by this script
@@ -216,6 +217,11 @@ if [[ "$UNINSTALL" -eq 1 ]]; then
         remove_profile_block
         info 'OK   PATH block removed from ~/.profile'
     fi
+    TEMPLATE_INSTALLED="$(sed -n 's/^template=//p' "$MANIFEST" | head -n 1)"
+    if [[ -n "$TEMPLATE_INSTALLED" && -d "$TEMPLATE_INSTALLED" ]]; then
+        rm -rf "$TEMPLATE_INSTALLED"
+        info "OK   removed: $TEMPLATE_INSTALLED"
+    fi
     rm -f "$MANIFEST"
     rmdir "$HOME/.local/share/repols" 2>/dev/null || true
     info 'Summary: uninstall finished'
@@ -264,8 +270,41 @@ case ":$PATH:" in
         ;;
 esac
 
+TEMPLATE_DEST="$HOME/.local/share/repols/template"
+TEMPLATE_RECORDED=""
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [[ -f "$SCRIPT_DIR/template.zip" || -d "$ROOT/template/.git" ]]; then
+    OWNED=0
+    if [[ -f "$MANIFEST" ]]; then
+        previous_template="$(sed -n 's/^template=//p' "$MANIFEST" | head -n 1)"
+        if [[ "$previous_template" == "$TEMPLATE_DEST" ]]; then
+            OWNED=1
+        fi
+    fi
+    if [[ -e "$TEMPLATE_DEST" && "$OWNED" -eq 0 && "$FORCE" -eq 0 ]]; then
+        fail "FAIL: $TEMPLATE_DEST already exists and was not created by this script. Use --force to replace it."
+        exit 1
+    fi
+    rm -rf "$TEMPLATE_DEST"
+    if [[ -f "$SCRIPT_DIR/template.zip" ]]; then
+        if ! command -v unzip >/dev/null 2>&1; then
+            fail 'FAIL: unzip was not found'
+            exit 1
+        fi
+        mkdir -p "$TEMPLATE_DEST"
+        unzip -q "$SCRIPT_DIR/template.zip" -d "$TEMPLATE_DEST"
+        info "OK   template: $TEMPLATE_DEST"
+    else
+        git clone "$ROOT/template" "$TEMPLATE_DEST"
+        info "OK   template cloned: $TEMPLATE_DEST"
+    fi
+    TEMPLATE_RECORDED="$TEMPLATE_DEST"
+else
+    info 'SKIP: no template.zip and no core/template'
+fi
+
 mkdir -p "$(dirname "$MANIFEST")"
-printf 'binary=%s\npath_added=%s\n' "$DEST_BIN" "$KEPT" > "$MANIFEST"
+printf 'binary=%s\npath_added=%s\ntemplate=%s\n' "$DEST_BIN" "$KEPT" "$TEMPLATE_RECORDED" > "$MANIFEST"
 info "OK   manifesto: $MANIFEST"
 info 'Summary: install finished'
 exit 0
