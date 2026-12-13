@@ -92,9 +92,13 @@ impl Config {
         self.repos.len() != before
     }
 
-    /// Caminhos do registro que não são mais uma pasta.
+    /// Caminhos do registro que não existem ou não contêm .managed-repo.
     pub fn missing(&self) -> Vec<PathBuf> {
-        self.repos.iter().filter(|path| !path.is_dir()).cloned().collect()
+        self.repos
+            .iter()
+            .filter(|path| !path.join(".managed-repo").is_file())
+            .cloned()
+            .collect()
     }
 
     pub fn template_declined(&self, path: &Path, version: &str) -> bool {
@@ -177,15 +181,19 @@ mod tests {
     }
 
     #[test]
-    fn missing_is_a_registered_path_that_is_not_a_folder() {
+    fn missing_is_a_registered_path_that_is_not_a_folder_or_has_no_managed_repo() {
         let dir = tempfile::tempdir().unwrap();
         let present = dir.path().join("here");
         std::fs::create_dir(&present).unwrap();
+        std::fs::write(present.join(".managed-repo"), "version = \"0.4.0\"\n").unwrap();
+        let empty = dir.path().join("empty");
+        std::fs::create_dir(&empty).unwrap();
         let gone = dir.path().join("gone");
         let mut config = Config::default();
         config.add(present);
+        config.add(empty.clone());
         config.add(gone.clone());
-        assert_eq!(config.missing(), vec![gone]);
+        assert_eq!(config.missing(), vec![empty, gone]);
     }
 
     #[test]

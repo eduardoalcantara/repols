@@ -2412,6 +2412,25 @@ commit e push
 ### Resposta
 Commit e push realizados com as alterações visuais das perguntas (branco claro) e das opções/botões de menu (vermelho claro e branco claro), documentação e status atualizados.
 
+## Turno 132 — 2026-12-13 19:25 (ed-z2)
+
+### Prompt
+a tela de list e scan estão sem a linha em branco no final.
+
+### Resposta
+Adicionada a impressão da quebra de linha ao final dos comandos `list` e `scan` quando executados no terminal (`io::stdout().is_terminal()`), garantindo a linha em branco de respiro antes do prompt do shell. 117 testes passaram. Release recompilado.
+
+## Turno 133 — 2026-12-13 19:31 (ed-z2)
+
+### Prompt
+o problema é que list não detectou que mayte/api/ tinha sumido porque a pasta não apaga, apenas seu conteúdo foi movido, e isso inclui o arquivo .managed-repo, mas o repols não detectou essa falta de arquivo também.
+
+### Resposta
+Corrigida a identificação de repositórios ausentes e ampliado o comando `remove`:
+- `Config::missing(&self)` e os comandos `list` e `view` agora verificam a presença do arquivo `.managed-repo`. Se a pasta existe mas não tem `.managed-repo`, ela é marcada como `NOT FOUND` e o repols pergunta se deseja remover do registro (`{path} has no .managed-repo. Do you want to:`).
+- `repols remove <alvo>` agora aceita opcionalmente o nome ou caminho do repositório, resolvendo via `view::resolve` e removendo diretamente do registro (`ListOnly`) sem abrir menus interativos.
+119 testes passaram. Binário de release recompilado e testado.
+
 
 
 

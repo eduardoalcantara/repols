@@ -8,7 +8,9 @@ O arquivo trocado na segunda opção está em [`managed_repo_flow.md`](managed_r
 
 `repols remove` carrega o registro. Vazio: `No managed repositories.` e volta.
 
-`menu::ask_remove` mostra os caminhos. Espaço marca. A dica é a de seleção. Esc nessa lista cancela.
+Com argumento (`repols remove <repo>`): resolve o repo por nome ou caminho via `view::resolve` e remove do registro (`ListOnly`) sem abrir menus. Sucesso: `{path} was removed from the list.`
+
+Sem argumento (`repols remove`): abre o fluxo interativo. `menu::ask_remove` mostra os caminhos. Espaço marca. A dica é a de seleção. Esc nessa lista cancela.
 
 Enter abre o segundo menu: `cancel`, `remove from this list only`, `remove from this list and the config from the repo folder`. Esc ou `cancel` volta sem gravar.
 

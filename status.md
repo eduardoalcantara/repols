@@ -36,6 +36,8 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas concluídas
 
+- 2026-12-13: repols detecta repositório sem .managed-repo como NOT FOUND e oferece remoção; repols remove aceita argumento opcional de repositório.
+- 2026-12-13: comandos list e scan imprimem linha em branco ao final no terminal antes de sair.
 - 2026-12-13: melhoria estética nas telas do repols: perguntas sempre em branco claro (`97`), botões selecionados com fundo vermelho claro e texto branco claro, e opções não selecionadas com fundo normal e texto vermelho claro.
 - Saída do modo template.
 - CCIA ligado.

@@ -69,7 +69,10 @@ pub enum Command {
         force: bool,
     },
     /// Removes repositories from management.
-    Remove,
+    Remove {
+        /// Name or path of the repository to remove.
+        target: Option<String>,
+    },
     /// Shows one managed repository.
     #[command(visible_aliases = ["show", "repo"])]
     View {
@@ -190,7 +193,7 @@ pub fn run() -> Result<(), String> {
                 let config = Config::load()?;
                 let missing = config.missing();
                 let outdated = outdated_repos(&config.repos);
-                let present: Vec<_> = config.repos.iter().filter(|path| path.is_dir()).cloned().collect();
+                let present: Vec<_> = config.repos.iter().filter(|path| path.join(".managed-repo").is_file()).cloned().collect();
                 let mut repos = load_all(&present, fetch);
                 repos.extend(missing.iter().map(|path| collect::not_found(path)));
                 attach_template(&mut repos)?;
@@ -208,6 +211,9 @@ pub fn run() -> Result<(), String> {
                 let (_proceed, updated) = review_updates(&outdated, color, ask)?;
                 print_management_prompt(&updated);
             }
+            if io::stdout().is_terminal() {
+                println!();
+            }
             Ok(())
         }
         Some(Command::Init { path }) => {
@@ -217,7 +223,7 @@ pub fn run() -> Result<(), String> {
         }
         Some(Command::Scan { path, quiet, force }) => run_scan(path, quiet, force, color),
         Some(Command::Update { path, all, quiet, force }) => run_update(path, all, quiet, force, color),
-        Some(Command::Remove) => run_remove(color),
+        Some(Command::Remove { target }) => run_remove(target, color),
         Some(Command::View { target, fetch, quiet, wrap, max_col_width, last_prompt }) => {
             run_view(target, fetch, quiet, wrap, max_col_width, last_prompt, color)
         }
@@ -279,8 +285,14 @@ fn run_scan(path: Option<String>, quiet: bool, force: bool, color: bool) -> Resu
         print_management_prompt(&updated);
     }
     if failed {
+        if io::stdout().is_terminal() {
+            println!();
+        }
         trailing_blank();
         std::process::exit(1);
+    }
+    if io::stdout().is_terminal() {
+        println!();
     }
     Ok(())
 }
@@ -403,7 +415,11 @@ fn outdated_repos(repos: &[std::path::PathBuf]) -> Vec<Outdated> {
 }
 
 fn missing_prompt(path: &std::path::Path) -> String {
-    format!("{} was not found. Do you want to: ", path.display())
+    if path.is_dir() {
+        format!("{} has no .managed-repo. Do you want to: ", path.display())
+    } else {
+        format!("{} was not found. Do you want to: ", path.display())
+    }
 }
 
 fn update_prompt(path: &std::path::Path, from: &str, to: &str) -> String {
@@ -466,14 +482,36 @@ fn paint_question(text: &str, color: bool) -> String {
     format!("\u{1b}[97m{text}\u{1b}[0m")
 }
 
-fn run_remove(color: bool) -> Result<(), String> {
+fn run_remove(target: Option<String>, color: bool) -> Result<(), String> {
     let config = Config::load()?;
     if config.repos.is_empty() {
         println!("No managed repositories.");
+        if io::stdout().is_terminal() {
+            println!();
+        }
+        return Ok(());
+    }
+    if let Some(target) = target {
+        let path = crate::view::resolve(&target, &config.repos)?;
+        let error = drop_registered(&path).err();
+        for line in remove::lines(&path, Mode::ListOnly, error.as_deref()) {
+            println!("{}", paint_outcome(&line, error.is_none(), color));
+        }
+        if io::stdout().is_terminal() {
+            println!();
+        }
+        if error.is_some() {
+            std::process::exit(1);
+        }
         return Ok(());
     }
     let (mode, picks) = match menu::ask_remove(&config.repos, color)? {
-        RemoveChoice::Cancel => return Ok(()),
+        RemoveChoice::Cancel => {
+            if io::stdout().is_terminal() {
+                println!();
+            }
+            return Ok(());
+        }
         RemoveChoice::ListOnly(picks) => (Mode::ListOnly, picks),
         RemoveChoice::ListAndFolder(picks) => (Mode::ListAndFolder, picks),
     };
@@ -488,8 +526,14 @@ fn run_remove(color: bool) -> Result<(), String> {
         }
     })?;
     if failed {
+        if io::stdout().is_terminal() {
+            println!();
+        }
         trailing_blank();
         std::process::exit(1);
+    }
+    if io::stdout().is_terminal() {
+        println!();
     }
     Ok(())
 }
@@ -522,7 +566,7 @@ fn run_view(
     }
     let (text, missing) = {
         let _dots = render::Dots::start();
-        let missing = !path.is_dir();
+        let missing = !path.join(".managed-repo").is_file();
         let template_in_use = crate::template::use_template(&config)?
             .as_ref()
             .and_then(|folder| crate::template::read_version(folder));
@@ -1174,6 +1218,30 @@ mod tests {
         let painted = paint_question(&line, true);
         assert!(painted.contains("\u{1b}[97m"));
         assert_eq!(paint_question(&line, false), line);
+    }
+
+    #[test]
+    fn a_folder_without_managed_repo_is_asked_as_having_no_managed_repo() {
+        let dir = tempfile::tempdir().unwrap();
+        let line = missing_prompt(dir.path());
+        assert_eq!(
+            line,
+            format!("{} has no .managed-repo. Do you want to: ", dir.path().display())
+        );
+    }
+
+    #[test]
+    fn remove_parses_optional_target() {
+        let without = Cli::try_parse_from(["repols", "remove"]).unwrap();
+        assert!(matches!(without.command, Some(Command::Remove { target: None })));
+
+        let with_target = Cli::try_parse_from(["repols", "remove", r"D:\proj\mayte\api"]).unwrap();
+        match with_target.command {
+            Some(Command::Remove { target: Some(target) }) => {
+                assert_eq!(target, r"D:\proj\mayte\api");
+            }
+            other => panic!("remove esperado, veio {other:?}"),
+        }
     }
 
     #[test]

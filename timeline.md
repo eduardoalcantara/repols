@@ -2,6 +2,14 @@
 
 Entrada nova no topo.
 
+## 2026-12-13 — detecção de ausência do .managed-repo e remove com argumento
+
+Repos registrados cuja pasta existe mas não contém `.managed-repo` passam a ser tratados como `NOT FOUND` pelo `list`, `view` e `scan`, acionando a pergunta de remoção do registro. O comando `repols remove <alvo>` agora aceita argumento opcional de repositório para remoção direta sem menu interativo.
+
+## 2026-12-13 — linha em branco no list e no scan
+
+No terminal, os comandos `list` e `scan` passam a imprimir uma quebra de linha extra ao final antes de sair, mantendo a linha em branco de respiro entre a saída do programa e o prompt do terminal.
+
 ## 2026-12-13 — melhoria visual nas perguntas e opções de resposta
 
 As linhas de pergunta passam a ser exibidas sempre em branco claro (`\u{1b}[97m`). Na linha de opções (menus horizontais de ações), a opção selecionada fica destacada com fundo em vermelho claro e texto em branco claro, enquanto as opções não selecionadas mantêm fundo padrão e texto em vermelho claro.

@@ -14,7 +14,7 @@ A linha tem, nesta ordem: data e hora, letra do disco no Windows, nome, status, 
 
 A última linha da lista explica as siglas: `GH`, `GL`, `G2`, `GX`, `G!`, `R:!`, `R:`, `L:`, `-`, `*`. Quando o template está instalado, entra uma sigla depois do git: `T` em dia, `T^` atrasado ou entregue, `T?` sem versão, `T!` não usa. `T^` e `T?` ficam amarelos. A legenda diz `T template up to date, T^ outdated, T? no version, T! not used`.
 
-Um caminho que não é mais pasta continua na lista, em vermelho, com status `NOT FOUND`, sem data, sem git e sem barras. A pergunta de tirá-lo do registro vem depois da lista. O destaque começa em `Exit`.
+Um caminho que não é mais pasta, ou que não contém mais `.managed-repo`, continua na lista, em vermelho, com status `NOT FOUND`, sem data, sem git e sem barras. A pergunta de tirá-lo do registro vem depois da lista. O destaque começa em `Exit`.
 
 Um `.managed-repo` de versão antiga aparece com o nome amarelo na lista e na lista `Managed` do `scan`. A pergunta, em branco claro, diz de qual versão para qual: `needs a management update from 0.3.0 to 0.4.0`. O menu é `Exit`, `Skip`, `Update`, `All (x)`, com o botão selecionado em fundo vermelho claro com texto branco claro, e as opções não selecionadas em texto vermelho claro. O destaque começa em `Exit`. `x` é quantos ainda faltam, contando o atual. `Update` grava só esse arquivo: troca o arquivo inteiro quando `implemented_version` está vazio; nos outros, troca as regras e mantém o que já estava preenchido. `All (x)` faz o mesmo com o atual e com os que ainda faltam, e não pergunta de novo. `Skip` deixa o arquivo. Se algum arquivo foi gravado, o fim da execução imprime uma vez o prompt para a IA.
 
@@ -31,6 +31,10 @@ Um `.managed-repo` de versão antiga aparece com o nome amarelo na lista e na li
 ## update
 
 `repols update <pasta>` ou `repols update --all` mostra o plano e pergunta `1` = sim, `0` ou Enter = não. `--quiet` sem `--force` para com erro. O mesmo efeito de gravar, um repo por vez, também aparece no fim do `list` e do `scan`.
+
+## remove
+
+`repols remove` abre a lista interativa de repositórios para escolher quais remover usando Espaço e Enter. `repols remove <alvo>` remove o repositório diretamente do registro (`ListOnly`), sem menus.
 
 ## view
 

@@ -60,7 +60,7 @@ pub fn resolve(target: &str, repos: &[PathBuf]) -> Result<PathBuf, String> {
 }
 
 pub fn render(path: &Path, input: &Input) -> String {
-    let exists = path.is_dir();
+    let exists = path.is_dir() && path.join(".managed-repo").is_file();
     let plain = plain_path(if exists {
         path.canonicalize().unwrap_or_else(|_| path.to_path_buf())
     } else {
