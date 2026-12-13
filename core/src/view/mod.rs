@@ -172,11 +172,17 @@ fn rows(
 }
 
 fn template_value(path: &Path, in_use: Option<&str>, color: bool) -> String {
-    let (text, yellow) = if let Some(version) = in_use {
-        crate::template::status_text(&crate::template::detect(path, version))
-    } else {
-        ("template not found".to_string(), false)
+    let Some(version) = in_use else {
+        return "template not found".to_string();
     };
+    let state = crate::template::detect(path, version);
+    if let crate::template::State::Delivered { repo, delivered } = &state {
+        if repo.is_empty() {
+            let note = "(not implemented)";
+            return format!("{delivered} {}", paint(note, render::LIGHT_YELLOW, color));
+        }
+    }
+    let (text, yellow) = crate::template::status_text(&state);
     if yellow {
         paint(&text, render::LIGHT_YELLOW, color)
     } else {
@@ -516,5 +522,17 @@ mod tests {
         assert!(text.contains(CLI_VERSION));
         assert!(!text.contains("not implemented"));
         assert!(!text.contains("(implemented"));
+    }
+
+    #[test]
+    fn the_template_note_is_yellow_and_the_version_is_not() {
+        let dir = tempfile::tempdir().unwrap();
+        let template = dir.path().join(".repols").join("template");
+        fs::create_dir_all(&template).unwrap();
+        fs::write(template.join(".template-version"), "1.0.0\n").unwrap();
+        let text = template_value(dir.path(), Some("1.0.0"), true);
+        assert!(text.starts_with("1.0.0 "));
+        assert!(text.contains("\u{1b}[93m(not implemented)"));
+        assert!(!text.starts_with('\u{1b}'));
     }
 }

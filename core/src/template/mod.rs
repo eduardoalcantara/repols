@@ -196,7 +196,7 @@ pub fn status_text(state: &State) -> (String, bool) {
         State::Current { version } => (version.clone(), false),
         State::Delivered { repo, delivered } => {
             if repo.is_empty() {
-                (format!("{delivered} (not implemented)"), true)
+                (format!("{delivered} (not implemented)"), false)
             } else {
                 (format!("{repo} ({delivered} delivered in .repols/template)"), false)
             }
@@ -516,7 +516,7 @@ mod tests {
         write_managed(&repo, "1.2.0");
         assert_eq!(
             status_text(&State::Delivered { repo: String::new(), delivered: "1.0.0".into() }),
-            ("1.0.0 (not implemented)".to_string(), true)
+            ("1.0.0 (not implemented)".to_string(), false)
         );
         assert_eq!(detect(&repo, "1.2.0"), State::Current { version: "1.2.0".into() });
         assert_eq!(sigil(&State::Unversioned).text, "T?");

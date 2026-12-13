@@ -2150,4 +2150,12 @@ pode colocar no código e fazer commit
 ### Resposta
 A linha `template` sem `template_version` fica `{versão} (not implemented)`, em amarelo. No mayte: `1.0.0 (not implemented)`. Quando a IA grava `template_version` igual à versão em uso, a linha volta a ser só `1.0.0`.
 
+## Turno 102 — 2026-12-13 17:07 (ed-z2)
+
+### Prompt
+em repols ver a versao está em preto e (not implemented) em amarelo. mas no template está tudo em amarelo.
+
+### Resposta
+O número fica na cor normal e só `(not implemented)` fica amarelo. No mayte: `1.0.0` em preto e `(not implemented)` em amarelo. O executável release foi recompilado. Nada foi commitado.
+
 
