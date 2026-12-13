@@ -2,6 +2,18 @@
 
 Entrada nova no topo.
 
+## 2026-12-13 — coluna do root e prompt da IA
+
+No `view`, o grupo com mais itens da raiz fica na primeira coluna. Empate deixa as pastas. Depois de gravar um `.managed-repo` ou entregar o template, o fim da execução imprime um prompt para colar na IA daquele repo.
+
+## 2026-12-13 — caminho do editor
+
+`repols open <ferramenta> --path <executável>` grava o arquivo usado quando a ferramenta não está no PATH. Nesta máquina o app é `D:\app\dev\cursor\Cursor.exe`. O comando `cursor` é `D:\app\dev\cursor\resources\app\bin\cursor.cmd`.
+
+## 2026-12-13 — abrir o repo
+
+`repols open --default <ferramenta>` grava `cursor`, `grok`, `code`, `codex` ou `claude`. `repols open <repo>` abre com essa ferramenta. `repols open <ferramenta> <repo>` vale só nessa vez.
+
 ## 2026-12-13 — template ainda não aplicado
 
 A linha `template` do `view`, quando `template_version` está vazio, diz `{versão} (not implemented)`.

@@ -17,4 +17,4 @@ Se o fluxo e o código discordarem, vale o código do escopo confirmado. Corrija
 
 ## Ficha
 
-`view`, `show` e `repo` são o mesmo comando. O fluxo está em [`view_flow.md`](view_flow.md). Na ficha, o git sai por extenso. A lista continua com a sigla. O template está em [`template_flow.md`](template_flow.md). A IA do repo alvo aplica `.repols/template/`; o repols só entrega a pasta.
+`view`, `show` e `repo` são o mesmo comando. O fluxo está em [`view_flow.md`](view_flow.md). Na ficha, o git sai por extenso. A lista continua com a sigla. O template está em [`template_flow.md`](template_flow.md). A IA do repo alvo aplica `.repols/template/`; o repols só entrega a pasta. `repols open` abre um repo já registrado; o fluxo está em [`open_flow.md`](open_flow.md).

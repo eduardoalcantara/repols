@@ -1,5 +1,6 @@
 //! Configuração do repols: a lista de repositórios gerenciados.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -23,6 +24,12 @@ pub struct Config {
     /// Recusa da pergunta de template, por repo e versão.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub template_declined: Vec<Declined>,
+    /// Ferramenta de `repols open <repo>`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opener: Option<String>,
+    /// Executável de cada ferramenta, quando ela não está no PATH.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub opener_paths: BTreeMap<String, PathBuf>,
 }
 
 impl Default for Config {
@@ -32,6 +39,8 @@ impl Default for Config {
             template: None,
             template_seen_head: None,
             template_declined: Vec::new(),
+            opener: None,
+            opener_paths: BTreeMap::new(),
         }
     }
 }
@@ -211,6 +220,8 @@ mod tests {
         assert!(loaded.template.is_none());
         assert!(loaded.template_seen_head.is_none());
         assert!(loaded.template_declined.is_empty());
+        assert!(loaded.opener.is_none());
+        assert!(loaded.opener_paths.is_empty());
         assert_eq!(loaded.repos, vec![PathBuf::from("D:/proj/a")]);
     }
 

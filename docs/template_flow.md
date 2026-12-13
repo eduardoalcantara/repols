@@ -38,6 +38,8 @@ Na raiz do mini-repo, `LICENSE`, `LICENSE.md`, `_LICENSE` e `_LICENSE.md` são a
 
 `update --all` percorre só os atrasados. Recusa da versão em uso vira `SKIP`. Com terminal, o menu é `Exit`, `Skip`, `Update`. `--quiet` exige `--force`.
 
+Depois que ao menos um repo recebeu o template, no fim da execução, o repols imprime um prompt para colar na IA desse repo. A frase começa com `Copy this prompt into the AI of {caminho}:`. Vale para `install`, `update`, `update --all` e para a escolha `Apply` no `view`. `Exit` no meio do `--all` ainda mostra o prompt dos que já receberam. Sem entrega, não há prompt.
+
 `repols template path <dir>` grava a chave `template`. A origem da cópia é a pasta que `locate` acha antes de gravar. Pasta ausente é copiada com `.git`. Pasta com a mesma estrutura, por presença dos caminhos, só muda a referência, mesmo com `--copy`. O interior de `.git` não entra na comparação. Sem origem, a pasta corresponde quando tem `.git`, `.template-version` e `template-changes.md`.
 
 Pasta fora da estrutura pergunta `{path} does not match the template. Do you want to: ` com `Exit` e `Replace`. `Replace` troca o conteúdo, com `.git`, e grava a chave. `Exit` não grava. `--copy` faz essa troca sem perguntar. `--reference` só grava quando a estrutura confere: pasta ausente imprime `{path} was not found.` e pasta fora da estrutura imprime `{path} does not match the template.` `--quiet`, ou sem terminal, não pergunta; se a pergunta seria necessária, imprime `template path with --quiet requires --copy`.

@@ -36,11 +36,19 @@ Um `.managed-repo` de versão antiga aparece com o nome amarelo na lista e na li
 
 `repols view <alvo>` mostra a ficha de um repositório registrado. `repols show` e `repols repo` fazem o mesmo. O alvo é o nome, o caminho ou um pedaço final do caminho. Se mais de um servir, o repols lista os caminhos e para.
 
-A ficha é uma tabela de duas colunas. Abaixo, `ROOT` lista as pastas e os arquivos da raiz, com data e hora. `.git` não aparece. Em terminal estreito, pastas e arquivos saem um bloco depois do outro.
+A ficha é uma tabela de duas colunas. Abaixo, `ROOT` lista as pastas e os arquivos da raiz, com data e hora. `.git` não aparece. O grupo com mais itens fica na primeira coluna. Empate deixa as pastas primeiro. Em terminal estreito, os dois blocos saem um depois do outro.
 
 `--fetch` consulta o remoto antes. `--wrap` quebra o valor na largura do terminal. `--max-col-width <n>` limita essa coluna e também quebra. `--quiet` mostra a ficha e o texto das perguntas, sem menu.
 
 As perguntas do fim do `list` também aparecem aqui, para esse repo: caminho ausente, e versão antiga do `.managed-repo`. Depois, se couber, a pergunta de template. `Don't ask again` guarda a recusa para a versão atual do template. A linha `template` continua aparecendo. Quando o template sobe de versão, a pergunta volta. `Exit` só sai.
+
+## open
+
+`repols open --default cursor` grava a ferramenta. As ferramentas são `cursor`, `grok`, `code`, `codex` e `claude`. `repols open mayte` abre o repo com a ferramenta gravada. `repols open code mayte` usa `code` só nessa vez.
+
+O alvo é o mesmo do `view`: nome, caminho ou pedaço final. Se mais de um servir, o repols lista os caminhos e para. Sem ferramenta gravada, pede `repols open --default cursor`.
+
+`cursor` e `code` abrem a pasta e devolvem o prompt. `grok`, `codex` e `claude` ficam no terminal até sair. Se o comando não estiver no PATH, grave o arquivo com `repols open cursor --path <executável>`. Nas próximas aberturas o repols usa esse arquivo.
 
 ## template
 

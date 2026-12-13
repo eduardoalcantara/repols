@@ -29,3 +29,5 @@ Na lista, o nome desse repo sai amarelo (`93`). No `scan`, o mesmo amarelo fica 
 `update::plan` lista `caminho: versão antiga -> versão do CLI`. Arquivo sem `implemented_version` avisa `This file was not implemented. The update replaces .managed-repo.` Se algum arquivo já tem `implemented_version`, imprime `Section 2 stays where the file was already implemented. Section 1 becomes:` e as regras. `ask_confirm`: `1` grava, `0` ou Enter imprime `SKIP`. `--quiet` sem `--force` devolve erro. `--force` grava sem perguntar.
 
 `update::apply` chama `apply_version`. A `observacao` só entra quando o arquivo já tinha `implemented_version`.
+
+Depois que ao menos um arquivo foi gravado, no fim da execução, o repols imprime um prompt para colar na IA de cada repo atualizado. A frase começa com `Copy this prompt into the AI of {caminho}:`. O mesmo prompt sai no fim do `list`, do `scan` e do `view` quando a escolha `Update` gravou. `Exit` no meio ainda mostra o prompt dos que já foram gravados. Sem gravação, não há prompt.

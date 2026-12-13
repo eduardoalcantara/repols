@@ -1,0 +1,38 @@
+# Abrir — fluxo interno
+
+`repols open` abre um repositório já registrado. O alvo resolve como no `view`: nome, caminho ou pedaço final. Mais de um resultado lista os caminhos e para. Pasta que não existe mais não abre.
+
+## Comandos
+
+| Comando | Efeito |
+|---|---|
+| `repols open --default <ferramenta>` | Grava a ferramenta no config, campo `opener`. Não abre repo. |
+| `repols open <repo>` | Abre com o `opener` gravado. |
+| `repols open <ferramenta> <repo>` | Abre com essa ferramenta só nessa vez. O `opener` fica. |
+| `repols open <ferramenta> --path <executável>` | Grava o executável dessa ferramenta no campo `opener_paths`. Não abre repo. |
+
+Um argumento só é o repo, mesmo quando o texto é `cursor` ou `code`. `--default` junto com um repo para, sem gravar e sem abrir. Sem `opener`, `repols open <repo>` para e pede `repols open --default cursor`.
+
+Ferramenta fora da lista para. A lista é `cursor`, `grok`, `code`, `codex`, `claude`.
+
+Config antigo sem `opener` continua carregando.
+
+## Como cada ferramenta recebe a pasta
+
+| Ferramenta | Processo | Terminal |
+|---|---|---|
+| `cursor` | `cursor <pasta>` | devolve o prompt quando o comando termina |
+| `code` | `code <pasta>` | devolve o prompt quando o comando termina |
+| `grok` | `grok --cwd <pasta>` | fica até o agente sair |
+| `codex` | `codex -C <pasta>` | fica até o agente sair |
+| `claude` | `claude`, com o diretório de trabalho na pasta | fica até o agente sair |
+
+`claude` não recebe a pasta como argumento, para o caminho não virar prompt. `cursor` abre o app. `grok` é o agente de terminal. O comando do VS Code é `code`.
+
+O repols espera o processo terminar. Sem caminho gravado, procura o nome no PATH. Se não achar, a mensagem é `{nome} was not found.` Com caminho gravado, o processo é esse arquivo. Se o arquivo sumiu, a mensagem diz que não é um arquivo.
+
+`--path` exige o nome da ferramenta e um arquivo que exista. Junto com um repo, ou junto com `--default`, para sem gravar. Ao gravar, a tela diz `Opener {ferramenta} is {arquivo}.`
+
+Antes de abrir, a tela diz `Opening {pasta} with {ferramenta}.` Se houver caminho gravado, o segundo campo é esse arquivo. Ao gravar o padrão, diz `Default opener is {ferramenta}.`
+
+O `update` não abre o repo.

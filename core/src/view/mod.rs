@@ -266,13 +266,11 @@ pub fn root_block(path: &Path, width: usize) -> String {
     } else if files.is_empty() {
         column("FOLDERS", &folders).join("\n")
     } else if width < 70 {
-        format!(
-            "{}\n\n{}",
-            column("FOLDERS", &folders).join("\n"),
-            column("FILES", &files).join("\n")
-        )
+        let (first, second) = ordered_columns(&folders, &files);
+        format!("{}\n\n{}", first.join("\n"), second.join("\n"))
     } else {
-        side_by_side(&column("FOLDERS", &folders), &column("FILES", &files))
+        let (left, right) = ordered_columns(&folders, &files);
+        side_by_side(&left, &right)
     };
     if body.is_empty() {
         title
@@ -319,6 +317,15 @@ fn root_entries(path: &Path) -> (Vec<Item>, Vec<Item>) {
     folders.sort_by(by_name);
     files.sort_by(by_name);
     (folders, files)
+}
+
+/// O grupo maior fica na primeira coluna. Empate deixa as pastas primeiro.
+fn ordered_columns(folders: &[Item], files: &[Item]) -> (Vec<String>, Vec<String>) {
+    if files.len() > folders.len() {
+        (column("FILES", files), column("FOLDERS", folders))
+    } else {
+        (column("FOLDERS", folders), column("FILES", files))
+    }
 }
 
 fn column(title: &str, items: &[Item]) -> Vec<String> {
@@ -427,6 +434,21 @@ mod tests {
         assert!(narrow.lines().all(|line| !(line.contains("docs/") && line.contains("readme.md"))));
         assert!(narrow.contains("FOLDERS"));
         assert!(narrow.contains("FILES"));
+        let header = wide.lines().find(|line| line.contains("FOLDERS") && line.contains("FILES")).unwrap();
+        assert!(header.find("FOLDERS") < header.find("FILES"));
+    }
+
+    #[test]
+    fn the_larger_root_kind_takes_the_first_column() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::create_dir(dir.path().join("docs")).unwrap();
+        fs::write(dir.path().join("a.txt"), "a").unwrap();
+        fs::write(dir.path().join("b.txt"), "b").unwrap();
+        fs::write(dir.path().join("c.txt"), "c").unwrap();
+        let text = root_block(dir.path(), 100);
+        let header = text.lines().find(|line| line.contains("FILES") && line.contains("FOLDERS")).unwrap();
+        assert!(header.find("FILES") < header.find("FOLDERS"));
+        assert!(text.lines().any(|line| line.starts_with("c.txt")));
     }
 
     #[test]

@@ -2158,4 +2158,78 @@ em repols ver a versao está em preto e (not implemented) em amarelo. mas no tem
 ### Resposta
 O número fica na cor normal e só `(not implemented)` fica amarelo. No mayte: `1.0.0` em preto e `(not implemented)` em amarelo. O executável release foi recompilado. Nada foi commitado.
 
+## Turno 103 — 2026-12-13 17:12 (ed-z2)
+
+### Prompt
+agora que o Cursor é Grok Build, o comando cursor.exe mudou?
+
+### Resposta
+Nesta instalação o app continua `Cursor.exe` em `D:\app\dev\cursor\Cursor.exe` (versão 3.34.8). O comando de terminal `cursor` continua: `cursor.cmd` chama esse executável. A mesma pasta agora também tem `grok-build`, que abre o mesmo `Cursor.exe`. O agente de terminal é outro programa: a documentação chama o comando de `grok`, com `agent` ainda válido. Aqui `grok` não está instalado; no PATH estão `agent` e `cursor-agent` em `d:\app\dev\cursor-agent`.
+
+## Turno 104 — 2026-12-13 17:13 (ed-z2)
+
+### Prompt
+estou ponderando adicionar o parametro `repols cursor|grok|vscode|codex|claude <repo>` para agilizar a abertura do repo, depois de atualizar coisas nele, o que voce acha?
+
+### Resposta
+Vale. O ganho é o repols já saber qual pasta o nome aponta. Depois de atualizar o modelo ou o template, o passo seguinte é abrir essa pasta para a IA implementar.
+
+Eu deixaria isso num comando `open`, com a ferramenta como argumento: `repols open cursor <repo>`, e o mesmo para `grok`, `code`, `codex` e `claude`. O alvo resolve como no `view`.
+
+`cursor` abre o app (o mesmo que `grok-build`). `grok` é o agente de terminal. `code` é o comando do VS Code. `claude` e `codex` tomam o terminal; `cursor` e `code` devolvem o prompt. O repols dispara o executável que estiver no PATH e encerra. Se o executável não existir, diz o nome e sai. O `update` continua só gravando.
+
+`repols cursor <repo>` é mais curto e põe cada ferramenta ao lado de `list` e `view`. Por isso eu prefiro `open`. Se quiser a forma curta, dá para fazer. Antes de virar spec, confirma o formato e a lista de nomes.
+
+## Turno 105 — 2026-12-13 17:18 (ed-z2)
+
+### Prompt
+implemente, mas implemente tambem `repols open --default <cursor>` para que assim `repols open <repo>` já abra o padrão que eu escolhi.
+
+### Resposta
+`repols open` está no executável release.
+
+`repols open --default cursor` grava a ferramenta. Os nomes são `cursor`, `grok`, `code`, `codex` e `claude`. `repols open mayte` abre com a ferramenta gravada. `repols open code mayte` usa `code` só nessa vez e deixa o padrão.
+
+O alvo é o mesmo do `view`. Sem padrão gravado, a mensagem pede `repols open --default cursor`.
+
+`cursor` e `code` recebem a pasta e devolvem o prompt. `grok` recebe `--cwd`, `codex` recebe `-C`, e `claude` abre com o diretório de trabalho na pasta. Se o comando não está no PATH, o repols diz o nome.
+
+A escolha fica no campo `opener` do config. O config atual não foi alterado. 109 testes passaram. Nada foi commitado. Para usar: `repols open --default cursor` e depois `repols open <repo>`.
+
+## Turno 106 — 2026-12-13 17:33 (ed-z2)
+
+### Prompt
+onde está o executável do cursor hoje? o repols não o encontra. Precisamos de um `repols open <editor> --path <path>` - isso deve ajudar quando o editor não estiver no path
+
+### Resposta
+O app está em `D:\app\dev\cursor\Cursor.exe`. Esse arquivo não está no PATH. O comando que abre a pasta e devolve o prompt é `D:\app\dev\cursor\resources\app\bin\cursor.cmd`. O repols procura o nome `cursor` no PATH. Se o terminal não tiver essa pasta, a mensagem é `cursor was not found.`
+
+`repols open cursor --path D:\app\dev\cursor\resources\app\bin\cursor.cmd` grava esse arquivo. A próxima abertura de `cursor` usa ele. O config ainda não foi alterado. 111 testes passaram. O release foi recompilado. Nada foi commitado.
+
+## Turno 108 — 2026-12-13 17:55 (ed-z2)
+
+### Prompt
+Veja como ficou o view de mayte depois de a IA implementa tudo. Perceba também que como há mais arquivos do que diretórios, parte dos arquivos no "dir" caiu para a primeira coluna. Talvez o repols deve fazer duas coisas: 1. o que tiver em maior quantidade vai para a primeira coluna. 2. quando ao menos um .managed-repo for atualizado, ou um repo receber o template, o repols sugere no final um prompt para colar na IA do repo.
+
+### Resposta
+No mayte agora a primeira coluna é `FILES` (18) e a segunda é `FOLDERS` (14). Os quatro arquivos que sobram ficam em `FILES`. Empate continua com as pastas primeiro.
+
+O prompt só sai depois de uma gravação. Atualizar o `.managed-repo` imprime o texto que manda ler `AGENTS.md` e `.managed-repo`, preencher os campos e marcar `implemented`. Entregar ou atualizar o template imprime o texto que manda ler `template-changes.md`, tirar um `_` e rodar a validação. Os dois começam com `Copy this prompt into the AI of {caminho}:`. Este `repo mayte` não gravou nada, então não mostrou prompt. 113 testes passaram. O release foi recompilado. Nada foi commitado.
+
+## Turno 109 — 2026-12-13 18:01 (ed-z2)
+
+### Prompt
+No caso mayte, a propria IA entendeu que deveria fazer merge do ./AGENTS.me e .repols/template/_AGENTS.md - isso veio da inteligencia dela ou já estava nas regras do .managed-repo?
+
+### Resposta
+Veio das regras, aplicadas por ela a esse par de nomes. O `.managed-repo` não cita `AGENTS.md`. Diz que, ao trazer um arquivo, tira exatamente um `_` do início do nome, e que arquivo que o repo já tem é mesclado, não sobrescrito. `_AGENTS.md` vira `AGENTS.md`. O mayte já tinha `AGENTS.md`, então a regra manda mesclar. O `template-changes.md` da 1.0.0 repete o `_` e o conflito, e também não nomeia o arquivo.
+
+## Turno 110 — 2026-12-13 18:02 (ed-z2)
+
+### Prompt
+Ok, minha preocupação era a IA sobrescrever AGENTS.md o que sumiria com a regra de sempre olhar e respeitar .managed-repo
+
+### Resposta
+A frase continua no `AGENTS.md` do mayte, logo abaixo do título. O `_AGENTS.md` do template não a tem. Sobrescrever o arquivo a apagaria. A regra que impediu isso é a geral: arquivo que o repo já tem é mesclado, não sobrescrito, e em conflito a regra local vence e a IA pergunta. Nenhuma frase do `.managed-repo` cita essa sentença pelo nome.
+
 

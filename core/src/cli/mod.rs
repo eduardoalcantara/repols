@@ -99,6 +99,19 @@ pub enum Command {
         #[command(subcommand)]
         action: Option<TemplateCommand>,
     },
+    /// Opens a managed repository in an editor or agent.
+    Open {
+        /// Saves the tool used by `repols open <repo>`.
+        #[arg(long, value_name = "TOOL")]
+        default: Option<String>,
+        /// Saves the executable used for this tool when it is not on PATH.
+        #[arg(long, value_name = "EXE")]
+        path: Option<String>,
+        /// A repository, or a tool when a repository follows.
+        tool_or_repo: Option<String>,
+        /// Repository, when the previous argument is the tool.
+        repo: Option<String>,
+    },
 }
 
 #[derive(Debug, Subcommand)]
@@ -189,7 +202,8 @@ pub fn run() -> Result<(), String> {
             print!("{}", render::render_marked(&repos, layout, &update_paths(&outdated)));
             let ask = io::stdout().is_terminal();
             if review_missing(&missing, color, ask)? {
-                review_updates(&outdated, color, ask)?;
+                let (_proceed, updated) = review_updates(&outdated, color, ask)?;
+                print_management_prompts(&updated);
             }
             Ok(())
         }
@@ -205,6 +219,10 @@ pub fn run() -> Result<(), String> {
             run_view(target, fetch, quiet, wrap, max_col_width, color)
         }
         Some(Command::Template { pull, quiet, action }) => run_template(pull, quiet, action, color),
+        Some(Command::Open { default, path, tool_or_repo, repo }) => {
+            let args = [tool_or_repo, repo].into_iter().flatten().collect::<Vec<_>>();
+            crate::open::run(default.as_deref(), path.as_deref(), &args, &Config::path())
+        }
     }
 }
 
@@ -254,7 +272,8 @@ fn run_scan(path: Option<String>, quiet: bool, force: bool, color: bool) -> Resu
     })?;
     let ask = io::stdout().is_terminal();
     if review_missing(&missing, color, ask)? {
-        review_updates(&outdated, color, ask)?;
+        let (_proceed, updated) = review_updates(&outdated, color, ask)?;
+        print_management_prompts(&updated);
     }
     if failed {
         trailing_blank();
@@ -295,15 +314,16 @@ fn review_missing(missing: &[std::path::PathBuf], color: bool, ask: bool) -> Res
     Ok(true)
 }
 
-fn review_updates(outdated: &[Outdated], color: bool, ask: bool) -> Result<bool, String> {
+fn review_updates(outdated: &[Outdated], color: bool, ask: bool) -> Result<(bool, Vec<std::path::PathBuf>), String> {
+    let mut updated = Vec::new();
     if outdated.is_empty() {
-        return Ok(true);
+        return Ok((true, updated));
     }
     if !ask {
         for item in outdated {
             println!("{}", update_prompt(&item.path, &item.from, CLI_VERSION));
         }
-        return Ok(true);
+        return Ok((true, updated));
     }
     println!();
     for (index, item) in outdated.iter().enumerate() {
@@ -313,7 +333,7 @@ fn review_updates(outdated: &[Outdated], color: bool, ask: bool) -> Result<bool,
         println!("{}", paint_update(&update_prompt(&item.path, &item.from, CLI_VERSION), color));
         println!();
         match menu::ask_update(color)? {
-            UpdateChoice::Exit => return Ok(false),
+            UpdateChoice::Exit => return Ok((false, updated)),
             UpdateChoice::Skip => {}
             UpdateChoice::Update => {
                 println!();
@@ -322,6 +342,7 @@ fn review_updates(outdated: &[Outdated], color: bool, ask: bool) -> Result<bool,
                     Ok(_) => {
                         let line = format!("{} is updated.", item.path.display());
                         println!("{}", paint_outcome(&line, true, color));
+                        updated.push(item.path.clone());
                     }
                     Err(error) => {
                         let line = format!("{} could not be updated because:", item.path.display());
@@ -332,7 +353,7 @@ fn review_updates(outdated: &[Outdated], color: bool, ask: bool) -> Result<bool,
             }
         }
     }
-    Ok(true)
+    Ok((true, updated))
 }
 
 struct Outdated {
@@ -488,8 +509,15 @@ fn run_view(
         review_missing(std::slice::from_ref(&path), color, ask)?;
         return Ok(());
     }
-    if review_updates(&outdated_repos(std::slice::from_ref(&path)), color, ask)? {
-        review_template(&path, color, ask)?;
+    let (proceed, updated) = review_updates(&outdated_repos(std::slice::from_ref(&path)), color, ask)?;
+    let delivered = if proceed {
+        review_template(&path, color, ask)?
+    } else {
+        false
+    };
+    print_management_prompts(&updated);
+    if delivered {
+        print_template_prompts(std::slice::from_ref(&path));
     }
     Ok(())
 }
@@ -511,25 +539,25 @@ fn attach_template(repos: &mut [crate::domain::ManagedRepo]) -> Result<(), Strin
     Ok(())
 }
 
-fn review_template(path: &std::path::Path, color: bool, ask: bool) -> Result<(), String> {
+fn review_template(path: &std::path::Path, color: bool, ask: bool) -> Result<bool, String> {
     let config = Config::load()?;
     let Some(folder) = crate::template::use_template(&config)? else {
-        return Ok(());
+        return Ok(false);
     };
     let Some(version) = crate::template::read_version(&folder) else {
-        return Ok(());
+        return Ok(false);
     };
     if config.template_declined(path, &version) {
-        return Ok(());
+        return Ok(false);
     }
     let state = crate::template::detect(path, &version);
     let Some(prompt) = template_prompt(path, &state) else {
-        return Ok(());
+        return Ok(false);
     };
     let yellow = !matches!(state, crate::template::State::Unused);
     if !ask {
         println!("{prompt}");
-        return Ok(());
+        return Ok(false);
     }
     println!();
     let line = if yellow { paint_update(&prompt, color) } else { prompt.clone() };
@@ -541,12 +569,14 @@ fn review_template(path: &std::path::Path, color: bool, ask: bool) -> Result<(),
         &menu::TEMPLATE_UPDATE_ACTIONS
     };
     match menu::ask_template(actions, color)? {
-        menu::TemplateChoice::Exit => Ok(()),
-        menu::TemplateChoice::Decline => crate::template::record_decline(&Config::path(), path, &version),
+        menu::TemplateChoice::Exit => Ok(false),
+        menu::TemplateChoice::Decline => {
+            crate::template::record_decline(&Config::path(), path, &version)?;
+            Ok(false)
+        }
         menu::TemplateChoice::Apply => {
             println!();
-            report_delivery(path, &folder, color)?;
-            Ok(())
+            Ok(report_delivery(path, &folder, color)?)
         }
     }
 }
@@ -763,6 +793,7 @@ fn deliver_named(target: &str, purpose: crate::template::Purpose, color: bool) -
         trailing_blank();
         std::process::exit(1);
     }
+    print_template_prompts(std::slice::from_ref(&repo));
     Ok(())
 }
 
@@ -791,6 +822,7 @@ fn update_template(
     let version = crate::template::read_version(&folder).ok_or_else(|| "the template has no .template-version".to_string())?;
     let mut failed = false;
     let mut considered = false;
+    let mut delivered = Vec::new();
     for path in &config.repos {
         if !path.is_dir() {
             continue;
@@ -812,16 +844,22 @@ fn update_template(
             println!("{}", paint_update(&prompt, color));
             println!();
             match menu::ask_update(color)? {
-                UpdateChoice::Exit => return Ok(()),
+                UpdateChoice::Exit => {
+                    print_template_prompts(&delivered);
+                    return Ok(());
+                }
                 UpdateChoice::Skip => continue,
                 UpdateChoice::Update => {}
             }
             println!();
         }
-        if !report_delivery(path, &folder, color)? {
+        if report_delivery(path, &folder, color)? {
+            delivered.push(path.clone());
+        } else {
             failed = true;
         }
     }
+    print_template_prompts(&delivered);
     if !considered {
         println!("No repository needs a template update.");
     }
@@ -864,7 +902,42 @@ fn run_update(path: Option<String>, all: bool, quiet: bool, force: bool) -> Resu
     }
     update::apply(&plans, crate::domain::CLI_VERSION)?;
     println!("OK");
+    print_management_prompts(&plans.iter().map(|plan| plan.path.clone()).collect::<Vec<_>>());
     Ok(())
+}
+
+fn print_management_prompts(paths: &[std::path::PathBuf]) {
+    for path in paths {
+        println!();
+        println!("{}", management_ai_prompt(path));
+    }
+}
+
+fn print_template_prompts(paths: &[std::path::PathBuf]) {
+    for path in paths {
+        println!();
+        println!("{}", template_ai_prompt(path));
+    }
+}
+
+fn management_ai_prompt(path: &std::path::Path) -> String {
+    format!(
+        "\
+Copy this prompt into the AI of {}:
+
+Read AGENTS.md and .managed-repo at the root. Follow the rules in .managed-repo. Read observacao and do not edit it. Fill every empty field. When you finish implementing this file, set implemented to true. Do not set it back to false. Set implemented_version to the same value as version. Show what you will change and apply only after a yes.",
+        path.display()
+    )
+}
+
+fn template_ai_prompt(path: &std::path::Path) -> String {
+    format!(
+        "\
+Copy this prompt into the AI of {}:
+
+Read AGENTS.md and .managed-repo. The template is in .repols/template. Read the sections of .repols/template/template-changes.md above template_version. Compare them with this repository, show what you will change, and apply only after a yes. Copy a missing file whole. Merge a file this repository already has. Strip exactly one leading _ from the name. On a conflict, the local rule of this repository wins, and you ask. When finished, write template_version and commit it together with .repols/template. Then run scripts/validation/validate-structure.ps1 or scripts/validation/validate-structure.sh.",
+        path.display()
+    )
 }
 
 fn ask_confirm() -> Result<bool, String> {
@@ -903,11 +976,70 @@ mod tests {
         assert!(help.contains("remove"));
         assert!(help.contains("template"));
         assert!(help.contains("view"));
+        assert!(help.contains("open"));
         assert!(help.contains("show"));
         assert!(help.contains("repo"));
         assert!(help.contains("--no-color"));
         assert!(help.ends_with('\n'));
         assert!(!help.ends_with("\n\n"));
+    }
+
+    #[test]
+    fn the_ai_prompts_name_the_repo_and_the_rules() {
+        let path = std::path::Path::new(r"D:\proj\mayte");
+        let management = management_ai_prompt(path);
+        assert!(management.contains(r"D:\proj\mayte"));
+        assert!(management.contains("set implemented to true"));
+        assert!(management.contains("implemented_version"));
+        assert!(management.contains("do not edit it"));
+        let template = template_ai_prompt(path);
+        assert!(template.contains("template-changes.md"));
+        assert!(template.contains("Strip exactly one leading _"));
+        assert!(template.contains("validate-structure.ps1"));
+    }
+
+    #[test]
+    fn open_parses_the_default_the_repo_and_the_tool() {
+        let saved = Cli::try_parse_from(["repols", "open", "--default", "cursor"]).unwrap();
+        match saved.command {
+            Some(Command::Open { default, path, tool_or_repo, repo }) => {
+                assert_eq!(default.as_deref(), Some("cursor"));
+                assert!(path.is_none());
+                assert!(tool_or_repo.is_none());
+                assert!(repo.is_none());
+            }
+            other => panic!("open esperado, veio {other:?}"),
+        }
+        let repo = Cli::try_parse_from(["repols", "open", "mayte"]).unwrap();
+        match repo.command {
+            Some(Command::Open { default, path, tool_or_repo, repo }) => {
+                assert!(default.is_none());
+                assert!(path.is_none());
+                assert_eq!(tool_or_repo.as_deref(), Some("mayte"));
+                assert!(repo.is_none());
+            }
+            other => panic!("open esperado, veio {other:?}"),
+        }
+        let once = Cli::try_parse_from(["repols", "open", "code", "mayte"]).unwrap();
+        match once.command {
+            Some(Command::Open { default, path, tool_or_repo, repo }) => {
+                assert!(default.is_none());
+                assert!(path.is_none());
+                assert_eq!(tool_or_repo.as_deref(), Some("code"));
+                assert_eq!(repo.as_deref(), Some("mayte"));
+            }
+            other => panic!("open esperado, veio {other:?}"),
+        }
+        let pointed = Cli::try_parse_from(["repols", "open", "cursor", "--path", r"D:\app\dev\cursor\resources\app\bin\cursor.cmd"]).unwrap();
+        match pointed.command {
+            Some(Command::Open { default, path, tool_or_repo, repo }) => {
+                assert!(default.is_none());
+                assert_eq!(path.as_deref(), Some(r"D:\app\dev\cursor\resources\app\bin\cursor.cmd"));
+                assert_eq!(tool_or_repo.as_deref(), Some("cursor"));
+                assert!(repo.is_none());
+            }
+            other => panic!("open esperado, veio {other:?}"),
+        }
     }
 
     #[test]
