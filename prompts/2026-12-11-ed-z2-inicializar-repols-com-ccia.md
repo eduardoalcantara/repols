@@ -2111,4 +2111,43 @@ O CLI e o `.managed-repo` novo estão em `0.3.0`. Aceitar a atualização de um 
 
 O mayte, ainda em `0.2.0`, passa a mostrar `0.2.0 (needs update to 0.3.0)`. Ao aceitar, o arquivo nasce como `0.3.0` e o `view` seguinte mostra `0.3.0 (not implemented)`. O arquivo do mayte não foi mexido. O executável release foi recompilado. Nada foi commitado.
 
+## Turno 98 — 2026-12-13 17:01 (ed-z2)
+
+### Prompt
+Agora temos:
+```
+│ repols ver  │ 0.3.0 (not implemented)                            │
+│ template    │ 1.0.0 delivered in .repols/template                │
+```
+quando eu mandar a IA em Mayte, como ficará a mensagem de template?
+
+### Resposta
+Enquanto `template_version` estiver vazio, a linha continua `1.0.0 delivered in .repols/template`.
+
+A IA lê a seção `1.0.0` de `.repols/template/template-changes.md`, mostra o que pretende mudar e só aplica depois de um sim. Ao terminar, grava `template_version = 1.0.0`. A linha passa a ser `1.0.0`.
+
+## Turno 99 — 2026-12-13 17:03 (ed-z2)
+
+### Prompt
+o que eu perguntei é como ficará a mensagem em view de repols depois que a IA do repo alvo implementar o template
+
+### Resposta
+A linha fica `1.0.0`.
+
+## Turno 100 — 2026-12-13 17:04 (ed-z2)
+
+### Prompt
+Certo, enquanto não estiver implementado, você acha que deveria ficar escrito (not implemented) assim como você fez no campo repols ver?
+
+### Resposta
+Sim. As duas linhas estão no mesmo ponto: a versão já está no repo e a IA ainda não aplicou. A do template deve usar o mesmo texto. No mayte ficaria `1.0.0 (not implemented)`. Isso ainda não foi para o código.
+
+## Turno 101 — 2026-12-13 17:05 (ed-z2)
+
+### Prompt
+pode colocar no código e fazer commit
+
+### Resposta
+A linha `template` sem `template_version` fica `{versão} (not implemented)`, em amarelo. No mayte: `1.0.0 (not implemented)`. Quando a IA grava `template_version` igual à versão em uso, a linha volta a ser só `1.0.0`.
+
 

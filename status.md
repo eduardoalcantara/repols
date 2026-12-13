@@ -67,6 +67,7 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Mudanças recentes
 
+- 2026-12-13: a linha `template` sem `template_version` diz `{versão} (not implemented)`.
 - 2026-12-13: o modelo do `.managed-repo` é `0.3.0`. Aceitar a atualização de um arquivo `not implemented` troca o arquivo inteiro.
 - 2026-12-13: `.managed-repo` ganha `implemented` e `implemented_version`. O `view` mostra quando a IA ainda não terminou essa versão.
 - 2026-12-13: a legenda da lista diz `T template up to date`. `T^`, `T?` e `T!` ficam sem repetir a palavra.

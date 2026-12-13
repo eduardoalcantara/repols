@@ -2,6 +2,10 @@
 
 Entrada nova no topo.
 
+## 2026-12-13 — template ainda não aplicado
+
+A linha `template` do `view`, quando `template_version` está vazio, diz `{versão} (not implemented)`.
+
 ## 2026-12-13 — modelo 0.3.0
 
 O CLI e o `.managed-repo` passam a `0.3.0`. Aceitar a atualização de um arquivo sem `implemented_version` grava um arquivo novo, sem a frase de `observacao`. Arquivo que já tem `implemented_version` continua só trocando as regras.

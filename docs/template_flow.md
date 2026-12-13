@@ -21,7 +21,7 @@ A versão em uso é a primeira linha de `.template-version`.
 | Estado | Sigla | Linha no `view` |
 |---|---|---|
 | em dia | `T` | a versão |
-| entregue | `T^` amarelo | `{repo} ({versão} delivered in .repols/template)` |
+| entregue | `T^` amarelo | sem `template_version`: `{versão} (not implemented)`, em amarelo. Com versão antiga: `{antiga} ({versão} delivered in .repols/template)` |
 | atrasado | `T^` amarelo | `{repo} (update to {versão} available)` |
 | sem versão | `T?` amarelo | `not versioned (looks like the template)` |
 | não usa | `T!` | `not used` |
