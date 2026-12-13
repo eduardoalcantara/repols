@@ -61,7 +61,7 @@ Todas as propostas desta spec foram confirmadas em 2026-12-13.
 ### Onde o repols encontra o template
 
 - Pasta da instalação, acima.
-- O `repols.json` pode guardar outro caminho (chave `template`), para quem desenvolve usar `core/template/` direto.
+- O `repols.json` pode guardar outro caminho (chave `template`), para quem desenvolve usar `core/template/` direto. O comando que grava e apaga essa chave é a spec 09.
 - Sem template encontrado, a sigla do `list` não aparece, o `view` mostra `template not found`, e ninguém pergunta.
 
 ### Comando `repols template`

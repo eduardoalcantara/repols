@@ -251,6 +251,155 @@ pub fn clear_decline(config_path: &Path, repo: &Path) -> Result<(), String> {
     config.save_to(config_path)
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PathMode {
+    Passive,
+    Copy,
+    Reference,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PathPlan {
+    /// A pasta já tem a estrutura. Só grava a chave.
+    Save,
+    /// Copia ou substitui, com `.git`, e grava a chave.
+    Copy,
+    /// Pasta fora da estrutura. A pergunta é `Exit` ou `Replace`.
+    Ask,
+    /// `--reference` e a pasta não existe.
+    NotFound,
+    /// `--reference` e a pasta não tem a estrutura.
+    Mismatch,
+    /// A cópia não tem origem.
+    NoSource,
+}
+
+/// O que `repols template path` faz antes de gravar a chave.
+pub fn plan_path(source: Option<&Path>, dest: &Path, mode: PathMode) -> PathPlan {
+    let present = dest.exists();
+    let matches = source
+        .map(|folder| dest.is_dir() && same_structure(folder, dest))
+        .unwrap_or_else(|| dest.is_dir() && control_structure(dest));
+    match mode {
+        PathMode::Reference if !present => PathPlan::NotFound,
+        PathMode::Reference if matches => PathPlan::Save,
+        PathMode::Reference => PathPlan::Mismatch,
+        PathMode::Copy | PathMode::Passive if matches => PathPlan::Save,
+        PathMode::Copy | PathMode::Passive if source.is_none() => PathPlan::NoSource,
+        PathMode::Copy => PathPlan::Copy,
+        PathMode::Passive if !present => PathPlan::Copy,
+        PathMode::Passive => PathPlan::Ask,
+    }
+}
+
+/// Presença dos caminhos da origem. O interior de `.git` não entra.
+pub fn same_structure(source: &Path, dest: &Path) -> bool {
+    paths_present(source, dest, true)
+}
+
+fn control_structure(dest: &Path) -> bool {
+    dest.join(".git").is_dir()
+        && dest.join(".template-version").is_file()
+        && dest.join("template-changes.md").is_file()
+}
+
+fn paths_present(source: &Path, dest: &Path, root: bool) -> bool {
+    let Ok(read) = fs::read_dir(source) else {
+        return false;
+    };
+    for entry in read {
+        let Ok(entry) = entry else {
+            return false;
+        };
+        let Ok(kind) = entry.file_type() else {
+            return false;
+        };
+        let target = dest.join(entry.file_name());
+        if root && entry.file_name() == ".git" {
+            if !target.is_dir() {
+                return false;
+            }
+            continue;
+        }
+        if kind.is_symlink() {
+            if !target.exists() || target.is_dir() {
+                return false;
+            }
+        } else if kind.is_dir() {
+            if !target.is_dir() || !paths_present(&entry.path(), &target, false) {
+                return false;
+            }
+        } else if !target.is_file() {
+            return false;
+        }
+    }
+    true
+}
+
+/// Copia a árvore inteira, inclusive `.git`. Se o destino existe, o conteúdo é trocado.
+pub fn copy_tree(from: &Path, to: &Path) -> Result<(), String> {
+    if to.is_dir() {
+        let read = fs::read_dir(to).map_err(|error| format!("read {}: {error}", to.display()))?;
+        for entry in read {
+            let entry = entry.map_err(|error| format!("read {}: {error}", to.display()))?;
+            remove_tree(&entry.path())?;
+        }
+    } else if to.exists() {
+        remove_tree(to)?;
+    }
+    copy_all(from, to)
+}
+
+fn copy_all(from: &Path, to: &Path) -> Result<(), String> {
+    fs::create_dir_all(to).map_err(|error| format!("create {}: {error}", to.display()))?;
+    let read = fs::read_dir(from).map_err(|error| format!("read {}: {error}", from.display()))?;
+    for entry in read {
+        let entry = entry.map_err(|error| format!("read {}: {error}", from.display()))?;
+        let target = to.join(entry.file_name());
+        let kind = entry.file_type().map_err(|error| format!("read {}: {error}", entry.path().display()))?;
+        if kind.is_dir() && !kind.is_symlink() {
+            copy_all(&entry.path(), &target)?;
+        } else {
+            if let Some(parent) = target.parent() {
+                fs::create_dir_all(parent).map_err(|error| format!("create {}: {error}", parent.display()))?;
+            }
+            fs::copy(entry.path(), &target).map_err(|error| format!("copy {}: {error}", entry.path().display()))?;
+        }
+    }
+    Ok(())
+}
+
+fn remove_tree(path: &Path) -> Result<(), String> {
+    let meta = fs::symlink_metadata(path).map_err(|error| format!("read {}: {error}", path.display()))?;
+    if meta.is_dir() && !meta.file_type().is_symlink() {
+        let read = fs::read_dir(path).map_err(|error| format!("read {}: {error}", path.display()))?;
+        for entry in read {
+            let entry = entry.map_err(|error| format!("read {}: {error}", path.display()))?;
+            remove_tree(&entry.path())?;
+        }
+        fs::remove_dir(path).map_err(|error| format!("remove {}: {error}", path.display()))
+    } else {
+        let mut perms = meta.permissions();
+        if perms.readonly() {
+            perms.set_readonly(false);
+            let _ = fs::set_permissions(path, perms);
+        }
+        fs::remove_file(path).map_err(|error| format!("remove {}: {error}", path.display()))
+    }
+}
+
+pub fn write_template_path(config_path: &Path, folder: &Path) -> Result<(), String> {
+    let mut config = Config::load_from(config_path)?;
+    config.set_template(folder);
+    config.save_to(config_path)
+}
+
+pub fn clear_template_path(config_path: &Path) -> Result<(), String> {
+    let mut config = Config::load_from(config_path)?;
+    config.clear_template();
+    config.save_to(config_path)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -395,5 +544,76 @@ mod tests {
         let after = info(&template);
         assert_eq!(after.head.as_deref(), Some(remote.as_str()));
         assert!(template.join("notes.md").is_file());
+    }
+
+    fn mini(path: &Path, head: &str) {
+        fs::create_dir_all(path.join(".git")).unwrap();
+        fs::write(path.join(".git").join("HEAD"), head).unwrap();
+        fs::write(path.join(".template-version"), "1.0.0\n").unwrap();
+        fs::write(path.join("template-changes.md"), "# changes\n").unwrap();
+        fs::create_dir_all(path.join("docs")).unwrap();
+        fs::write(path.join("docs").join("_readme.md"), "a").unwrap();
+    }
+
+    #[test]
+    fn path_keeps_a_matching_folder_and_copies_the_git() {
+        let dir = tempfile::tempdir().unwrap();
+        let source = dir.path().join("source");
+        let dest = dir.path().join("dest");
+        let other = dir.path().join("other");
+        mini(&source, "source\n");
+        mini(&dest, "dest\n");
+        fs::write(dest.join("extra.md"), "keep").unwrap();
+
+        assert!(same_structure(&source, &dest));
+        assert_eq!(plan_path(Some(&source), &dest, PathMode::Copy), PathPlan::Save);
+        assert_eq!(plan_path(Some(&source), &dest, PathMode::Passive), PathPlan::Save);
+        assert_eq!(plan_path(Some(&source), &other, PathMode::Passive), PathPlan::Copy);
+        assert_eq!(plan_path(Some(&source), &other, PathMode::Reference), PathPlan::NotFound);
+
+        copy_tree(&source, &other).unwrap();
+        assert_eq!(fs::read_to_string(other.join(".git").join("HEAD")).unwrap(), "source\n");
+        assert!(other.join("docs").join("_readme.md").is_file());
+
+        fs::remove_file(dest.join("docs").join("_readme.md")).unwrap();
+        assert_eq!(plan_path(Some(&source), &dest, PathMode::Passive), PathPlan::Ask);
+        assert_eq!(plan_path(Some(&source), &dest, PathMode::Copy), PathPlan::Copy);
+        assert_eq!(plan_path(Some(&source), &dest, PathMode::Reference), PathPlan::Mismatch);
+        copy_tree(&source, &dest).unwrap();
+        assert_eq!(fs::read_to_string(dest.join(".git").join("HEAD")).unwrap(), "source\n");
+        assert!(!dest.join("extra.md").exists());
+        assert!(!dest.join("notes").exists());
+    }
+
+    #[test]
+    fn path_without_a_source_only_accepts_the_control_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let dest = dir.path().join("dest");
+        let bare = dir.path().join("bare");
+        mini(&dest, "x\n");
+        fs::create_dir_all(&bare).unwrap();
+        fs::write(bare.join("readme.md"), "no").unwrap();
+
+        assert_eq!(plan_path(None, &dest, PathMode::Reference), PathPlan::Save);
+        assert_eq!(plan_path(None, &dest, PathMode::Copy), PathPlan::Save);
+        assert_eq!(plan_path(None, &bare, PathMode::Passive), PathPlan::NoSource);
+        assert_eq!(plan_path(None, &bare, PathMode::Reference), PathPlan::Mismatch);
+        assert_eq!(plan_path(None, &dir.path().join("missing"), PathMode::Copy), PathPlan::NoSource);
+        assert_eq!(plan_path(None, &dir.path().join("missing"), PathMode::Reference), PathPlan::NotFound);
+    }
+
+    #[test]
+    fn clearing_the_template_path_leaves_the_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let config_path = dir.path().join("repols.json");
+        let folder = dir.path().join("mine");
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("keep.txt"), "stay").unwrap();
+        write_template_path(&config_path, &folder).unwrap();
+        let loaded = Config::load_from(&config_path).unwrap();
+        assert_eq!(loaded.template.as_deref(), Some(folder.as_path()));
+        clear_template_path(&config_path).unwrap();
+        assert!(Config::load_from(&config_path).unwrap().template.is_none());
+        assert_eq!(fs::read_to_string(folder.join("keep.txt")).unwrap(), "stay");
     }
 }

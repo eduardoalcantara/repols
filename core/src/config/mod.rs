@@ -107,6 +107,14 @@ impl Config {
         let path = plain_path(path.to_path_buf());
         self.template_declined.retain(|item| !same_path(&item.path, &path));
     }
+
+    pub fn set_template(&mut self, path: &Path) {
+        self.template = Some(plain_path(path.to_path_buf()));
+    }
+
+    pub fn clear_template(&mut self) {
+        self.template = None;
+    }
 }
 
 pub(crate) fn same_path(left: &Path, right: &Path) -> bool {

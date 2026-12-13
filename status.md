@@ -54,17 +54,25 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 - `repols remove` ainda não tem modo ativo (não recebe repo), como pede a regra "Modos ativo e passivo do CLI". Fica para outra spec.
 - Nenhuma spec do ciclo inicial. Inicializar os irmãos de `core/tool` fica para quando for pedido.
 - Melhorar o repo com boas práticas: a primeira forma, o template governado, está na spec 08. Histórico da conversa em `ideas/melhorar-repo.md`.
+- Spec 09 em `specs/to-do/`: o código de `repols template path` está feito. O ensaio manual espera um mini-repo real. A nota de origem é `ideas/caminho-do-template.md`.
 
 ## Riscos
 
 ## Próximos passos
 
 - Fechar a spec 08: criar o remoto do mini-repo, montar `core/template/` de verdade e instalar o pacote.
+- Quando houver um mini-repo real, ensaiar `repols template path` fora das pastas temporárias.
 - Quando for pedido, inicializar os irmãos de `core/tool` com `repols init`, depois do teste em pasta temporária que já foi feito.
 - Quando for pedido, especificar a capacidade de melhorar o repo com boas práticas. A nota está em `ideas/melhorar-repo.md`.
 
 ## Mudanças recentes
 
+- 2026-12-13: `repols template path` implementado. 93 testes. O ensaio manual espera o mini-repo real.
+- 2026-12-13: spec 09 em `specs/to-do/spec-09-caminho-do-template.md`.
+- 2026-12-13: pasta fora da estrutura não vira referência. A pergunta oferece `Exit` e `Replace`.
+- 2026-12-13: `repols template path` com `--copy`, `--reference` e `--default`. Pasta já com a estrutura do mini-repo só muda a referência.
+- 2026-12-13: a cópia do caminho customizado inclui o `.git`. Voltar à pasta padrão procura atualização nela.
+- 2026-12-13: nota `ideas/caminho-do-template.md`. Outro lugar para o mini-repo pergunta se copia ou só muda a referência; parâmetros fazem cada uma; outro parâmetro volta à pasta padrão.
 - 2026-12-13: spec 07 em `specs/done/`. Comandos `view`, `show`, `repo` e `template`. Spec 08 implementada e ainda em `specs/to-do/`.
 - 2026-12-13: specs 07 e 08 fechadas; regra "Modos ativo e passivo do CLI" em `rules.md`.
 - 2026-12-13: spec 08 revista com as decisões: `core/template/`, `_` posto pelo script do template, pasta instalada com git, `template_version` no `.managed-repo` 0.2.0, sigla no `list`.

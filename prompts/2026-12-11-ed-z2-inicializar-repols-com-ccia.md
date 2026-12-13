@@ -1718,4 +1718,204 @@ O que entrou:
 
 O shell em que rodei não é terminal, então a ficha ao vivo saiu sem cor e sem menu. O amarelo do nome atrasado e de `T^` está coberto por teste.
 
+## Turno 71 — 2026-12-13 14:41 (ed-z2)
+
+### Prompt
+Já temos template/ no nosso core/? como testar as funções novas em modo dev com o exe ainda dentro do repo?
+
+### Resposta
+Não. `core/template/` não existe. A pasta está no `.gitignore`, o remoto ainda está como "(ainda não criado)" em `core/readme.md`, e o script que monta o mini-repo fica no template original. O `list` e o `view` que rodamos caíram em `template not found` por isso.
+
+O executável dentro do repo também não olha para `core/template/`. `template::locate` só usa dois lugares:
+
+1. A chave `template` do `repols.json` (`%APPDATA%\repols\repols.json`), se o caminho for uma pasta.
+2. Sem essa chave, `%LOCALAPPDATA%\repols\template`.
+
+Não há flag para passar o caminho na linha de comando. O comentário no código chama essa chave de caminho para quem desenvolve. Se ela existir e a pasta não, o programa não cai no caminho do `%LOCALAPPDATA%`: trata como template ausente.
+
+Para testar com `core\target\release\repols.exe` sem instalar:
+
+1. Monte o mini-repo em `core\template\` (git próprio, `.template-version` na primeira linha). O `package.ps1` exige essa pasta com `.git`. O `list` e o `view` só precisam da pasta e dessa primeira linha para calcular a sigla.
+2. Acrescente no `repols.json` a chave `"template": "D:\\proj\\infra-local\\core\\tool\\repols\\core\\template"`.
+3. Rode o exe de qualquer pasta: `repols template`, `repols list`, `repols view cast`.
+
+`repols template` grava `template_seen_head` nesse mesmo JSON. `template install` e `template update` escrevem `.repols/template/` no repo alvo. `cargo run --release -- template` usa a mesma chave.
+
+## Turno 72 — 2026-12-13 14:45 (ed-z2)
+
+### Prompt
+isso me deu uma ideia de um parametro novo em `repols template` para definir um local customizado para o mini-repo de template, para usuários avançados que querem seus repos todos num só lugar.
+
+### Resposta
+A chave `template` do `repols.json` já é esse lugar. A spec 08 a descreve para desenvolvimento: apontar o `core/template/` direto, sem passar pela pasta da instalação. A ideia alarga o mesmo mecanismo para o usuário avançado que quer o mini-repo ao lado dos outros repos.
+
+`repols template` sem parâmetro já mostra o caminho em uso. Isso é o modo passivo. O parâmetro novo seria o modo ativo: grava a chave e segue sem menu. Com a chave preenchida, `list`, `view` e `template` usam essa pasta. Se o caminho gravado não for uma pasta, o repols trata como template ausente.
+
+A spec 08 permanece como está. Esse uso avançado ainda não está nela.
+
+Antes de registrar em `ideas/`, faltam duas decisões:
+
+1. O parâmetro grava o caminho de uma pasta que já é o mini-repo, ou também clona ou move o template para lá? Gravar só o caminho mantém o `--uninstall` como está: ele remove apenas a pasta que o instalador criou.
+2. Como se volta à pasta padrão (`%LOCALAPPDATA%\repols\template`)? Faz falta um jeito de apagar a chave.
+
+O `list` e o `view` leem a primeira linha de `.template-version` nessa pasta. Sem o arquivo, a sigla não aparece. O `repols template` ainda mostra o caminho. O aviso de remoto e o `--pull` dependem de a pasta ser um repositório git.
+
+Um subcomando combina com `install` e `update`. Uma flag no `repols template` pelado divide o lugar com `--pull`, que hoje só vale sem subcomando.
+
+## Turno 73 — 2026-12-13 14:49 (ed-z2)
+
+### Prompt
+1. isso pode ser perguntado ao usuário e ele já pode definir se copia ou só muda a referencia também no parametros (modo passivo e ativo)
+2. também via parametro novo
+
+### Resposta
+Registrei em `ideas/caminho-do-template.md`. A spec 08 permanece como está.
+
+Definir outro lugar pergunta se copia o mini-repo ou só muda a referência. Um parâmetro copia e outro só muda a referência, sem perguntar. Outro parâmetro volta à pasta padrão.
+
+`--quiet`, ou a falta de terminal, segue a regra que já existe: não pergunta. Sem o parâmetro de cópia ou de referência, o comando para.
+
+Ficou em aberto na nota, com um desenho ilustrativo `repols template path` (`--copy`, `--reference`, `--default`):
+
+- Os nomes dos parâmetros.
+- Se a cópia inclui o `.git`, e o que fazer se a pasta de destino já existe.
+- Se voltar ao padrão só apaga a chave `template` e deixa a pasta no disco.
+
+## Turno 74 — 2026-12-13 14:51 (ed-z2)
+
+### Prompt
+A cópia incluirá o git, claro.
+Se voltar ao padrão, também é necessário procurar atualizações na pasta padrão, que pode ter ficado desatualizada sem muito tempo de uso.
+
+### Resposta
+A cópia inclui o `.git`. Ao voltar à pasta padrão, o repols procura atualização nela com o mesmo `git ls-remote` de `repols template`. Se o remoto estiver mais novo, vale o menu `Exit`, `Skip`, `Pull`. Com `--pull`, traz. Com `--quiet` ou sem terminal, só informa.
+
+A nota `ideas/caminho-do-template.md` está atualizada.
+
+Continua em aberto o nome dos parâmetros, o que fazer se a pasta de destino já existe, se voltar ao padrão só apaga a chave e deixa a pasta customizada no disco, e o texto da pergunta em inglês.
+
+## Turno 75 — 2026-12-13 14:54 (ed-z2)
+
+### Prompt
+os parametros estão ok; se a pasta já existir, verifica se tem a mesma estrutura do mini-template, se tiver, só muda a referencia, se não, pergunta se quer substituir o conteúdo da pasta.
+
+### Resposta
+Os parâmetros ficam `repols template path <dir>`, `--copy`, `--reference` e `--default`.
+
+Se a pasta já existe e tem a mesma estrutura do mini-repo em uso, o repols só muda a referência. A comparação é de presença dos caminhos, como na detecção do template. Se a estrutura não bate, pergunta se substitui o conteúdo. A substituição é a mesma cópia, com `.git`. Recusar deixa a referência como está.
+
+A nota `ideas/caminho-do-template.md` está atualizada.
+
+Ainda em aberto: pasta que não existe, porque a referência não teria o que apontar e a leitura é copiar; `--copy` substituir sem perguntar quando a estrutura não bate; `--reference` nesse mesmo caso; se `--default` só apaga a chave; o texto das perguntas em inglês.
+
+## Turno 76 — 2026-12-13 14:57 (ed-z2)
+
+### Prompt
+você já respondeu as perguntas ao perguntar. o texto das perguntas em ingles é bem óbvio. crie e se estiver ruim eu faço as correções pontuais.
+
+### Resposta
+A pergunta fica `{path} does not match the template. Do you want to: ` com `Exit`, `Reference`, `Replace`. `Replace` copia por cima, com `.git`. `Reference` só muda a referência. `Exit` deixa a chave como está.
+
+Pasta que não existe é copiada. `--copy` substitui sem perguntar quando a estrutura não bate. `--reference` só aponta, e numa pasta ausente para com `{path} was not found.` `--default` apaga a chave e deixa a pasta no disco. `--quiet` sem `--copy` nem `--reference`, quando a pergunta seria necessária, para com `template path with --quiet requires --copy or --reference`.
+
+A nota `ideas/caminho-do-template.md` está atualizada.
+
+## Turno 77 — 2026-12-13 15:01 (ed-z2)
+
+### Prompt
+trocar a referencia sem que a pasta destino esteja no padrão permite que o usuário troque o modelo de template, o que poderia quebrar o sistema de comparação de versões do repols. Então as opções são substituir o conteúdo usando `Replace` ou cancelar a troca de referencia usando `Exit`.
+
+### Resposta
+A pergunta fica `{path} does not match the template. Do you want to: ` com `Exit` e `Replace`. `Replace` copia por cima, com `.git`. `Exit` cancela a troca de referência.
+
+`--reference` numa pasta fora da estrutura também para, com `{path} does not match the template.` Apontar para outro modelo quebraria a comparação de versões. `--quiet`, quando a pergunta seria necessária, para com `template path with --quiet requires --copy`.
+
+A nota `ideas/caminho-do-template.md` está atualizada.
+
+## Turno 78 — 2026-12-13 15:03 (ed-z2)
+
+### Prompt
+Se não houver mais dúvidas, pode transformar a ideia em specs. e então mudar para modo plan e implementar.
+
+### Resposta
+Não restou dúvida. A ideia virou `specs/to-do/spec-09-caminho-do-template.md`. A spec 08 só ganhou o apontamento para esse comando.
+
+`repols template path` grava a chave. Pasta fora da estrutura pergunta `Exit` e `Replace`. `--reference` nessa pasta para. `--default` apaga a chave e procura atualização na pasta padrão.
+
+O modo plano vem em seguida, para o plano de implementação. O código entra depois do plano.
+
+## Turno 79 — 2026-12-13 15:16 (ed-z2)
+
+### Prompt
+pode executar o plano
+
+### Resposta
+`repols template path` grava ou apaga a chave `template`. A cópia leva o `.git`. Pasta que já tem a estrutura só muda a referência. Fora dela, a pergunta é `Exit` ou `Replace`. `--reference` nessa pasta para. `--default` apaga a chave e procura atualização na pasta padrão.
+
+93 testes passaram. O ensaio no terminal real espera um mini-repo. Nada foi commitado.
+
+## Turno 80 — 2026-12-13 15:24 (ed-z2)
+
+### Prompt
+atualizou os @docs ?
+
+### Resposta
+Sim. O `path` entrou nos três documentos que a spec 09 pede em `docs/`:
+
+- `docs/template_flow.md` descreve a gravação da chave, a cópia com `.git`, a pergunta `Exit`/`Replace`, `--copy`, `--reference`, `--quiet` e `--default`.
+- `docs/usuario.md` ganhou o parágrafo do comando para quem usa o programa.
+- `docs/tecnica.md` aponta o módulo `template` também para `path`.
+
+`docs/ia.md` e `docs/readme.md` continuam apontando para `template_flow.md`, que já está atualizado. `status.md` e `timeline.md` também registram o comando.
+
+## Turno 81 — 2026-12-13 15:25 (ed-z2)
+
+### Prompt
+faça commit, push e me passe uma lista de testes manuais que devo fazer para validar as novas funcionalidades criadas com as specs 7, 8 etc.
+
+### Resposta
+Commit e push feitos. A mensagem registra que o mini-repo pode ficar numa pasta escolhida, e que uma pasta de outro modelo não entra como referência.
+
+O binário de release anterior não tem o `path`. Para ensaiar, gere de novo e use um terminal de verdade. Sem terminal não há cor nem menu.
+
+```
+cd core
+cargo +stable-x86_64-pc-windows-gnu build --release --offline
+```
+
+O executável fica em `core\target\release\repols.exe`.
+
+`install`, `update` e `Replace` escrevem em disco. Use uma cópia de repo e uma pasta temporária. Não aponte isso para um repo que você usa.
+
+**Spec 07, `view`.** Dá para fazer com os repos já registrados.
+
+- `repols view cast`, `repols show cast` e `repols repo cast` abrem a mesma ficha. Uma linha por célula. `ROOT` em duas colunas, sem `.git`, com o título `ROOT (N folders, M files)`.
+- `repols view cast --wrap` e `repols view cast --max-col-width 24` quebram a coluna de valor. Sem essas flags, a célula fica numa linha.
+- `repols view cast --fetch` consulta o remoto antes da linha de sincronização.
+- Com o terminal mais estreito que 70 colunas, `ROOT` cai para um bloco embaixo do outro.
+- Um caminho que não existe fica vermelho, `NOT FOUND`, e pergunta `Exit`, `Remove`, `Maintain`. `Exit` não tira o repo da lista.
+- Repo com `.managed-repo` antigo: pergunta amarela `Exit`, `Skip`, `Update`, dizendo de qual versão para qual. O nome fica amarelo.
+
+**Spec 08, template.** Ainda não há `core/template/` nem remoto. Para o CLI, uma pasta temporária com git, `.template-version` na primeira linha e `template-changes.md` basta. `repols template path <essa-pasta> --reference` grava a chave.
+
+- Sem template, `repols template` imprime `template not found` e o `list` não mostra sigla.
+- `repols template` mostra caminho, versão, commit curto e remoto. Árvore suja, ou commit novo sem subir `.template-version`, avisa em amarelo.
+- Remoto mais novo: menu `Exit`, `Skip`, `Pull`. `--pull` traz sem perguntar. `--quiet` só informa. `--quiet --pull` traz.
+- `repols list`: sigla depois do git (`T`, `T^`, `T?`, `T!`). `T^` e `T?` amarelos. A legenda só aparece se algum repo tiver sigla.
+- `repols view <repo>`: a linha de template e, no fim, a pergunta. `Don't ask again` guarda a recusa da versão atual. `Exit` não grava. `Implement` ou `Update` entrega em `.repols/template/`, sem `.git`.
+- `repols template install <repo>` só para quem não tem versão. `update <repo>` só para quem está atrasado ou já tem a entrega. O estado errado aponta o outro comando.
+- `update --all` percorre só os atrasados. Quem recusou a versão atual aparece como `SKIP`. `--quiet` nesse lote exige `--force`.
+- Uma pasta `.repols/template` sem `.template-version` é recusada.
+- Pacote e instalação real continuam fora: dependem do mini-repo em `core/template/`, do `package.sh` e de instalar em `%LOCALAPPDATA%`.
+
+**Spec 09, `path`.**
+
+- Pasta que não existe: `repols template path <nova>` copia, com `.git`, e imprime `The template is at ...`.
+- Pasta que já tem a estrutura: só muda a referência, mesmo com `--copy`. O conteúdo fica.
+- Pasta com outra estrutura: pergunta `Exit` e `Replace`. `Exit` não grava. `Replace` troca o conteúdo, inclusive o `.git`. `--copy` troca sem perguntar.
+- `--reference` numa pasta fora da estrutura para com `does not match the template` e não grava. Numa pasta que não existe, `was not found`.
+- `--quiet`, quando a pergunta seria necessária, para com `template path with --quiet requires --copy`.
+- `repols template path --default` apaga a chave, deixa a pasta customizada no disco e procura atualização na pasta padrão. Se ela não existir, `template not found`.
+- `--copy` com `--reference`, `--default` com pasta, `path` sem pasta e `repols template --pull path` terminam em erro.
+
 

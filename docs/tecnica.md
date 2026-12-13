@@ -13,7 +13,7 @@ Não há `chrono`. Data local no Windows usa `GetLocalTime` ou `FileTime`. Git �
 | `render` | [`list_flow.md`](list_flow.md) | Linha, barras, legenda, pontos de espera, título |
 | `render::table` | [`view_flow.md`](view_flow.md) | Tabela de duas colunas, largura sem ANSI |
 | `view` | [`view_flow.md`](view_flow.md) | Alvo, ficha e listagem da raiz |
-| `template` | [`template_flow.md`](template_flow.md) | Template em uso, detecção, entrega, recusa e pull |
+| `template` | [`template_flow.md`](template_flow.md) | Template em uso, detecção, entrega, recusa, pull e `path` |
 | `collect` | [`list_flow.md`](list_flow.md) | Monta `ManagedRepo`; `not_found` para pasta ausente |
 | `config` | [`missing_flow.md`](missing_flow.md) | `repols.json` e `missing()` |
 | `managed` | [`managed_repo_flow.md`](managed_repo_flow.md) | Leitura, criação, `replace_rules`, `update_note` |

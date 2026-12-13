@@ -364,6 +364,7 @@ pub fn ask_update(color: bool) -> Result<UpdateChoice, String> {
 }
 
 pub const PULL_ACTIONS: [&str; 3] = ["Exit", "Skip", "Pull"];
+pub const PATH_ACTIONS: [&str; 2] = ["Exit", "Replace"];
 pub const TEMPLATE_UPDATE_ACTIONS: [&str; 3] = ["Exit", "Don't ask again", "Update"];
 pub const TEMPLATE_IMPLEMENT_ACTIONS: [&str; 3] = ["Exit", "Don't ask again", "Implement"];
 
@@ -406,6 +407,25 @@ pub fn template_choice(action: usize, entered: bool) -> TemplateChoice {
 pub fn ask_pull(color: bool) -> Result<PullChoice, String> {
     let (action, entered) = ask_index(&PULL_ACTIONS, color)?;
     Ok(pull_choice(action, entered))
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PathChoice {
+    Replace,
+    Exit,
+}
+
+pub fn path_choice(action: usize, entered: bool) -> PathChoice {
+    if entered && action == 1 {
+        PathChoice::Replace
+    } else {
+        PathChoice::Exit
+    }
+}
+
+pub fn ask_path(color: bool) -> Result<PathChoice, String> {
+    let (action, entered) = ask_index(&PATH_ACTIONS, color)?;
+    Ok(path_choice(action, entered))
 }
 
 pub fn ask_template(actions: &[&str], color: bool) -> Result<TemplateChoice, String> {
@@ -668,6 +688,10 @@ mod tests {
         assert_eq!(template_choice(1, true), TemplateChoice::Decline);
         assert_eq!(template_choice(2, true), TemplateChoice::Apply);
         assert_eq!(template_choice(0, true), TemplateChoice::Exit);
+        assert_eq!(PATH_ACTIONS, ["Exit", "Replace"]);
+        assert_eq!(path_choice(1, true), PathChoice::Replace);
+        assert_eq!(path_choice(0, true), PathChoice::Exit);
+        assert_eq!(path_choice(1, false), PathChoice::Exit);
         assert_eq!(TEMPLATE_UPDATE_ACTIONS[1], "Don't ask again");
         assert_eq!(TEMPLATE_IMPLEMENT_ACTIONS[2], "Implement");
         assert_eq!(missing_choice(0, true), MissingChoice::Exit);

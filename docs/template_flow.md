@@ -36,6 +36,12 @@ Sem `--pull`, e com terminal, a diferença do remoto pergunta `Exit`, `Skip`, `P
 
 `update --all` percorre só os atrasados. Recusa da versão em uso vira `SKIP`. Com terminal, o menu é `Exit`, `Skip`, `Update`. `--quiet` exige `--force`.
 
+`repols template path <dir>` grava a chave `template`. A origem da cópia é a pasta que `locate` acha antes de gravar. Pasta ausente é copiada com `.git`. Pasta com a mesma estrutura, por presença dos caminhos, só muda a referência, mesmo com `--copy`. O interior de `.git` não entra na comparação. Sem origem, a pasta corresponde quando tem `.git`, `.template-version` e `template-changes.md`.
+
+Pasta fora da estrutura pergunta `{path} does not match the template. Do you want to: ` com `Exit` e `Replace`. `Replace` troca o conteúdo, com `.git`, e grava a chave. `Exit` não grava. `--copy` faz essa troca sem perguntar. `--reference` só grava quando a estrutura confere: pasta ausente imprime `{path} was not found.` e pasta fora da estrutura imprime `{path} does not match the template.` `--quiet`, ou sem terminal, não pergunta; se a pergunta seria necessária, imprime `template path with --quiet requires --copy`.
+
+`repols template path --default` apaga a chave e deixa a pasta customizada no disco. Em seguida vale o mesmo `repols template`: `git ls-remote` e, se o remoto for mais novo, o menu `Exit`, `Skip`, `Pull`. `--pull` não se soma a `path`.
+
 ## Entrega e recusa
 
 `template::deliver` recusa `.repols/template/` sem `.template-version`. Apaga e recria essa pasta com o mini-repo, sem `.git`. Não escreve outro arquivo do repo.

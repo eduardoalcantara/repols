@@ -48,6 +48,8 @@ As perguntas do fim do `list` também aparecem aqui, para esse repo: caminho aus
 
 `repols template install <repo>` entrega o template a um repo que ainda não tem versão. `repols template update <repo>` entrega a um repo atrasado. `repols template update --all` passa pelos atrasados. `--quiet` nesse lote exige `--force`. Um repo que recusou a versão atual aparece como `SKIP`.
 
+`repols template path <dir>` passa a usar essa pasta como template. Se ela não existir, o repols copia o template atual, com o git. Se ela já tiver a estrutura do template, só muda a referência. Se tiver outra estrutura, pergunta `Exit` ou `Replace`. `Replace` troca o conteúdo. `--copy` troca sem perguntar. `--reference` só aponta para uma pasta que já é o template. `repols template path --default` volta à pasta da instalação e procura atualização nela. `--quiet` não pergunta.
+
 ## remove
 
 `repols remove` lista os registrados. Depois da seleção, as opções são `cancel`, `remove from this list only` e `remove from this list and the config from the repo folder`. A segunda troca o `.managed-repo` por uma regra de saída. Não apaga a pasta do repo.

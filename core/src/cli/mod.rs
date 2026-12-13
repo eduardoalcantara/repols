@@ -122,6 +122,23 @@ pub enum TemplateCommand {
         #[arg(long)]
         force: bool,
     },
+    /// Points the template at a folder, or returns to the default.
+    Path {
+        /// Folder that becomes the template.
+        dir: Option<String>,
+        /// Copies the template, including .git, without asking.
+        #[arg(long)]
+        copy: bool,
+        /// Records the folder when it already matches the template.
+        #[arg(long)]
+        reference: bool,
+        /// Clears the custom folder and checks the default one.
+        #[arg(long)]
+        default: bool,
+        /// Does not ask. Replacing a folder requires --copy.
+        #[arg(long)]
+        quiet: bool,
+    },
 }
 
 /// Linha em branco do fim, quando a saída não é um terminal.
@@ -567,15 +584,99 @@ fn report_delivery(repo: &std::path::Path, template: &std::path::Path, color: bo
 
 fn run_template(pull: bool, quiet: bool, action: Option<TemplateCommand>, color: bool) -> Result<(), String> {
     if pull && action.is_some() {
-        return Err("--pull applies to `repols template` without install or update".to_string());
+        return Err("--pull applies to `repols template` without install, update or path".to_string());
     }
     match action {
         Some(TemplateCommand::Install { repo }) => deliver_named(&repo, crate::template::Purpose::Install, color),
         Some(TemplateCommand::Update { repo, all, quiet, force }) => {
             update_template(repo, all, quiet, force, color)
         }
+        Some(TemplateCommand::Path { dir, copy, reference, default, quiet: path_quiet }) => {
+            run_template_path(dir, copy, reference, default, quiet || path_quiet, color)
+        }
         None => show_template(pull, quiet, color),
     }
+}
+
+fn reject_path_flags(dir: &Option<String>, copy: bool, reference: bool, default: bool) -> Result<(), String> {
+    if copy && reference {
+        return Err("--copy and --reference cannot be used together".to_string());
+    }
+    if default && (dir.is_some() || copy || reference) {
+        return Err("--default applies to `repols template path` without a folder".to_string());
+    }
+    if !default && dir.is_none() {
+        return Err("template path requires a folder or --default".to_string());
+    }
+    Ok(())
+}
+
+fn run_template_path(
+    dir: Option<String>,
+    copy: bool,
+    reference: bool,
+    default: bool,
+    quiet: bool,
+    color: bool,
+) -> Result<(), String> {
+    reject_path_flags(&dir, copy, reference, default)?;
+    if default {
+        crate::template::clear_template_path(&Config::path())?;
+        return show_template(false, quiet, color);
+    }
+    let dest = folder_path(dir.as_deref().unwrap_or(""));
+    let config = Config::load()?;
+    let source = crate::template::locate(&config);
+    let mode = if copy {
+        crate::template::PathMode::Copy
+    } else if reference {
+        crate::template::PathMode::Reference
+    } else {
+        crate::template::PathMode::Passive
+    };
+    match crate::template::plan_path(source.as_deref(), &dest, mode) {
+        crate::template::PathPlan::Save => save_template_at(&dest, color),
+        crate::template::PathPlan::Copy => {
+            let source = source.ok_or_else(|| "template not found".to_string())?;
+            crate::template::copy_tree(&source, &dest)?;
+            save_template_at(&dest, color)
+        }
+        crate::template::PathPlan::Ask => {
+            if !(io::stdout().is_terminal() && !quiet) {
+                return Err("template path with --quiet requires --copy".to_string());
+            }
+            let prompt = format!("{} does not match the template. Do you want to: ", dest.display());
+            println!();
+            println!("{}", paint_update(&prompt, color));
+            println!();
+            if matches!(menu::ask_path(color)?, menu::PathChoice::Replace) {
+                let source = source.ok_or_else(|| "template not found".to_string())?;
+                crate::template::copy_tree(&source, &dest)?;
+                save_template_at(&dest, color)
+            } else {
+                Ok(())
+            }
+        }
+        crate::template::PathPlan::NotFound => Err(format!("{} was not found.", dest.display())),
+        crate::template::PathPlan::Mismatch => Err(format!("{} does not match the template.", dest.display())),
+        crate::template::PathPlan::NoSource => Err("template not found".to_string()),
+    }
+}
+
+fn save_template_at(dest: &std::path::Path, color: bool) -> Result<(), String> {
+    crate::template::write_template_path(&Config::path(), dest)?;
+    println!("{}", paint_outcome(&format!("The template is at {}.", dest.display()), true, color));
+    Ok(())
+}
+
+fn folder_path(text: &str) -> std::path::PathBuf {
+    let path = std::path::PathBuf::from(text);
+    let path = if path.is_absolute() {
+        path
+    } else {
+        std::env::current_dir().map(|dir| dir.join(&path)).unwrap_or(path)
+    };
+    crate::config::plain_path(path)
 }
 
 fn show_template(pull_now: bool, quiet: bool, color: bool) -> Result<(), String> {
@@ -918,6 +1019,45 @@ mod tests {
             }
             other => panic!("update esperado, veio {other:?}"),
         }
+        let cli = Cli::try_parse_from(["repols", "template", "path", r"D:\repos\template", "--reference"]).unwrap();
+        match cli.command {
+            Some(Command::Template { action: Some(TemplateCommand::Path { dir, copy, reference, default, quiet }), .. }) => {
+                assert_eq!(dir.as_deref(), Some(r"D:\repos\template"));
+                assert!(!copy && reference && !default && !quiet);
+            }
+            other => panic!("path esperado, veio {other:?}"),
+        }
+        let err = run_template(
+            true,
+            false,
+            Some(TemplateCommand::Path {
+                dir: Some("a".into()),
+                copy: false,
+                reference: false,
+                default: false,
+                quiet: false,
+            }),
+            false,
+        )
+        .unwrap_err();
+        assert_eq!(err, "--pull applies to `repols template` without install, update or path");
+        assert_eq!(
+            reject_path_flags(&Some("a".into()), true, true, false).unwrap_err(),
+            "--copy and --reference cannot be used together"
+        );
+        assert_eq!(
+            reject_path_flags(&Some("a".into()), false, false, true).unwrap_err(),
+            "--default applies to `repols template path` without a folder"
+        );
+        assert_eq!(
+            reject_path_flags(&None, true, false, true).unwrap_err(),
+            "--default applies to `repols template path` without a folder"
+        );
+        assert_eq!(
+            reject_path_flags(&None, false, false, false).unwrap_err(),
+            "template path requires a folder or --default"
+        );
+        assert!(reject_path_flags(&None, false, false, true).is_ok());
     }
 
     #[test]

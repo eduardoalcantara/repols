@@ -2,6 +2,34 @@
 
 Entrada nova no topo.
 
+## 2026-12-13 — `template path` no binário
+
+`repols template path` grava ou apaga a chave `template`. A cópia leva o `.git`. Pasta que já tem a estrutura só muda a referência. Fora dela, a pergunta é `Exit` ou `Replace`.
+
+## 2026-12-13 — spec 09, caminho do template
+
+A nota `ideas/caminho-do-template.md` virou `specs/to-do/spec-09-caminho-do-template.md`. `repols template path` grava ou apaga a chave `template`.
+
+## 2026-12-13 — referência só no padrão do template
+
+Pasta fora da estrutura do mini-repo não vira referência. A pergunta oferece `Replace` ou `Exit`. `--reference` nessa pasta para.
+
+## 2026-12-13 — textos do caminho do template
+
+Pasta ausente copia. `--copy` substitui sem perguntar quando a estrutura não bate. `--reference` só aponta. `--default` apaga a chave e deixa a pasta. A pergunta é `{path} does not match the template. Do you want to: ` com `Exit`, `Reference`, `Replace`.
+
+## 2026-12-13 — pasta de destino do template
+
+Os parâmetros do caminho customizado são `repols template path`, `--copy`, `--reference` e `--default`. Pasta que já tem a estrutura do mini-repo só muda a referência. Pasta com outra estrutura pergunta se substitui o conteúdo.
+
+## 2026-12-13 — cópia do template com git
+
+A cópia do mini-repo para o caminho customizado inclui o `.git`. Ao voltar à pasta padrão, o repols procura atualização nela com o mesmo `git ls-remote` de `repols template`.
+
+## 2026-12-13 — caminho customizado do template
+
+Nota em `ideas/caminho-do-template.md`. Ao apontar outro lugar para o mini-repo, o repols pergunta se copia ou só muda a referência, e parâmetros fazem cada escolha sem perguntar. Outro parâmetro volta à pasta padrão. Ainda não é spec.
+
 ## 2026-12-13 — view e template no binário
 
 `repols view` (aliases `show` e `repo`) mostra a ficha. `repols template` mostra o template, traz com `--pull` e entrega com `install` e `update`. A spec 07 foi para `specs/done/`. A spec 08 continua em `specs/to-do/` até o remoto real e a instalação do pacote.
