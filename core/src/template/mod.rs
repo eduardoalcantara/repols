@@ -63,6 +63,41 @@ pub fn locate(config: &Config) -> Option<PathBuf> {
     path.is_dir().then_some(path)
 }
 
+/// Acha o mini-repo e tira a licença da raiz. Cada repo derivado escolhe a própria.
+pub fn use_template(config: &Config) -> Result<Option<PathBuf>, String> {
+    let Some(path) = locate(config) else {
+        return Ok(None);
+    };
+    drop_license(&path)?;
+    Ok(Some(path))
+}
+
+fn is_root_license(name: &std::ffi::OsStr) -> bool {
+    let Some(text) = name.to_str() else {
+        return false;
+    };
+    matches!(
+        text.to_ascii_lowercase().as_str(),
+        "license" | "license.md" | "_license" | "_license.md"
+    )
+}
+
+/// Apaga `LICENSE`, `LICENSE.md`, `_LICENSE` e `_LICENSE.md` na raiz. Não entra em subpastas.
+pub fn drop_license(folder: &Path) -> Result<(), String> {
+    let read = fs::read_dir(folder).map_err(|error| format!("read {}: {error}", folder.display()))?;
+    for entry in read {
+        let entry = entry.map_err(|error| format!("read {}: {error}", folder.display()))?;
+        if !is_root_license(&entry.file_name()) {
+            continue;
+        }
+        let path = entry.path();
+        if path.is_file() {
+            fs::remove_file(&path).map_err(|error| format!("remove {}: {error}", path.display()))?;
+        }
+    }
+    Ok(())
+}
+
 pub fn read_version(path: &Path) -> Option<String> {
     let text = fs::read_to_string(path.join(".template-version")).ok()?;
     let line = text.lines().next().unwrap_or("").trim();
@@ -206,11 +241,16 @@ pub fn deliver(repo: &Path, template: &Path) -> Result<String, String> {
     if dest.exists() {
         fs::remove_dir_all(&dest).map_err(|error| format!("remove {}: {error}", dest.display()))?;
     }
+    drop_license(template)?;
     copy_without_git(template, &dest)?;
     Ok(version)
 }
 
 fn copy_without_git(from: &Path, to: &Path) -> Result<(), String> {
+    copy_without_git_at(from, to, true)
+}
+
+fn copy_without_git_at(from: &Path, to: &Path, root: bool) -> Result<(), String> {
     fs::create_dir_all(to).map_err(|error| format!("create {}: {error}", to.display()))?;
     let read = fs::read_dir(from).map_err(|error| format!("read {}: {error}", from.display()))?;
     for entry in read {
@@ -218,10 +258,13 @@ fn copy_without_git(from: &Path, to: &Path) -> Result<(), String> {
         if entry.file_name() == ".git" {
             continue;
         }
+        if root && is_root_license(&entry.file_name()) {
+            continue;
+        }
         let target = to.join(entry.file_name());
         let kind = entry.file_type().map_err(|error| format!("read {}: {error}", entry.path().display()))?;
         if kind.is_dir() {
-            copy_without_git(&entry.path(), &target)?;
+            copy_without_git_at(&entry.path(), &target, false)?;
         } else {
             fs::copy(entry.path(), &target).map_err(|error| format!("copy {}: {error}", entry.path().display()))?;
         }
@@ -347,18 +390,26 @@ pub fn copy_tree(from: &Path, to: &Path) -> Result<(), String> {
     } else if to.exists() {
         remove_tree(to)?;
     }
+    drop_license(from)?;
     copy_all(from, to)
 }
 
 fn copy_all(from: &Path, to: &Path) -> Result<(), String> {
+    copy_all_at(from, to, true)
+}
+
+fn copy_all_at(from: &Path, to: &Path, root: bool) -> Result<(), String> {
     fs::create_dir_all(to).map_err(|error| format!("create {}: {error}", to.display()))?;
     let read = fs::read_dir(from).map_err(|error| format!("read {}: {error}", from.display()))?;
     for entry in read {
         let entry = entry.map_err(|error| format!("read {}: {error}", from.display()))?;
+        if root && is_root_license(&entry.file_name()) {
+            continue;
+        }
         let target = to.join(entry.file_name());
         let kind = entry.file_type().map_err(|error| format!("read {}: {error}", entry.path().display()))?;
         if kind.is_dir() && !kind.is_symlink() {
-            copy_all(&entry.path(), &target)?;
+            copy_all_at(&entry.path(), &target, false)?;
         } else {
             if let Some(parent) = target.parent() {
                 fs::create_dir_all(parent).map_err(|error| format!("create {}: {error}", parent.display()))?;
@@ -487,6 +538,17 @@ mod tests {
         let dest = repo.join(".repols").join("template");
         assert!(dest.join("docs").join("_readme.md").is_file());
         assert!(!dest.join(".git").exists());
+
+        for name in ["LICENSE", "LICENSE.md", "_LICENSE", "_LICENSE.md"] {
+            fs::write(template.join(name), "mit").unwrap();
+        }
+        fs::write(template.join("docs").join("LICENSE.md"), "keep").unwrap();
+        deliver(&repo, &template).unwrap();
+        for name in ["LICENSE", "LICENSE.md", "_LICENSE", "_LICENSE.md"] {
+            assert!(!template.join(name).exists(), "{name} ficou no mini-repo");
+            assert!(!dest.join(name).exists(), "{name} foi para .repols/template");
+        }
+        assert_eq!(fs::read_to_string(dest.join("docs").join("LICENSE.md")).unwrap(), "keep");
 
         fs::remove_file(dest.join(".template-version")).unwrap();
         let error = deliver(&repo, &template).unwrap_err();

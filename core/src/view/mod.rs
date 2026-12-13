@@ -216,10 +216,16 @@ fn version_text(file: Option<&ManagedFile>, color: bool) -> String {
     };
     if crate::managed::needs_update(file, CLI_VERSION) {
         let note = format!("(needs update to {CLI_VERSION})");
-        format!("{} {}", file.version, paint(&note, render::LIGHT_YELLOW, color))
-    } else {
-        file.version.clone()
+        return format!("{} {}", file.version, paint(&note, render::LIGHT_YELLOW, color));
     }
+    if crate::managed::implementation_pending(file) {
+        let note = match file.data.implemented_version() {
+            Some(done) => format!("(implemented {done})"),
+            None => "(not implemented)".to_string(),
+        };
+        return format!("{} {}", file.version, paint(&note, render::LIGHT_YELLOW, color));
+    }
+    file.version.clone()
 }
 
 fn tasks_text(tasks: &crate::domain::TaskCounts, color: bool) -> String {
@@ -456,9 +462,59 @@ mod tests {
         assert!(text.contains("template not found"));
         assert!(text.contains("repols ver"));
         assert!(text.contains("0.1.0"));
-        assert!(text.contains("needs update to 0.2.0"));
+        assert!(text.contains(&format!("needs update to {CLI_VERSION}")));
+        assert!(!text.contains("not implemented"));
         assert!(text.contains("\u{1b}[93m"));
         assert!(text.contains("view"));
         assert!(text.contains("│ name"));
+    }
+
+    #[test]
+    fn a_current_file_shows_the_implementation_gap() {
+        let dir = tempfile::tempdir().unwrap();
+        let current = ManagedFile {
+            version: CLI_VERSION.to_string(),
+            rules: String::new(),
+            data: ManagedData::default(),
+        };
+        fs::write(dir.path().join(".managed-repo"), toml::to_string_pretty(&current).unwrap()).unwrap();
+        let input = Input {
+            fetch: false,
+            wrap: false,
+            max_col_width: None,
+            color: false,
+            width: 100,
+            template_in_use: None,
+        };
+        let text = render(dir.path(), &input);
+        assert!(text.contains(&format!("{CLI_VERSION} (not implemented)")));
+
+        let behind = ManagedFile {
+            version: CLI_VERSION.to_string(),
+            rules: String::new(),
+            data: ManagedData {
+                implemented: true,
+                implemented_version: "0.1.0".to_string(),
+                ..ManagedData::default()
+            },
+        };
+        fs::write(dir.path().join(".managed-repo"), toml::to_string_pretty(&behind).unwrap()).unwrap();
+        let text = render(dir.path(), &input);
+        assert!(text.contains(&format!("{CLI_VERSION} (implemented 0.1.0)")));
+
+        let done = ManagedFile {
+            version: CLI_VERSION.to_string(),
+            rules: String::new(),
+            data: ManagedData {
+                implemented: true,
+                implemented_version: CLI_VERSION.to_string(),
+                ..ManagedData::default()
+            },
+        };
+        fs::write(dir.path().join(".managed-repo"), toml::to_string_pretty(&done).unwrap()).unwrap();
+        let text = render(dir.path(), &input);
+        assert!(text.contains(CLI_VERSION));
+        assert!(!text.contains("not implemented"));
+        assert!(!text.contains("(implemented"));
     }
 }

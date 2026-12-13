@@ -1981,4 +1981,134 @@ Modo ativo e passivo entra em `rules-scripts.md` do template, para todo script. 
 
 A cópia da spec em `G:\Meu Drive\02_projects\template\specs\to-do\` já não exige texto puro. Quem grava as três regras nos arquivos permanentes do template é a IA daquele repo, pelo prompt. Nada foi commitado.
 
+## Turno 86 — 2026-12-13 16:18 (ed-z2)
+
+### Prompt
+Concordo, é melhor ajustar isso no código de cópia do minirepo.
+
+### Resposta
+`assemble-mini-repo.ps1` e `assemble-mini-repo.sh` deixam o `LICENSE` da raiz fora do mini-repo. Um `_LICENSE` que já esteja no destino sai na montagem seguinte. O ensaio do `.ps1`, com um `LICENSE` temporário, copiou 44 arquivos, não criou `_LICENSE` e apagou um `_LICENSE` deixado de propósito. O `.sh` não rodou daqui: o Bash deste ambiente não enxerga o disco `G:`. A spec e o prompt da montagem dizem o mesmo. Nada foi commitado.
+
+## Turno 87 — 2026-12-13 16:20 (ed-z2)
+
+### Prompt
+Aplique o remoto https://github.com/eduardoalcantara/repols-template.git no nosso modelo @core/template .
+
+### Resposta
+`core/template` usa `origin` em `https://github.com/eduardoalcantara/repols-template.git`. O mesmo endereço está em `core/readme.md`.
+
+O remoto já tem a branch `main`, no commit `fc08276`, com só o arquivo `LICENSE`. A pasta local está em `master`, sem commit, com a árvore montada ainda não rastreada. Busquei a referência e não misturei as duas. Não houve commit nem push.
+
+## Turno 88 — 2026-12-13 16:24 (ed-z2)
+
+### Prompt
+Tem que ajustar o o proprio repols.exe para apagar esse LISENCE.md ou _LICENSE.md do ./repols/template depois da cópia. Se der para o repols já apagar esse arquivo sempre que o vir na pasta template do minirepo também é bom. Deixamos o repols fazer dos dois jeitos ou só do melhor jeito?
+
+Pode fazer o push para o remoto do minirepo
+
+Agora tempos todas as peças para começar os testes?
+
+execute repols template path para apontar para template
+
+### Resposta
+O melhor jeito cobre os dois lugares com uma regra só. A entrega já apaga `.repols/template` antes de copiar, e a cópia não leva `LICENSE`, `LICENSE.md`, `_LICENSE` nem `_LICENSE.md` da raiz. Quando o repols usa o mini-repo, apaga esses quatro nomes na raiz dele. Um `LICENSE.md` dentro de uma subpasta fica. O teste da entrega passou.
+
+O mini-repo foi enviado: `https://github.com/eduardoalcantara/repols-template.git`, branch `main`, commit `f59b515`. O `LICENSE` que estava no commit inicial saiu. A árvore montada entrou.
+
+`repols template path` gravou a chave. A frase foi `The template is at d:\proj\infra-local\core\tool\repols\core\template.`
+
+Dá para começar os testes do CLI contra esse mini-repo: `repols template`, a linha no `view` e a sigla no `list`. A instalação do pacote em `%LOCALAPPDATA%` ainda não foi feita. Perguntas de menu pedem um terminal de verdade. `install`, `update` e `Replace` não devem rodar num repo vivo. O código novo do repols não foi commitado.
+
+## Turno 89 — 2026-12-13 16:30 (ed-z2)
+
+### Prompt
+Agora que temos dois tipos de atualização, precisamos mudar o texto de pergunta, como por exemplo, de "D:\proj\guia\repo\guia-docs! needs an update from 0.1.0 to 0.2.0. Do you want to:" para "D:\proj\guia\repo\guia-docs! needs an management update from x to y. Do you want to:" e "D:\proj\guia\repo\guia-docs! needs an template update from x to y. Do you want to:"
+
+### Resposta
+A pergunta do `.managed-repo` ficou `{path} needs a management update from {from} to {to}. Do you want to: `. Para o exemplo: `D:\proj\guia\repo\guia-docs! needs a management update from 0.1.0 to 0.2.0. Do you want to: `.
+
+A do template atrasado já era `{path} needs a template update from {from} to {to}. Do you want to: `. Usei `a`, não `an`, porque as duas palavras começam com consoante. O executável release foi recompilado. Nada foi commitado.
+
+## Turno 90 — 2026-12-13 16:32 (ed-z2)
+
+### Prompt
+"GH GitHub, GL GitLab, G2 both, GX other remote git, G! no git, R:! no remote, R: remote ahead, L: local ahead, - no upstream, * dirty, T up to date, T^ outdated, T? no version, T! not used" - aqui o usuário vai se perguntar: "o que é T" - você precisa legendar em "..., T template up to date..." para que ele entende esse e ou outros T^, T? e T!
+
+### Resposta
+A legenda da lista agora diz `T template up to date, T^ template outdated, T? template no version, T! template not used`. A palavra `template` entra nas quatro siglas. O executável release foi recompilado. Nada foi commitado.
+
+## Turno 91 — 2026-12-13 16:33 (ed-z2)
+
+### Prompt
+só tem T já era suficiente. Assim como voce fez a linha vai ficar grande demais.
+
+### Resposta
+A palavra `template` ficou só no `T`. A legenda é `T template up to date, T^ outdated, T? no version, T! not used`. O executável release foi recompilado. Nada foi commitado.
+
+## Turno 92 — 2026-12-13 16:39 (ed-z2)
+
+### Prompt
+dei um repo view mayte e nele diz que o modelo repols está em 0.2.0 mas ainda não mandei a IA implementar repols nesse repo, então precisamos de uma variável em .managed-repo que seja false quando o repols instalou o arquivo lá mas a IA ainda não leu o arquivo, e quando a IA ler o arquivo, é necessário uma regra que diga para a IA alterar de false para true quando ela terminar de implementar a instalação. Também precisamos de uma nova variária alem de version, como uma implemented-version. assim o repols vai saber qual a versão do arquivo e se a IA ja implementou essa atualização ou ainda não leu o arquivo depois que o repols mandou atualizar. Entendeu?
+
+### Resposta
+Entendi. `version` continua sendo a versão que o repols gravou no arquivo. O `view` do mayte mostra `0.2.0` por isso, mesmo sem a IA ter aplicado o modelo.
+
+Entram dois campos em `[data]`. `implemented` nasce `false` quando o repols cria o arquivo e volta a `false` quando o repols atualiza as regras. `implemented_version` fica vazio até a IA terminar. A seção 1 manda a IA, ao terminar, gravar `implemented = true` e `implemented_version` igual a `version`.
+
+Arquivo já existente, sem esses campos, vale como não implementado. Isso ainda não foi para o código.
+
+## Turno 93 — 2026-12-13 16:43 (ed-z2)
+
+### Prompt
+implemented não pode voltar a false, apenas a diferenciação entre version e implemented_version já deve ser suficiente para que o repols entenda qual versão está implementada, qual não está, e se a IA está atrasada na implementação de uma nova versão inserida, o repols apenas tem que dizer à IA que existe uma nova versão do arquivo e que a IA deve implementar a atualização e depois atualizar os campos. Isso repols já diz a ela, mas agora ele precisa dizer para ela preencher esses dois novos campos, ou seja, o repols deve inserir essas duas novas regras no arquivo .managed-repos - Entendeu?
+
+### Resposta
+Entendi. `implemented` nasce `false` e, quando a IA grava `true`, permanece. O repols não volta esse campo para `false`.
+
+O atraso é `version` maior que `implemented_version`. `version` é a versão do arquivo. `implemented_version` é a versão que a IA terminou.
+
+A seção 1 ganha duas regras: ao terminar, gravar `implemented = true` e gravar `implemented_version` igual à `version` do arquivo. Arquivo já em `0.2.0` só recebe essas frases quando a versão do modelo subir. Isso ainda não foi para o código.
+
+## Turno 94 — 2026-12-13 16:46 (ed-z2)
+
+### Prompt
+A regra escrita no arquivo por repols na hora de mandar uma atualização ao repo alvo já diz qual o nº da nova versão, não é?
+
+### Resposta
+Sim, o número fica em dois lugares. O campo `version` passa a ser a versão nova. `observacao` ganha a frase `o modelo foi atualizado de {antiga} para {nova} em {data}`.
+
+A lista `rules` não traz o número. É o mesmo texto em toda atualização, e ela manda a IA ler `observacao`.
+
+## Turno 95 — 2026-12-13 16:49 (ed-z2)
+
+### Prompt
+ok, correto, pode implementar.
+
+### Resposta
+`.managed-repo` ganha `implemented` e `implemented_version`. `implemented` nasce `false`. Uma atualização de regras não muda esses dois campos.
+
+O `view` mostra `{version} (not implemented)` quando `implemented_version` está vazio, e `{version} (implemented {feita})` quando ela é menor. Versões iguais mostram só o número. Arquivo mais velho que o CLI continua com `(needs update to 0.2.0)`.
+
+A seção 1 manda a IA gravar `implemented` como true, sem voltar, e gravar `implemented_version` igual a `version`. Arquivo que já está em `0.2.0` só recebe essas frases quando o modelo subir. O executável release foi recompilado. Nada foi commitado.
+
+## Turno 96 — 2026-12-13 16:55 (ed-z2)
+
+### Prompt
+precisamos que esse novo arquivo seja agora a versão 0.3.0 . o repo alvo quebra se nós atualizarmos para 0.3.0 num repo 0.2.0 que a IA ainda não implementou ou ela vai agir como se 0.3.0 fosse a versão que foi colocada nela já de início? Se isso causar problema, quando aceitarmos que o repol atualize de 0.x.0 para 0.30 nos casos de "repols ver  │ 0.2.0 (not implemented)" ele deve substituir totalmente `.managed-repo` ?
+
+### Resposta
+O arquivo não quebra. A IA não trata `0.3.0` como a versão inicial. A atualização troca `version` e `rules` e acrescenta em `observacao` a frase `o modelo foi atualizado de 0.2.0 para 0.3.0`. A seção 2 fica. No mayte essa seção já diz que o modelo foi de `0.1.0` para `0.2.0`, com os outros campos vazios.
+
+No caso `not implemented`, a troca total do `.managed-repo` deixa o arquivo igual a um criado já em `0.3.0`. No mayte não há campo preenchido para perder. A versão do arquivo sai do `Cargo.toml`, então `0.3.0` também passa a ser a versão do CLI. Isso ainda não foi para o código.
+
+## Turno 97 — 2026-12-13 16:57 (ed-z2)
+
+### Prompt
+ok, pode implementar
+
+### Resposta
+O CLI e o `.managed-repo` novo estão em `0.3.0`. Aceitar a atualização de um arquivo sem `implemented_version` grava um arquivo novo, com as regras atuais e sem a frase de `observacao`. Arquivo que já tem `implemented_version` só troca as regras e mantém a seção 2.
+
+O mayte, ainda em `0.2.0`, passa a mostrar `0.2.0 (needs update to 0.3.0)`. Ao aceitar, o arquivo nasce como `0.3.0` e o `view` seguinte mostra `0.3.0 (not implemented)`. O arquivo do mayte não foi mexido. O executável release foi recompilado. Nada foi commitado.
+
 

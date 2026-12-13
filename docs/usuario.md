@@ -12,11 +12,11 @@ No terminal fica uma linha em branco antes do prompt. Fora do terminal, o fim do
 
 A linha tem, nesta ordem: data e hora, letra do disco no Windows, nome, status, git, barras de tasks. Há um espaço a mais entre data+nome e status, e entre status e git. Entre o git e as barras fica um espaço.
 
-A última linha da lista explica as siglas: `GH`, `GL`, `G2`, `GX`, `G!`, `R:!`, `R:`, `L:`, `-`, `*`. Quando o template está instalado, entra uma sigla depois do git: `T` em dia, `T^` atrasado ou entregue, `T?` sem versão, `T!` não usa. `T^` e `T?` ficam amarelos. A legenda explica as quatro.
+A última linha da lista explica as siglas: `GH`, `GL`, `G2`, `GX`, `G!`, `R:!`, `R:`, `L:`, `-`, `*`. Quando o template está instalado, entra uma sigla depois do git: `T` em dia, `T^` atrasado ou entregue, `T?` sem versão, `T!` não usa. `T^` e `T?` ficam amarelos. A legenda diz `T template up to date, T^ outdated, T? no version, T! not used`.
 
 Um caminho que não é mais pasta continua na lista, em vermelho, com status `NOT FOUND`, sem data, sem git e sem barras. A pergunta de tirá-lo do registro vem depois da lista. O destaque começa em `Exit`.
 
-Um `.managed-repo` de versão antiga aparece com o nome amarelo na lista e na lista `Managed` do `scan`. A pergunta, também amarela, diz de qual versão para qual: `needs an update from 0.1.0 to 0.2.0`. O menu é `Exit`, `Skip`, `Update`. O destaque começa em `Exit`. `Update` troca as regras e mantém o que já estava preenchido. `Skip` deixa o arquivo.
+Um `.managed-repo` de versão antiga aparece com o nome amarelo na lista e na lista `Managed` do `scan`. A pergunta, também amarela, diz de qual versão para qual: `needs a management update from 0.2.0 to 0.3.0`. O menu é `Exit`, `Skip`, `Update`. O destaque começa em `Exit`. `Update` troca o arquivo inteiro quando `implemented_version` está vazio. Nos outros, troca as regras e mantém o que já estava preenchido. `Skip` deixa o arquivo.
 
 ## init
 

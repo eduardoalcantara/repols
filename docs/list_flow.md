@@ -30,7 +30,7 @@ A legenda é uma linha, sem padding até a largura do terminal:
 
 `GH GitHub, GL GitLab, G2 both, GX other remote git, G! no git, R:! no remote, R: remote ahead, L: local ahead, - no upstream, * dirty`
 
-Quando o template em uso existe e tem `.template-version`, a sigla entra depois do git e antes das barras. `T^` e `T?` saem amarelos (`93`). A legenda ganha `T up to date, T^ outdated, T? no version, T! not used`. Linha `NOT FOUND` não tem sigla. Sem template, a coluna e o acréscimo da legenda não aparecem. O `list` não pergunta sobre template e não consulta a rede por causa dele. `attach_template` preenche `ManagedRepo.template` antes do render.
+Quando o template em uso existe e tem `.template-version`, a sigla entra depois do git e antes das barras. `T^` e `T?` saem amarelos (`93`). A legenda ganha `T template up to date, T^ outdated, T? no version, T! not used`. Linha `NOT FOUND` não tem sigla. Sem template, a coluna e o acréscimo da legenda não aparecem. O `list` não pergunta sobre template e não consulta a rede por causa dele. `attach_template` preenche `ManagedRepo.template` antes do render.
 
 ## Fetch
 

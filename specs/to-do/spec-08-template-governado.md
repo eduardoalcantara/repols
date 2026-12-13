@@ -109,7 +109,7 @@ Todas as propostas desta spec foram confirmadas em 2026-12-13.
 
 ### Campo no `.managed-repo`
 
-- O modelo continua `0.2.0`: nenhum repo registrado recebeu a `0.2.0` ainda.
+- O modelo do `.managed-repo` é `0.3.0`.
 - A seção 2 ganha `template_version`. Quem escreve é a IA do repo, depois de aplicar o template. O repols só lê.
 - O repols lê esse campo para a sigla do `list`, a linha do `view` e a pergunta de template. A IA do repo usa o mesmo campo para saber de qual versão partir em `template-changes.md`.
 
@@ -153,6 +153,7 @@ Uma sigla de template depois da coluna de git, antes das barras:
 ### Entrega no repo alvo
 
 - O repols apaga e recria só `<repo>/.repols/template/`, com o mini-repo completo, sem `.git`.
+- Na raiz do mini-repo, `LICENSE`, `LICENSE.md`, `_LICENSE` e `_LICENSE.md` são apagados quando o repols usa essa pasta, e não entram na cópia. A licença de cada repo derivado fica com ele.
 - Se `.repols/template/` existir sem `.template-version`, o repols recusa e diz por quê: a pasta não foi criada por ele.
 - O repols não escreve em nenhum outro arquivo do repo alvo.
 - `.repols/template/` é versionada no repo alvo. Depois de uma nova entrega, o diff do git nessa pasta mostra o que o template mudou. Na primeira entrega não há diff, e a IA compara o template inteiro com o repo.
@@ -179,7 +180,7 @@ Uma sigla de template depois da coluna de git, antes das barras:
 
 ## Critérios de aceite
 
-- [ ] `core/template/` ignorado pelo repo do repols e com o remoto registrado em `core/readme.md`.
+- [x] `core/template/` ignorado pelo repo do repols e com o remoto registrado em `core/readme.md`.
 - [ ] `package.ps1` e `package.sh` geram o pacote com executável, `template.zip` (com `.git`) e instalador, seguindo `rules-scripts.md`.
 - [x] Árvore suja no mini-repo impede o pacote sem `--force`.
 - [ ] A instalação a partir do pacote deixa o template descompactado, como repo git. `--uninstall` remove só o que criou.

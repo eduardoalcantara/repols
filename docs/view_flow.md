@@ -24,7 +24,7 @@ A linha `template` e a pergunta de template estão em [`template_flow.md`](templ
 
 `name`, `path`, `description`, `stack`, `updated`, `status`, `tasks`, `container`, `extra`, `git`, `branch`, `commit`, `remote`, `repols ver`, `template`, `observacao`, `prompt`, `started`, `finished`, `duration`.
 
-`updated` é `YYYY-MM-DD HH:MM (from updated_at)` ou `(from last commit)`. `git` sai por extenso: `GitHub, clean, remote ahead 0, local ahead 1`. `no git repository` sozinho quando não há git. `tasks` usa as cores das barras e omite contagem zero. `repols ver` acrescenta `(needs update to 0.2.0)` em amarelo quando `managed::needs_update`. Nome amarelo nesse caso. `NOT FOUND` pinta a chave e o valor de `name` de vermelho. `extra` junta `pasta=estado`.
+`updated` é `YYYY-MM-DD HH:MM (from updated_at)` ou `(from last commit)`. `git` sai por extenso: `GitHub, clean, remote ahead 0, local ahead 1`. `no git repository` sozinho quando não há git. `tasks` usa as cores das barras e omite contagem zero. `repols ver` acrescenta `(needs update to 0.3.0)` em amarelo quando `managed::needs_update`. Nome amarelo nesse caso. Com a versão do arquivo já igual à do CLI, `implementation_pending` acrescenta `(not implemented)` quando `implemented_version` está vazio, ou `(implemented {versão})` quando ela é menor que `version`. `NOT FOUND` pinta a chave e o valor de `name` de vermelho. `extra` junta `pasta=estado`.
 
 ## Textos
 

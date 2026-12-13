@@ -318,7 +318,7 @@ fn review_updates(outdated: &[Outdated], color: bool, ask: bool) -> Result<bool,
             UpdateChoice::Update => {
                 println!();
                 let marker = item.path.join(".managed-repo");
-                match managed::ManagedFile::replace_rules(&marker, CLI_VERSION) {
+                match managed::ManagedFile::apply_version(&marker, CLI_VERSION) {
                     Ok(_) => {
                         let line = format!("{} is updated.", item.path.display());
                         println!("{}", paint_outcome(&line, true, color));
@@ -365,7 +365,7 @@ fn missing_prompt(path: &std::path::Path) -> String {
 
 fn update_prompt(path: &std::path::Path, from: &str, to: &str) -> String {
     format!(
-        "{} needs an update from {from} to {to}. Do you want to: ",
+        "{} needs a management update from {from} to {to}. Do you want to: ",
         path.display()
     )
 }
@@ -465,7 +465,9 @@ fn run_view(
         let config = Config::load()?;
         let path = crate::view::resolve(&target, &config.repos)?;
         let missing = !path.is_dir();
-        let template_in_use = crate::template::locate(&config).and_then(|folder| crate::template::read_version(&folder));
+        let template_in_use = crate::template::use_template(&config)?
+            .as_ref()
+            .and_then(|folder| crate::template::read_version(folder));
         let text = crate::view::render(
             &path,
             &crate::view::Input {
@@ -494,7 +496,7 @@ fn run_view(
 
 fn attach_template(repos: &mut [crate::domain::ManagedRepo]) -> Result<(), String> {
     let config = Config::load()?;
-    let Some(folder) = crate::template::locate(&config) else {
+    let Some(folder) = crate::template::use_template(&config)? else {
         return Ok(());
     };
     let Some(version) = crate::template::read_version(&folder) else {
@@ -511,7 +513,7 @@ fn attach_template(repos: &mut [crate::domain::ManagedRepo]) -> Result<(), Strin
 
 fn review_template(path: &std::path::Path, color: bool, ask: bool) -> Result<(), String> {
     let config = Config::load()?;
-    let Some(folder) = crate::template::locate(&config) else {
+    let Some(folder) = crate::template::use_template(&config)? else {
         return Ok(());
     };
     let Some(version) = crate::template::read_version(&folder) else {
@@ -626,7 +628,7 @@ fn run_template_path(
     }
     let dest = folder_path(dir.as_deref().unwrap_or(""));
     let config = Config::load()?;
-    let source = crate::template::locate(&config);
+    let source = crate::template::use_template(&config)?;
     let mode = if copy {
         crate::template::PathMode::Copy
     } else if reference {
@@ -664,6 +666,7 @@ fn run_template_path(
 }
 
 fn save_template_at(dest: &std::path::Path, color: bool) -> Result<(), String> {
+    crate::template::drop_license(dest)?;
     crate::template::write_template_path(&Config::path(), dest)?;
     println!("{}", paint_outcome(&format!("The template is at {}.", dest.display()), true, color));
     Ok(())
@@ -681,7 +684,7 @@ fn folder_path(text: &str) -> std::path::PathBuf {
 
 fn show_template(pull_now: bool, quiet: bool, color: bool) -> Result<(), String> {
     let config = Config::load()?;
-    let Some(folder) = crate::template::locate(&config) else {
+    let Some(folder) = crate::template::use_template(&config)? else {
         println!("template not found");
         return Ok(());
     };
@@ -746,7 +749,7 @@ fn show_template(pull_now: bool, quiet: bool, color: bool) -> Result<(), String>
 
 fn deliver_named(target: &str, purpose: crate::template::Purpose, color: bool) -> Result<(), String> {
     let config = Config::load()?;
-    let folder = crate::template::locate(&config).ok_or_else(|| "template not found".to_string())?;
+    let folder = crate::template::use_template(&config)?.ok_or_else(|| "template not found".to_string())?;
     let repo = crate::view::resolve(target, &config.repos)?;
     if !repo.is_dir() {
         return Err(format!("{} was not found.", repo.display()));
@@ -784,7 +787,7 @@ fn update_template(
         return Err("template update with --quiet requires --force".to_string());
     }
     let config = Config::load()?;
-    let folder = crate::template::locate(&config).ok_or_else(|| "template not found".to_string())?;
+    let folder = crate::template::use_template(&config)?.ok_or_else(|| "template not found".to_string())?;
     let version = crate::template::read_version(&folder).ok_or_else(|| "the template has no .template-version".to_string())?;
     let mut failed = false;
     let mut considered = false;
@@ -838,8 +841,15 @@ fn run_update(path: Option<String>, all: bool, quiet: bool, force: bool) -> Resu
     }
     for plan in &plans {
         println!("{}: {} -> {}", plan.path.display(), plan.from, plan.to);
+        if plan.fresh {
+            println!("This file was not implemented. The update replaces .managed-repo.");
+        }
     }
-    println!("Section 2 stays. Section 1 becomes:");
+    if plans.iter().any(|plan| !plan.fresh) {
+        println!("Section 2 stays where the file was already implemented. Section 1 becomes:");
+    } else {
+        println!("Section 1 becomes:");
+    }
     println!("{COMPAT_RULES}");
     let confirmed = if force {
         true
@@ -964,7 +974,7 @@ mod tests {
         let line = update_prompt(path, "0.1.0", "0.2.0");
         assert_eq!(
             line,
-            r"D:\proj\old needs an update from 0.1.0 to 0.2.0. Do you want to: "
+            r"D:\proj\old needs a management update from 0.1.0 to 0.2.0. Do you want to: "
         );
         let painted = paint_update(&line, true);
         assert!(painted.contains("\u{1b}[93m"));

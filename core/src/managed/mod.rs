@@ -28,6 +28,8 @@ Compatibility rules for repols.
 - Keep `tools-windows.md` and `tools-linux.md` describing the tools and specs of this repository.
 - On a conflict, the local rule of this repository wins, and you ask.
 - When finished, write `template_version` and commit it together with `.repols/template/`.
+- When you finish implementing this file, set `implemented` to true. Do not set it back to false.
+- When you finish, set `implemented_version` to the same value as `version`.
 - Do not run scripts that came with the template unless the user asks, except `scripts/validation/validate-structure.ps1` and `scripts/validation/validate-structure.sh`: run those after you implement the template and after each template update.
 ";
 
@@ -59,6 +61,12 @@ pub struct ManagedData {
     /// Versão do template já aplicada pela IA. Vazio significa que ainda não foi.
     #[serde(default)]
     pub template_version: String,
+    /// A IA já implementou este arquivo alguma vez. O repols não volta para false.
+    #[serde(default)]
+    pub implemented: bool,
+    /// Versão que a IA terminou de implementar. Vazio significa que ainda não.
+    #[serde(default)]
+    pub implemented_version: String,
 }
 
 impl ManagedData {
@@ -75,6 +83,11 @@ impl ManagedData {
 
     pub fn template_version(&self) -> Option<&str> {
         let text = self.template_version.trim();
+        if text.is_empty() { None } else { Some(text) }
+    }
+
+    pub fn implemented_version(&self) -> Option<&str> {
+        let text = self.implemented_version.trim();
         if text.is_empty() { None } else { Some(text) }
     }
 
@@ -131,6 +144,30 @@ impl ManagedFile {
             return Ok(file);
         }
         file.data.updated_at = stamp.to_string();
+        write_file(path, &file)?;
+        Ok(file)
+    }
+
+    /// Grava a versão do CLI. Arquivo sem `implemented_version` nasce de novo. Os outros só trocam as regras.
+    pub fn apply_version(path: &Path, cli_version: &str) -> Result<Self, String> {
+        let file = Self::read(path)?;
+        if file.data.implemented_version().is_none() {
+            Self::replace_fresh(path, cli_version)
+        } else {
+            Self::replace_rules(path, cli_version)
+        }
+    }
+
+    /// Troca o arquivo inteiro por um criado na versão do CLI. Sem `observacao` de atualização.
+    pub fn replace_fresh(path: &Path, cli_version: &str) -> Result<Self, String> {
+        let file = Self {
+            version: cli_version.to_string(),
+            rules: COMPAT_RULES.to_string(),
+            data: ManagedData {
+                container: "specs".to_string(),
+                ..ManagedData::default()
+            },
+        };
         write_file(path, &file)?;
         Ok(file)
     }
@@ -225,6 +262,14 @@ pub fn needs_update(file: &ManagedFile, cli_version: &str) -> bool {
     compare_versions(&file.version, cli_version).is_lt()
 }
 
+/// A IA ainda não terminou a `version` gravada no arquivo.
+pub fn implementation_pending(file: &ManagedFile) -> bool {
+    match file.data.implemented_version() {
+        Some(done) => compare_versions(done, &file.version).is_lt(),
+        None => true,
+    }
+}
+
 fn write_file(path: &Path, file: &ManagedFile) -> Result<(), String> {
     if let Some(parent) = path.parent() {
         if !parent.as_os_str().is_empty() {
@@ -304,6 +349,9 @@ mod tests {
         let created = ManagedFile::create(&path, CLI_VERSION).unwrap();
         assert_eq!(created.version, CLI_VERSION);
         assert_eq!(created.rules, COMPAT_RULES);
+        assert!(!created.data.implemented);
+        assert!(created.data.implemented_version().is_none());
+        assert!(implementation_pending(&created));
         assert!(created.data.own_updated_at().is_none());
         assert_eq!(created.data.container(), "specs");
 
@@ -341,6 +389,24 @@ mod tests {
         assert!(COMPAT_RULES.contains("template_version"));
         assert!(COMPAT_RULES.contains("strip exactly one leading `_`"));
         assert!(COMPAT_RULES.contains("after you implement the template and after each template update"));
+        assert!(COMPAT_RULES.contains("set `implemented` to true"));
+        assert!(COMPAT_RULES.contains("set `implemented_version` to the same value as `version`"));
+    }
+
+    #[test]
+    fn replace_rules_keeps_implemented_true() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(".managed-repo");
+        let mut file = ManagedFile::create(&path, "0.2.0").unwrap();
+        file.data.implemented = true;
+        file.data.implemented_version = "0.2.0".to_string();
+        write_file(&path, &file).unwrap();
+
+        let updated = ManagedFile::replace_rules(&path, "0.3.0").unwrap();
+        assert!(updated.data.implemented);
+        assert_eq!(updated.data.implemented_version(), Some("0.2.0"));
+        assert!(implementation_pending(&updated));
+        assert_eq!(updated.version, "0.3.0");
     }
 
     #[test]

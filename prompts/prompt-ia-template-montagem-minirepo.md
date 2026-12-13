@@ -8,7 +8,7 @@ Você está no repositório template, em `G:\Meu Drive\02_projects\template`. El
 
 ## O que é o repols
 
-O repols fica em `D:\proj\infra-local\core\tool\repols`. É um programa de linha de comando, em Rust, que dá uma visão global dos repositórios git locais assistidos por IA. O remoto é `https://github.com/eduardoalcantara/repols.git`. A versão do programa hoje é `0.2.0`. Essa versão não é a versão do template.
+O repols fica em `D:\proj\infra-local\core\tool\repols`. É um programa de linha de comando, em Rust, que dá uma visão global dos repositórios git locais assistidos por IA. O remoto é `https://github.com/eduardoalcantara/repols.git`. A versão do programa hoje é `0.3.0`. Essa versão não é a versão do template.
 
 O repols registra repositórios, lista o estado deles e mostra a ficha de um repo (`repols view`, também `show` e `repo`). A governança de cada repo continua no próprio repo.
 
@@ -23,7 +23,7 @@ O repols não acrescenta nem retira `_`. Ele copia o mini-repo como está.
 - A IA desse repo gerenciado tira exatamente um `_` do início do nome ao levar um arquivo para o lugar dele. Em conflito, vale a norma local daquele repo. O repols não reescreve `rules.md`, `AGENTS.md` nem os outros arquivos de governança do repo alvo.
 - Dois arquivos do mini-repo não levam `_`: `.template-version` (uma linha com a versão) e `template-changes.md` (uma seção por versão, a mais nova no topo). Eles não são conteúdo do template. Quem muda o template sobe a versão e a seção no mesmo commit do mini-repo. O script de montagem não altera esses dois arquivos quando eles já existem.
 
-O repols só detecta se um repo parece ter nascido do template. Essa detecção olha a presença de nove arquivos (`flow.md`, `rules.md`, `rules-scripts.md`, `spec-root.md`, `spec-template.md`, `status.md`, `timeline.md`, `scripts/validation/validate-structure.ps1`, `scripts/validation/validate-structure.sh`) e de quatro pastas (`core/`, `docs/`, `specs/`, `scripts/`). A montagem copia a árvore inteira, exceto o `.git` deste template. A detecção não é a lista do que copiar.
+O repols só detecta se um repo parece ter nascido do template. Essa detecção olha a presença de nove arquivos (`flow.md`, `rules.md`, `rules-scripts.md`, `spec-root.md`, `spec-template.md`, `status.md`, `timeline.md`, `scripts/validation/validate-structure.ps1`, `scripts/validation/validate-structure.sh`) e de quatro pastas (`core/`, `docs/`, `specs/`, `scripts/`). A montagem copia a árvore inteira, exceto o `.git` deste template e o `LICENSE` da raiz. A detecção não é a lista do que copiar.
 
 `tools-windows.md` e `tools-linux.md` descrevem as ferramentas do repo em que estão. A IA do repo alvo não troca o conteúdo deles pelo do template.
 

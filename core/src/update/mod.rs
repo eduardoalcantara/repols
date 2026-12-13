@@ -10,6 +10,8 @@ pub struct Plan {
     pub path: PathBuf,
     pub from: String,
     pub to: String,
+    /// `implemented_version` vazio. A gravação troca o arquivo inteiro.
+    pub fresh: bool,
 }
 
 pub fn select_paths(path: Option<&Path>, all: bool, config_path: &Path) -> Result<Vec<PathBuf>, String> {
@@ -41,6 +43,7 @@ pub fn plan(paths: &[PathBuf], cli_version: &str) -> Result<Vec<Plan>, String> {
                 path: path.clone(),
                 from: file.version,
                 to: cli_version.to_string(),
+                fresh: file.data.implemented_version().is_none(),
             });
         }
     }
@@ -49,7 +52,7 @@ pub fn plan(paths: &[PathBuf], cli_version: &str) -> Result<Vec<Plan>, String> {
 
 pub fn apply(plans: &[Plan], cli_version: &str) -> Result<(), String> {
     for plan in plans {
-        ManagedFile::replace_rules(&plan.path.join(".managed-repo"), cli_version)?;
+        ManagedFile::apply_version(&plan.path.join(".managed-repo"), cli_version)?;
     }
     Ok(())
 }
@@ -73,7 +76,10 @@ mod tests {
         let repo = dir.path().join("repo");
         fs::create_dir(&repo).unwrap();
         fs::write(repo.join(".managed-repo"), include_str!("../../tests/fixtures/old-version.managed-repo")).unwrap();
-        let before = ManagedFile::read(&repo.join(".managed-repo")).unwrap();
+        let mut before = ManagedFile::read(&repo.join(".managed-repo")).unwrap();
+        before.data.implemented = true;
+        before.data.implemented_version = before.version.clone();
+        fs::write(repo.join(".managed-repo"), toml::to_string_pretty(&before).unwrap()).unwrap();
         assert!(needs_update(&before, "0.1.0"));
 
         let plans = plan(&[repo.clone()], "0.1.0").unwrap();
@@ -94,6 +100,24 @@ mod tests {
         assert!(raw.contains("observacao"));
         assert!(after.rules.contains("before the commit"));
         assert!(plan(&[repo], "0.1.0").unwrap().is_empty());
+    }
+
+    #[test]
+    fn an_unimplemented_file_is_replaced() {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path().join("repo");
+        fs::create_dir(&repo).unwrap();
+        fs::write(repo.join(".managed-repo"), include_str!("../../tests/fixtures/old-version.managed-repo")).unwrap();
+        let plans = plan(&[repo.clone()], "0.3.0").unwrap();
+        assert!(plans[0].fresh);
+        apply(&plans, "0.3.0").unwrap();
+        let after = ManagedFile::read(&repo.join(".managed-repo")).unwrap();
+        assert_eq!(after.version, "0.3.0");
+        assert!(after.data.implemented_version().is_none());
+        assert!(after.data.observacao.is_empty());
+        assert!(after.data.prompt.is_empty());
+        assert!(after.data.updated_at.is_empty());
+        assert!(after.rules.contains("set `implemented` to true"));
     }
 
     #[test]

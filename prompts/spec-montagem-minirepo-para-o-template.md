@@ -19,7 +19,7 @@ Um script do repositório template monta o mini-repo que o repols distribui. A m
 - Dois scripts de repositório, com o mesmo efeito: `scripts/automation/assemble-mini-repo.ps1` e `scripts/automation/assemble-mini-repo.sh`.
 - A raiz é a pasta que contém `spec-root.md` e `rules.md`. Sem essa raiz, o script termina em `FAIL`.
 - `--dest <pasta>` é obrigatório. É o único lugar em que o script escreve. Sem `--dest`, termina em `FAIL` e não cria pasta.
-- A árvore de origem é a raiz do template, exceto `.git`.
+- A árvore de origem é a raiz do template, exceto `.git` e o arquivo `LICENSE` da raiz. O `LICENSE` fica no template. Cada repo derivado escolhe a própria licença.
 - Cada arquivo copiado ganha um `_` no início do nome. As pastas mantêm o nome. Exemplos: `AGENTS.md` vira `_AGENTS.md`, `.gitignore` vira `_.gitignore`, `.gemini/settings.json` vira `.gemini/_settings.json`, `specs/to-do/readme.md` vira `specs/to-do/_readme.md`.
 - O script não tira `_` de um nome que já começa com `_`. Acrescenta um.
 - O `.git` do template não é copiado.

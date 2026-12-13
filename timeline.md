@@ -2,6 +2,30 @@
 
 Entrada nova no topo.
 
+## 2026-12-13 — modelo 0.3.0
+
+O CLI e o `.managed-repo` passam a `0.3.0`. Aceitar a atualização de um arquivo sem `implemented_version` grava um arquivo novo, sem a frase de `observacao`. Arquivo que já tem `implemented_version` continua só trocando as regras.
+
+## 2026-12-13 — implementação do modelo
+
+`.managed-repo` ganha `implemented` e `implemented_version`. `implemented` nasce `false` e não volta. O `view` mostra `(not implemented)` ou `(implemented {versão})` quando `implemented_version` é menor que `version`. A seção 1 manda a IA preencher os dois. Arquivo já em `0.2.0` só recebe essas frases na próxima subida do modelo.
+
+## 2026-12-13 — legenda do template
+
+A legenda da lista nomeia o `T`: `T template up to date, T^ outdated, T? no version, T! not used`.
+
+## 2026-12-13 — duas perguntas de atualização
+
+A pergunta do `.managed-repo` diz `needs a management update from {from} to {to}`. A do template atrasado já dizia `needs a template update from {from} to {to}`.
+
+## 2026-12-13 — mini-repo no remoto
+
+O mini-repo em `core/template` foi enviado para `https://github.com/eduardoalcantara/repols-template.git`, commit `f59b515`, sem o `LICENSE` da raiz. `repols template path` aponta para essa pasta. O repols apaga `LICENSE`, `LICENSE.md`, `_LICENSE` e `_LICENSE.md` da raiz quando usa o mini-repo, e não os copia para `.repols/template/`.
+
+## 2026-12-13 — remoto do mini-repo
+
+`core/template` usa o remoto `https://github.com/eduardoalcantara/repols-template.git`. O endereço também está em `core/readme.md`. A pasta ainda não tem commit.
+
 ## 2026-12-13 — validação, table-cli e scripts
 
 A validação da árvore roda depois de implementar o template e depois de cada atualização. O `table-cli` é pergunta no início, com o repositório `https://github.com/eduardoalcantara/table-cli.git`. Modo ativo e passivo fica na regra de script do template, não no produto de cada repo.

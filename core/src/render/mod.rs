@@ -315,7 +315,7 @@ fn drive_label(path: &Path) -> Option<String> {
 }
 
 const GIT_LEGEND: &str = "GH GitHub, GL GitLab, G2 both, GX other remote git, G! no git, R:! no remote, R: remote ahead, L: local ahead, - no upstream, * dirty";
-const TEMPLATE_LEGEND: &str = "T up to date, T^ outdated, T? no version, T! not used";
+const TEMPLATE_LEGEND: &str = "T template up to date, T^ outdated, T? no version, T! not used";
 
 fn template_sigil(repo: &ManagedRepo, not_found: bool, color: bool) -> String {
     let Some(sigil) = repo.template.filter(|_| !not_found) else {

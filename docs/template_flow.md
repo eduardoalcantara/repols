@@ -32,6 +32,8 @@ A versão em uso é a primeira linha de `.template-version`.
 
 Sem `--pull`, e com terminal, a diferença do remoto pergunta `Exit`, `Skip`, `Pull`. `--pull` faz `git pull --ff-only` sem perguntar. `--quiet` não pergunta; com `--pull`, traz. Sem terminal vale `--quiet`. Depois de mostrar, `template::remember_head` grava o HEAD em `template_seen_head`.
 
+Na raiz do mini-repo, `LICENSE`, `LICENSE.md`, `_LICENSE` e `_LICENSE.md` são apagados quando o repols usa essa pasta. A cópia para `.repols/template/` não leva esses quatro nomes. Um `LICENSE.md` dentro de uma subpasta permanece. A entrega já apaga a pasta de destino antes de copiar.
+
 `repols template install <repo>` entrega para quem não tem `template_version`. `repols template update <repo>` entrega para quem está atrasado ou já tem a versão em uso em `.repols/template/`. O estado errado para e indica o outro comando. Os dois apagam a recusa.
 
 `update --all` percorre só os atrasados. Recusa da versão em uso vira `SKIP`. Com terminal, o menu é `Exit`, `Skip`, `Update`. `--quiet` exige `--force`.

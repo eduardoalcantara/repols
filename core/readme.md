@@ -34,7 +34,7 @@ Governança do repositório (raiz: `spec-*`, `rules*`, `flow.md`, `AGENTS.md`), 
 
 A pasta `template/` é um repositório git separado, ignorado por este repositório. O repols instalado usa a cópia descompactada. O script que monta essa pasta fica no template original.
 
-Remoto: (ainda não criado)
+Remoto: https://github.com/eduardoalcantara/repols-template.git
 
 ## Regra
 
