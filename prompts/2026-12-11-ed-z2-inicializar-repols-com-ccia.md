@@ -2431,6 +2431,68 @@ Corrigida a identificação de repositórios ausentes e ampliado o comando `remo
 - `repols remove <alvo>` agora aceita opcionalmente o nome ou caminho do repositório, resolvendo via `view::resolve` e removendo diretamente do registro (`ListOnly`) sem abrir menus interativos.
 119 testes passaram. Binário de release recompilado e testado.
 
+## Turno 134 — 2026-12-13 19:40 (ed-z2)
+
+### Prompt
+Acho que repols está quase pronto.
+
+### Resposta
+O uso do dia a dia já está fechado. `list`, `view`, `scan`, `open`, `init`, `update`, as perguntas de template e o `remove` com alvo cobrem o que você tem usado, inclusive a pasta que ficou no disco sem `.managed-repo`.
+
+O que o `status.md` ainda deixa em aberto é o ensaio do pacote do template (specs 08 e 09): o código está feito, e falta o mini-repo real instalado numa máquina. O restante fica para quando você pedir: inicializar os irmãos de `core/tool` e a spec de melhorar o repo.
+
+## Turno 135 — 2026-12-13 19:45 (ed-z2)
+
+### Prompt
+no momento eu gostaria que o repols tivesse uma configuração de linguagem, com parametro `lang <lang>` com "en" e "pt-br" disponíveis. Isso faria com que cada label de texto do repols ficasse ou em inglês ou brasileiro a depender da seleção do usuário. Se o repols for acessado e ver que não existe essa decisão na config, ele pergunta qual lingua o usuário quer no repols.
+
+### Resposta
+A configuração de idioma mexe em todo texto que o repols mostra. Vou ver como a config e os textos estão hoje para encaixar `lang` no mesmo lugar, sem inventar um fluxo à parte.
+
+## Turno 136 — 2026-12-13 19:46 (ed-z2)
+
+### Prompt
+Seria a questão de criar um arquivo de CONSTANTS para cada lingua?
+
+### Resposta
+Sim. Cada idioma fica num arquivo de constantes, e o repols escolhe o arquivo pela config.
+
+```text
+core/src/text/en.rs
+core/src/text/pt_br.rs
+core/src/text/mod.rs
+```
+
+`en.rs` e `pt_br.rs` têm os mesmos nomes. Um rótulo fixo é `const`:
+
+```rust
+pub const EXIT: &str = "Exit";
+```
+
+```rust
+pub const EXIT: &str = "Sair";
+```
+
+`mod.rs` lê `lang` da config (`en` ou `pt-br`) e devolve a constante do arquivo certo. O restante do programa deixa de escrever o texto na hora e passa a pedir o nome, como `text::exit(lang)`.
+
+Frase que leva caminho, versão ou contagem não cabe numa constante. Ela fica no mesmo arquivo, como função, e só o miolo traduzido mora ali. Os dois arquivos mantêm a mesma lista de nomes, para um idioma não ficar com rótulo faltando.
+
+`repols lang en` e `repols lang pt-br` gravam a escolha. Se a config ainda não tem `lang`, o repols pergunta antes de seguir, com as duas opções. O texto dessa pergunta sai dos dois arquivos ao mesmo tempo, porque a língua ainda não foi escolhida.
+
+## Turno 137 — 2026-12-13 19:48 (ed-z2)
+
+### Prompt
+Podes implementar?
+
+### Resposta
+O idioma da tela está em `core/src/text/en.rs` e `core/src/text/pt_br.rs`. O `repols` escolhe o arquivo pelo campo `lang` da config.
+
+`repols lang en` e `repols lang pt-br` gravam a escolha. `repols lang` sem código pergunta de novo. Se a config ainda não tem `lang` e a saída é um terminal, a pergunta vem antes do título, nas duas línguas, com os botões `en` e `pt-br`. Esc sai sem gravar. Fora do terminal, sem escolha gravada, a tela continua em inglês e a config não muda.
+
+Rótulos, menus, perguntas, status, legenda, ficha, ajuda e as frases de erro do repols seguem o idioma. O que o repols grava dentro do repositório, como as regras do `.managed-repo`, continua no texto fixo. A frase de argumento inesperado continua a do clap, em inglês. A ajuda sem comando e com `--help` usa o idioma escolhido.
+
+124 testes passaram. O binário de release foi recompilado.
+
 
 
 

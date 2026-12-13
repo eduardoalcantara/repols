@@ -36,6 +36,9 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas concluídas
 
+- 2026-12-13: um executável sem `repols.json` ao lado copia-se para a pasta da config, ajusta o PATH do usuário e baixa o template quando há git.
+- 2026-12-13: o instalador, sem `template.zip`, clona o remoto do template; com o zip, tenta um fast-forward se o remoto estiver à frente.
+- 2026-12-13: idioma da tela em `en` e `pt-br`, com `repols lang` e pergunta quando a config ainda não tem a escolha.
 - 2026-12-13: repols detecta repositório sem .managed-repo como NOT FOUND e oferece remoção; repols remove aceita argumento opcional de repositório.
 - 2026-12-13: comandos list e scan imprimem linha em branco ao final no terminal antes de sair.
 - 2026-12-13: melhoria estética nas telas do repols: perguntas sempre em branco claro (`97`), botões selecionados com fundo vermelho claro e texto branco claro, e opções não selecionadas com fundo normal e texto vermelho claro.
@@ -56,7 +59,6 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 ## Tarefas pendentes
 
 - Spec 08 em `specs/to-do/`: o código está feito. Faltam o remoto real do mini-repo, rodar `package.sh`, e instalar o pacote numa máquina. O script que monta o mini-repo fica no repo do template original.
-- `repols remove` ainda não tem modo ativo (não recebe repo), como pede a regra "Modos ativo e passivo do CLI". Fica para outra spec.
 - Nenhuma spec do ciclo inicial. Inicializar os irmãos de `core/tool` fica para quando for pedido.
 - Melhorar o repo com boas práticas: a primeira forma, o template governado, está na spec 08. Histórico da conversa em `ideas/melhorar-repo.md`.
 - Spec 09 em `specs/to-do/`: o código de `repols template path` está feito. O ensaio manual espera um mini-repo real. A nota de origem é `ideas/caminho-do-template.md`.
@@ -72,6 +74,9 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Mudanças recentes
 
+- 2026-12-13: `repols.exe` sem config ao lado instala-se em `%APPDATA%\repols`, pede administrador ou `sudo` se não puder alterar o PATH, e baixa o template se houver git. `repols template` repete essa busca.
+- 2026-12-13: sem `template.zip`, `install.ps1` e `install.sh` clonam `https://github.com/eduardoalcantara/repols-template.git`. Com o zip, depois da extração, fazem pull só se o git alcançar o remoto e a cópia estiver atrás.
+- 2026-12-13: `repols lang en` e `repols lang pt-br` escolhem o idioma da tela. Sem escolha na config, o terminal pergunta.
 - 2026-12-13: o `prompt` da ficha cabe na linha e termina em `...`. `--last-prompt` imprime o texto inteiro.
 - 2026-12-13: ao entregar o template, o repols grava no `.managed-repo` a regra de conteúdo fim. A seção 2 permanece.
 - 2026-12-13: o template em uso é `1.1.0`. A IA do repo diz se ele é novo ou se já tem conteúdo fim, define o que vai para `core/` e atualiza as referências dos dois lados.

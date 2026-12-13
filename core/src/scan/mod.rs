@@ -29,7 +29,7 @@ pub enum Choice {
 
 pub fn discover(root: &Path) -> Result<Discovery, String> {
     if !root.exists() {
-        return Err(format!("folder not found: {}", root.display()));
+        return Err(crate::text::folder_not_found(&root.display().to_string()));
     }
     let mut found = Discovery::default();
     visit(root, &mut found, true);

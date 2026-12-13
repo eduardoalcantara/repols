@@ -6,8 +6,6 @@ use std::process::Command;
 
 use crate::config::{plain_path, Config};
 
-const NAMES: &str = "cursor, grok, code, codex or claude";
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tool {
     Cursor,
@@ -25,7 +23,7 @@ impl Tool {
             "code" => Ok(Self::Code),
             "codex" => Ok(Self::Codex),
             "claude" => Ok(Self::Claude),
-            other => Err(format!("Unknown opener '{other}'. Use {NAMES}.")),
+            other => Err(crate::text::unknown_opener(other)),
         }
     }
 
@@ -77,11 +75,11 @@ pub fn prepare(
     config_path: &Path,
 ) -> Result<Outcome, String> {
     if default.is_some() && exe.is_some() {
-        return Err("Use --default or --path, not both.".to_string());
+        return Err(crate::text::use_default_or_path().to_string());
     }
     if let Some(name) = default {
         if !args.is_empty() {
-            return Err("--default saves the opener and does not open a repository.".to_string());
+            return Err(crate::text::default_does_not_open().to_string());
         }
         let tool = Tool::parse(name)?;
         let mut config = Config::load_from(config_path)?;
@@ -92,12 +90,12 @@ pub fn prepare(
     if let Some(exe) = exe {
         let name = match args {
             [name] => name.as_str(),
-            _ => return Err("Use: repols open <tool> --path <path>".to_string()),
+            _ => return Err(crate::text::open_usage_path().to_string()),
         };
         let tool = Tool::parse(name)?;
         let file = Path::new(exe);
         if !file.is_file() {
-            return Err(format!("{} is not a file.", file.display()));
+            return Err(crate::text::not_a_file(&file.display().to_string()));
         }
         let file = plain_path(file.canonicalize().unwrap_or_else(|_| file.to_path_buf()));
         let mut config = Config::load_from(config_path)?;
@@ -106,10 +104,10 @@ pub fn prepare(
         return Ok(Outcome::SavedPath { tool, exe: file });
     }
     let (chosen, target) = match args {
-        [] => return Err("Missing repository. Use: repols open <repo>".to_string()),
+        [] => return Err(crate::text::missing_repo_usage().to_string()),
         [target] => (None, target.as_str()),
         [name, target] => (Some(Tool::parse(name)?), target.as_str()),
-        _ => return Err("Use: repols open <repo> or repols open <tool> <repo>".to_string()),
+        _ => return Err(crate::text::open_usage().to_string()),
     };
     let config = Config::load_from(config_path)?;
     let tool = match chosen {
@@ -123,11 +121,11 @@ pub fn prepare(
     };
     let repo = crate::view::resolve(target, &config.repos)?;
     if !repo.is_dir() {
-        return Err(format!("{} is not a folder.", plain_path(repo).display()));
+        return Err(crate::text::not_a_folder(&plain_path(repo).display().to_string()));
     }
     let program = match config.opener_paths.get(tool.name()) {
         Some(path) if path.is_file() => path.display().to_string(),
-        Some(path) => return Err(format!("{} is not a file.", path.display())),
+            Some(path) => return Err(crate::text::not_a_file(&path.display().to_string())),
         None => tool.name().to_string(),
     };
     Ok(Outcome::Launch(launch_with(tool, &repo, program)))
@@ -142,28 +140,28 @@ pub fn execute(launch: &Launch) -> Result<(), String> {
             let code = status
                 .code()
                 .map(|n| n.to_string())
-                .unwrap_or_else(|| "no status".to_string());
-            Err(format!("{} exited with status {code}.", launch.program))
+                .unwrap_or_else(|| crate::text::no_status().to_string());
+            Err(crate::text::exited_with(&launch.program, &code))
         }
         Err(error) if error.kind() == ErrorKind::NotFound => {
-            Err(format!("{} was not found.", launch.program))
+            Err(crate::text::program_not_found(&launch.program))
         }
-        Err(error) => Err(format!("could not start {}: {error}", launch.program)),
+        Err(error) => Err(crate::text::could_not_start(&launch.program, &error.to_string())),
     }
 }
 
 pub fn run(default: Option<&str>, exe: Option<&str>, args: &[String], config_path: &Path) -> Result<(), String> {
     match prepare(default, exe, args, config_path)? {
         Outcome::Saved { tool } => {
-            println!("Default opener is {}.", tool.name());
+            println!("{}", crate::text::default_opener_is(tool.name()));
             Ok(())
         }
         Outcome::SavedPath { tool, exe } => {
-            println!("Opener {} is {}.", tool.name(), exe.display());
+            println!("{}", crate::text::opener_path_is(tool.name(), &exe.display().to_string()));
             Ok(())
         }
         Outcome::Launch(launch) => {
-            println!("Opening {} with {}.", launch.dir.display(), launch.program);
+            println!("{}", crate::text::opening_with(&launch.dir.display().to_string(), &launch.program));
             execute(&launch)
         }
     }
@@ -189,7 +187,7 @@ mod tests {
     #[test]
     fn unknown_opener_lists_the_five_names() {
         let error = Tool::parse("vscode").unwrap_err();
-        assert_eq!(error, format!("Unknown opener 'vscode'. Use {NAMES}."));
+        assert_eq!(error, crate::text::unknown_opener("vscode"));
     }
 
     #[test]

@@ -20,7 +20,7 @@ function Show-Usage {
 Usage: install.ps1 [-Uninstall] [-Quiet] [-Force] [-Log <path>] [-Ssh] [-Help]
 
 Copies the release binary to %LOCALAPPDATA%\repols\bin and adds that folder to the user PATH when it is not already there.
-When template.zip sits next to this script, it is extracted to %LOCALAPPDATA%\repols\template. Without the zip, core/template is cloned there when it exists.
+When template.zip sits next to this script, it is extracted to %LOCALAPPDATA%\repols\template. After that, if git can reach the remote and the copy is behind, it is fast-forwarded. Without the zip, git clones https://github.com/eduardoalcantara/repols-template.git there.
 --uninstall removes only the binary, the template folder this script created, the manifest, and the PATH entry created by this script.
 
 Options:
@@ -148,6 +148,74 @@ function Read-UninstallAnswer {
             return $true
         }
         Write-Host 'Invalid option. Type 1 or 0.'
+    }
+}
+
+function Update-InstalledTemplate {
+    param(
+        [string]$Dest,
+        [string]$Remote
+    )
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+        Write-Info 'SKIP: git was not found, so the template was not checked against the remote'
+        return
+    }
+    if (-not (Test-Path -LiteralPath (Join-Path $Dest '.git') -PathType Container)) {
+        Write-Info 'SKIP: the template has no git history, so it was not checked against the remote'
+        return
+    }
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    $native = $null
+    if (Test-Path -LiteralPath variable:PSNativeCommandUseErrorActionPreference) {
+        $native = $PSNativeCommandUseErrorActionPreference
+        $PSNativeCommandUseErrorActionPreference = $false
+    }
+    try {
+        & git -C $Dest remote get-url origin 1>$null 2>$null
+        if ($LASTEXITCODE -ne 0) {
+            & git -C $Dest remote add origin $Remote 1>$null 2>$null
+            if ($LASTEXITCODE -ne 0) {
+                Write-Info 'SKIP: the template remote could not be set, so the installed copy stayed'
+                return
+            }
+        }
+        $remoteLine = (& git -C $Dest ls-remote origin HEAD 2>$null | Out-String).Trim()
+        if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($remoteLine)) {
+            Write-Info 'SKIP: the template remote could not be checked, so the installed copy stayed'
+            return
+        }
+        $remoteHead = ($remoteLine -split '\s+', 2)[0]
+        $localHead = (& git -C $Dest rev-parse HEAD 2>$null | Out-String).Trim()
+        if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($localHead)) {
+            Write-Info 'SKIP: the template commit could not be read, so the installed copy stayed'
+            return
+        }
+        if ($localHead -eq $remoteHead) {
+            Write-Info 'OK   template matches the remote'
+            return
+        }
+        & git -C $Dest pull --ff-only 1>$null 2>$null
+        if ($LASTEXITCODE -ne 0) {
+            Write-Info 'SKIP: the template could not be fast-forwarded, so the installed copy stayed'
+            return
+        }
+        $after = (& git -C $Dest rev-parse HEAD 2>$null | Out-String).Trim()
+        if ($after -eq $remoteHead) {
+            Write-Info 'OK   template updated from the remote'
+        }
+        elseif ($after -eq $localHead) {
+            Write-Info 'OK   template is ahead of the remote; the installed copy stayed'
+        }
+        else {
+            Write-Info 'OK   template updated from the remote'
+        }
+    }
+    finally {
+        $ErrorActionPreference = $previous
+        if ($null -ne $native) {
+            $PSNativeCommandUseErrorActionPreference = $native
+        }
     }
 }
 
@@ -309,13 +377,13 @@ else {
     Write-Info "OK   user PATH now includes $destDir"
 }
 
+$templateRemote = 'https://github.com/eduardoalcantara/repols-template.git'
 $templateDest = Join-Path $local 'repols\template'
 $templateZip = Join-Path $PSScriptRoot 'template.zip'
-$templateSource = Join-Path $root 'template'
 $templateRecorded = ''
 $haveZip = Test-Path -LiteralPath $templateZip -PathType Leaf
-$haveSource = Test-Path -LiteralPath (Join-Path $templateSource '.git') -PathType Container
-if ($haveZip -or $haveSource) {
+$haveGit = [bool](Get-Command git -ErrorAction SilentlyContinue)
+if ($haveZip -or $haveGit) {
     $owned = $false
     if (Test-Path -LiteralPath $manifestPath) {
         $previousTemplate = Read-Manifest $manifestPath
@@ -335,11 +403,13 @@ if ($haveZip -or $haveSource) {
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         [System.IO.Compression.ZipFile]::ExtractToDirectory($templateZip, $templateDest)
         Write-Info "OK   template: $templateDest"
+        Update-InstalledTemplate $templateDest $templateRemote
     }
     else {
-        & git clone $templateSource $templateDest
+        New-Item -ItemType Directory -Path (Split-Path -Parent $templateDest) -Force | Out-Null
+        & git clone $templateRemote $templateDest
         if ($LASTEXITCODE -ne 0) {
-            Write-Fail 'FAIL: git clone of core/template failed'
+            Write-Fail 'FAIL: git clone of the template remote failed'
             exit 1
         }
         Write-Info "OK   template cloned: $templateDest"
@@ -347,7 +417,7 @@ if ($haveZip -or $haveSource) {
     $templateRecorded = $templateDest
 }
 else {
-    Write-Info 'SKIP: no template.zip and no core/template'
+    Write-Info 'SKIP: no template.zip and git was not found'
 }
 
 Write-Manifest $manifestPath $destBin $keptPath $templateRecorded

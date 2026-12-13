@@ -6,7 +6,7 @@ Todo comando passa por aqui antes e depois da área dele. A lista em si está em
 
 ## Visão geral
 
-1. `cli::run` chama `render::print_opening`. A primeira linha é `MANAGED REPOSITORIES by Eduardo Alcântara`.
+1. `cli::run` resolve o idioma em [`lang_flow.md`](lang_flow.md) e depois chama `render::print_opening`. Em `en`, a primeira linha é `MANAGED REPOSITORIES by Eduardo Alcântara`. Em `pt-br`, é `REPOSITÓRIOS GERENCIADOS por Eduardo Alcântara`.
 2. Sem argumentos, `render_help` já termina com uma quebra. O código imprime com `print!`, não com `println!`.
 3. Erro de parse do clap: `print_opening(false)`, `err.print()`, `trailing_blank()`, `process::exit`. Esse caminho não volta ao `main`.
 4. `main`, no sucesso, chama `cli::trailing_blank`. No erro, imprime `FAIL {err}` e a linha em branco de stderr só quando stderr não é terminal.

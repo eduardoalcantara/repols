@@ -47,7 +47,7 @@ pub fn render_marked(repos: &[ManagedRepo], layout: Layout, updates: &[PathBuf])
     let name_width = repos.iter().map(|repo| width(&repo.name)).max().unwrap_or(0);
     let status_width = repos
         .iter()
-        .map(|repo| width(repo.status.label()))
+        .map(|repo| width(&crate::text::status_label(&repo.status)))
         .max()
         .unwrap_or(0);
     for repo in repos {
@@ -55,10 +55,10 @@ pub fn render_marked(repos: &[ManagedRepo], layout: Layout, updates: &[PathBuf])
         out.push_str(&render_row(repo, name_width, status_width, layout, mark));
         out.push('\n');
     }
-    out.push_str(GIT_LEGEND);
+    out.push_str(crate::text::git_legend());
     if repos.iter().any(|repo| repo.template.is_some()) {
         out.push_str(", ");
-        out.push_str(TEMPLATE_LEGEND);
+        out.push_str(crate::text::template_legend());
     }
     out.push('\n');
     out
@@ -218,15 +218,15 @@ fn render_row(
     };
     let git = if not_found { String::new() } else { git_text(&repo.git) };
     let sigil = template_sigil(repo, not_found, layout.color);
-    let status_label = repo.status.label();
+    let status_label = crate::text::status_label(&repo.status);
     let status_body = if not_found {
-        status_label.to_string()
+        status_label.clone()
     } else {
-        paint(status_label, status_color(&repo.status), layout.color)
+        paint(&status_label, status_color(&repo.status), layout.color)
     };
     let status = format!(
         "{status_body}{}",
-        " ".repeat(status_width.saturating_sub(width(status_label)))
+        " ".repeat(status_width.saturating_sub(width(&status_label)))
     );
     let sigil_width = if sigil.is_empty() { 0 } else { 1 + width(template_sigil_text(repo)) };
     let fixed = width(&plain_prefix) + 2 + status_width + 2 + width(&git) + sigil_width;
@@ -314,9 +314,6 @@ fn drive_label(path: &Path) -> Option<String> {
     None
 }
 
-const GIT_LEGEND: &str = "GH GitHub, GL GitLab, G2 both, GX other remote git, G! no git, R:! no remote, R: remote ahead, L: local ahead, - no upstream, * dirty";
-const TEMPLATE_LEGEND: &str = "T template up to date, T^ outdated, T? no version, T! not used";
-
 fn template_sigil(repo: &ManagedRepo, not_found: bool, color: bool) -> String {
     let Some(sigil) = repo.template.filter(|_| !not_found) else {
         return String::new();
@@ -361,9 +358,9 @@ enum Bar {
 
 fn render_bars(tasks: &TaskCounts, budget: usize, color: bool) -> String {
     let parts = [
-        (tasks.todo, "to-do", Bar::Todo),
-        (tasks.doing, "doing", Bar::Doing),
-        (tasks.done, "done", Bar::Done),
+        (tasks.todo, crate::text::TaskWord::Todo, Bar::Todo),
+        (tasks.doing, crate::text::TaskWord::Doing, Bar::Doing),
+        (tasks.done, crate::text::TaskWord::Done, Bar::Done),
     ];
     let visible: Vec<_> = parts.into_iter().filter(|(count, _, _)| *count > 0).collect();
     if visible.is_empty() || budget == 0 {
@@ -381,9 +378,9 @@ fn render_bars(tasks: &TaskCounts, budget: usize, color: bool) -> String {
     out
 }
 
-fn bar_body(count: u32, label: &str, bar_width: usize) -> String {
-    let full = format!(" {count} tasks {label} ");
-    let typed = format!(" {count} {label} ");
+fn bar_body(count: u32, word: crate::text::TaskWord, bar_width: usize) -> String {
+    let full = crate::text::task_bar_full(count, word);
+    let typed = crate::text::task_bar_typed(count, word);
     let short = format!(" {count} ");
     let text = if width(&full) <= bar_width {
         full
@@ -427,8 +424,8 @@ fn proportional(inner: usize, counts: &[u32]) -> Vec<usize> {
 fn header(color: bool) -> String {
     format!(
         "{} {} {}",
-        paint("MANAGED REPOSITORIES", BRIGHT_WHITE, color),
-        paint("by", DARK_GRAY, color),
+        paint(crate::text::header_title(), BRIGHT_WHITE, color),
+        paint(crate::text::header_by(), DARK_GRAY, color),
         paint("Eduardo Alcântara", DARK_GREEN, color)
     )
 }
@@ -610,11 +607,11 @@ mod tests {
         let sigil_at = line.find("T^").unwrap();
         assert!(git_at < sigil_at);
         assert!(colored.contains(LIGHT_YELLOW));
-        assert!(colored.contains(TEMPLATE_LEGEND));
+        assert!(colored.contains(crate::text::template_legend()));
         let plain = render_marked(&repos, Layout { width: 160, color: false, show_drive: false }, &[]);
         assert!(plain.contains("T^"));
         assert!(!plain.contains(LIGHT_YELLOW));
-        assert!(plain.contains(TEMPLATE_LEGEND));
+        assert!(plain.contains(crate::text::template_legend()));
     }
 
     #[test]
@@ -689,14 +686,14 @@ mod tests {
 
     #[test]
     fn a_short_bar_keeps_the_state_before_dropping_to_the_number() {
-        assert_eq!(bar_body(7, "to-do", 15), " 7 tasks to-do ");
-        assert_eq!(bar_body(7, "to-do", 9), " 7 to-do ");
-        assert_eq!(bar_body(7, "to-do", 3), " 7 ");
-        let tight = bar_body(7, "to-do", 8);
+        assert_eq!(bar_body(7, crate::text::TaskWord::Todo, 15), " 7 tasks to-do ");
+        assert_eq!(bar_body(7, crate::text::TaskWord::Todo, 9), " 7 to-do ");
+        assert_eq!(bar_body(7, crate::text::TaskWord::Todo, 3), " 7 ");
+        let tight = bar_body(7, crate::text::TaskWord::Todo, 8);
         assert_eq!(tight.len(), 8);
         assert!(tight.starts_with(" 7 "));
         assert!(!tight.contains("to-do"));
-        assert!(!bar_body(7, "to-do", 9).starts_with("  "));
+        assert!(!bar_body(7, crate::text::TaskWord::Todo, 9).starts_with("  "));
         assert_eq!(fill_bar(" 7 to-do    "), " 7 to-do |||");
         assert_eq!(fill_bar(" 7 "), " 7 ");
         assert_eq!(fill_bar("     "), " ||| ");
@@ -790,7 +787,7 @@ mod tests {
         assert!(lines[3].contains("G2 R:- L:-"));
         assert!(lines[4].contains("GH R:4 L:2 *"));
         assert!(lines[5].contains("GX R:0 L:0"));
-        assert_eq!(lines.last().copied(), Some(GIT_LEGEND));
+        assert_eq!(lines.last().copied(), Some(crate::text::git_legend()));
     }
 
     #[test]

@@ -14,7 +14,7 @@ usage() {
 Usage: install.sh [--uninstall] [--quiet|-q] [--force|-f] [--log <path>] [--ssh] [--help|-h]
 
 Copies the release binary to ~/.local/bin and, when that folder is not on PATH, appends a marked block to ~/.profile.
-When template.zip sits next to this script, it is extracted to ~/.local/share/repols/template. Without the zip, core/template is cloned there when it exists.
+When template.zip sits next to this script, it is extracted to ~/.local/share/repols/template. After that, if git can reach the remote and the copy is behind, it is fast-forwarded. Without the zip, git clones https://github.com/eduardoalcantara/repols-template.git there.
 --uninstall removes only the binary, the template folder this script created, the manifest, and the PATH block created by this script.
 
 Options:
@@ -156,6 +156,55 @@ confirm_uninstall() {
     done
 }
 
+update_installed_template() {
+    local dest="$1"
+    local remote="$2"
+    if ! command -v git >/dev/null 2>&1; then
+        info 'SKIP: git was not found, so the template was not checked against the remote'
+        return 0
+    fi
+    if [[ ! -d "$dest/.git" ]]; then
+        info 'SKIP: the template has no git history, so it was not checked against the remote'
+        return 0
+    fi
+    if ! git -C "$dest" remote get-url origin >/dev/null 2>&1; then
+        if ! git -C "$dest" remote add origin "$remote"; then
+            info 'SKIP: the template remote could not be set, so the installed copy stayed'
+            return 0
+        fi
+    fi
+    local remote_line remote_head local_head after
+    if ! remote_line="$(git -C "$dest" ls-remote origin HEAD 2>/dev/null)"; then
+        info 'SKIP: the template remote could not be checked, so the installed copy stayed'
+        return 0
+    fi
+    remote_head="${remote_line%%[[:space:]]*}"
+    if [[ -z "$remote_head" ]]; then
+        info 'SKIP: the template remote could not be checked, so the installed copy stayed'
+        return 0
+    fi
+    if ! local_head="$(git -C "$dest" rev-parse HEAD 2>/dev/null)"; then
+        info 'SKIP: the template commit could not be read, so the installed copy stayed'
+        return 0
+    fi
+    if [[ "$local_head" == "$remote_head" ]]; then
+        info 'OK   template matches the remote'
+        return 0
+    fi
+    if ! git -C "$dest" pull --ff-only >/dev/null 2>&1; then
+        info 'SKIP: the template could not be fast-forwarded, so the installed copy stayed'
+        return 0
+    fi
+    after="$(git -C "$dest" rev-parse HEAD 2>/dev/null || true)"
+    if [[ "$after" == "$remote_head" ]]; then
+        info 'OK   template updated from the remote'
+    elif [[ "$after" == "$local_head" ]]; then
+        info 'OK   template is ahead of the remote; the installed copy stayed'
+    else
+        info 'OK   template updated from the remote'
+    fi
+}
+
 remove_profile_block() {
     local profile="$HOME/.profile"
     local start='# repols install start'
@@ -270,10 +319,11 @@ case ":$PATH:" in
         ;;
 esac
 
+TEMPLATE_REMOTE="https://github.com/eduardoalcantara/repols-template.git"
 TEMPLATE_DEST="$HOME/.local/share/repols/template"
 TEMPLATE_RECORDED=""
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-if [[ -f "$SCRIPT_DIR/template.zip" || -d "$ROOT/template/.git" ]]; then
+if [[ -f "$SCRIPT_DIR/template.zip" ]] || command -v git >/dev/null 2>&1; then
     OWNED=0
     if [[ -f "$MANIFEST" ]]; then
         previous_template="$(sed -n 's/^template=//p' "$MANIFEST" | head -n 1)"
@@ -294,13 +344,18 @@ if [[ -f "$SCRIPT_DIR/template.zip" || -d "$ROOT/template/.git" ]]; then
         mkdir -p "$TEMPLATE_DEST"
         unzip -q "$SCRIPT_DIR/template.zip" -d "$TEMPLATE_DEST"
         info "OK   template: $TEMPLATE_DEST"
+        update_installed_template "$TEMPLATE_DEST" "$TEMPLATE_REMOTE"
     else
-        git clone "$ROOT/template" "$TEMPLATE_DEST"
+        mkdir -p "$(dirname "$TEMPLATE_DEST")"
+        if ! git clone "$TEMPLATE_REMOTE" "$TEMPLATE_DEST"; then
+            fail 'FAIL: git clone of the template remote failed'
+            exit 1
+        fi
         info "OK   template cloned: $TEMPLATE_DEST"
     fi
     TEMPLATE_RECORDED="$TEMPLATE_DEST"
 else
-    info 'SKIP: no template.zip and no core/template'
+    info 'SKIP: no template.zip and git was not found'
 fi
 
 mkdir -p "$(dirname "$MANIFEST")"

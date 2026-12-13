@@ -10,7 +10,9 @@ use crossterm::terminal::{self, disable_raw_mode, enable_raw_mode, Clear, ClearT
 use crossterm::QueueableCommand;
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
-const ACTIONS: [&str; 3] = ["Exit", "Select repos from list above", "Manage all repos above"];
+fn scan_actions() -> [&'static str; 3] {
+    [crate::text::exit(), crate::text::select_repos(), crate::text::manage_all()]
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ActionKey {
@@ -86,7 +88,9 @@ pub fn scroll_window(cursor: usize, scroll: usize, view: usize) -> usize {
     }
 }
 
-const SELECT_HINT: &str = "Select repos you want to manage with SPACE, then press ENTER to confirm or ESC to exit.";
+fn select_hint() -> &'static str {
+    crate::text::hint_manage()
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MenuChoice {
@@ -121,18 +125,19 @@ pub fn ask_outside(paths: &[impl AsRef<Path>], color: bool) -> Result<MenuChoice
     let mut picks = Picks::new(paths.len());
     let mut scroll = 0usize;
     let mut selecting = false;
+    let actions = scan_actions();
     let view = ui.list_view(paths.len());
     ui.paint_rows(paths, &picks, scroll, view, false, false)?;
-    ui.paint_actions(&ACTIONS, action)?;
+    ui.paint_actions(&actions, action)?;
     loop {
         match ui.read_key()? {
             Key::Left if !selecting => {
-                action = step_action(action, ActionKey::Left, ACTIONS.len());
-                ui.paint_actions(&ACTIONS, action)?;
+                action = step_action(action, ActionKey::Left, actions.len());
+                ui.paint_actions(&actions, action)?;
             }
             Key::Right if !selecting => {
-                action = step_action(action, ActionKey::Right, ACTIONS.len());
-                ui.paint_actions(&ACTIONS, action)?;
+                action = step_action(action, ActionKey::Right, actions.len());
+                ui.paint_actions(&actions, action)?;
             }
             Key::Enter if !selecting => match action {
                 0 => {
@@ -179,19 +184,19 @@ pub fn ask_outside(paths: &[impl AsRef<Path>], color: bool) -> Result<MenuChoice
                 ui.end_line()?;
                 return Ok(MenuChoice::Exit);
             }
-            Key::Cancel => return Err("interrupted".to_string()),
+            Key::Cancel => return Err(crate::text::interrupted().to_string()),
             _ => {}
         }
     }
 }
 
-const REMOVE_ACTIONS: [&str; 3] = [
-    "cancel",
-    "remove from this list only",
-    "remove from this list and the config from the repo folder",
-];
-
-const REMOVE_HINT: &str = "Select repos you want to remove with SPACE, then press ENTER to confirm or ESC to exit.";
+fn remove_actions() -> [&'static str; 3] {
+    [
+        crate::text::cancel(),
+        crate::text::remove_list_only(),
+        crate::text::remove_list_and_folder(),
+    ]
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RemoveChoice {
@@ -205,48 +210,50 @@ pub fn ask_remove(paths: &[impl AsRef<Path>], color: bool) -> Result<RemoveChoic
     let mut picks = Picks::new(paths.len());
     let mut scroll = 0usize;
     let view = ui.list_view(paths.len());
+    let hint = crate::text::hint_remove();
     ui.paint_rows(paths, &picks, scroll, view, true, false)?;
-    ui.paint_line(REMOVE_HINT)?;
+    ui.paint_line(hint)?;
     loop {
         match ui.read_key()? {
             Key::Up => {
                 picks.apply(PickKey::Up);
                 scroll = scroll_window(picks.cursor, scroll, view);
                 ui.paint_rows(paths, &picks, scroll, view, true, true)?;
-                ui.paint_line(REMOVE_HINT)?;
+                ui.paint_line(hint)?;
             }
             Key::Down => {
                 picks.apply(PickKey::Down);
                 scroll = scroll_window(picks.cursor, scroll, view);
                 ui.paint_rows(paths, &picks, scroll, view, true, true)?;
-                ui.paint_line(REMOVE_HINT)?;
+                ui.paint_line(hint)?;
             }
             Key::Space => {
                 picks.apply(PickKey::Space);
                 ui.paint_rows(paths, &picks, scroll, view, true, true)?;
-                ui.paint_line(REMOVE_HINT)?;
+                ui.paint_line(hint)?;
             }
             Key::Enter => break,
             Key::Esc => {
                 ui.end_line()?;
                 return Ok(RemoveChoice::Cancel);
             }
-            Key::Cancel => return Err("interrupted".to_string()),
+            Key::Cancel => return Err(crate::text::interrupted().to_string()),
             _ => {}
         }
     }
     let chosen = picks.confirmed();
+    let actions = remove_actions();
     let mut action = 0usize;
-    ui.paint_actions(&REMOVE_ACTIONS, action)?;
+    ui.paint_actions(&actions, action)?;
     loop {
         match ui.read_key()? {
             Key::Left => {
-                action = step_action(action, ActionKey::Left, REMOVE_ACTIONS.len());
-                ui.paint_actions(&REMOVE_ACTIONS, action)?;
+                action = step_action(action, ActionKey::Left, actions.len());
+                ui.paint_actions(&actions, action)?;
             }
             Key::Right => {
-                action = step_action(action, ActionKey::Right, REMOVE_ACTIONS.len());
-                ui.paint_actions(&REMOVE_ACTIONS, action)?;
+                action = step_action(action, ActionKey::Right, actions.len());
+                ui.paint_actions(&actions, action)?;
             }
             Key::Enter => {
                 ui.end_line()?;
@@ -260,19 +267,22 @@ pub fn ask_remove(paths: &[impl AsRef<Path>], color: bool) -> Result<RemoveChoic
                 ui.end_line()?;
                 return Ok(RemoveChoice::Cancel);
             }
-            Key::Cancel => return Err("interrupted".to_string()),
+            Key::Cancel => return Err(crate::text::interrupted().to_string()),
             _ => {}
         }
     }
 }
 
-pub const MISSING_ACTIONS: [&str; 3] = ["Exit", "Remove", "Maintain"];
+pub fn missing_actions() -> [&'static str; 3] {
+    [crate::text::exit(), crate::text::remove(), crate::text::maintain()]
+}
+
 pub fn update_actions(remaining: usize) -> Vec<String> {
     vec![
-        "Exit".to_string(),
-        "Skip".to_string(),
-        "Update".to_string(),
-        format!("All ({remaining})"),
+        crate::text::exit().to_string(),
+        crate::text::skip().to_string(),
+        crate::text::update().to_string(),
+        crate::text::all_remaining(remaining),
     ]
 }
 
@@ -297,17 +307,18 @@ pub fn missing_choice(action: usize, entered: bool) -> MissingChoice {
 
 pub fn ask_missing(color: bool) -> Result<MissingChoice, String> {
     let mut ui = Ui::enter(color)?;
+    let actions = missing_actions();
     let mut action = 0usize;
-    ui.paint_actions(&MISSING_ACTIONS, action)?;
+    ui.paint_actions(&actions, action)?;
     loop {
         match ui.read_key()? {
             Key::Left => {
-                action = step_action(action, ActionKey::Left, MISSING_ACTIONS.len());
-                ui.paint_actions(&MISSING_ACTIONS, action)?;
+                action = step_action(action, ActionKey::Left, actions.len());
+                ui.paint_actions(&actions, action)?;
             }
             Key::Right => {
-                action = step_action(action, ActionKey::Right, MISSING_ACTIONS.len());
-                ui.paint_actions(&MISSING_ACTIONS, action)?;
+                action = step_action(action, ActionKey::Right, actions.len());
+                ui.paint_actions(&actions, action)?;
             }
             Key::Enter => {
                 ui.end_line()?;
@@ -317,7 +328,7 @@ pub fn ask_missing(color: bool) -> Result<MissingChoice, String> {
                 ui.end_line()?;
                 return Ok(missing_choice(action, false));
             }
-            Key::Cancel => return Err("interrupted".to_string()),
+            Key::Cancel => return Err(crate::text::interrupted().to_string()),
             _ => {}
         }
     }
@@ -351,17 +362,26 @@ pub fn ask_update(remaining: usize, color: bool) -> Result<UpdateChoice, String>
     Ok(update_choice(action, entered))
 }
 
-pub const PULL_ACTIONS: [&str; 3] = ["Exit", "Skip", "Pull"];
-pub const PATH_ACTIONS: [&str; 2] = ["Exit", "Replace"];
+pub fn pull_actions() -> [&'static str; 3] {
+    [crate::text::exit(), crate::text::skip(), crate::text::pull()]
+}
+
+pub fn path_actions() -> [&'static str; 2] {
+    [crate::text::exit(), crate::text::replace()]
+}
+
 pub fn template_update_actions(remaining: usize) -> Vec<String> {
     vec![
-        "Exit".to_string(),
-        "Don't ask again".to_string(),
-        "Update".to_string(),
-        format!("All ({remaining})"),
+        crate::text::exit().to_string(),
+        crate::text::dont_ask_again().to_string(),
+        crate::text::update().to_string(),
+        crate::text::all_remaining(remaining),
     ]
 }
-pub const TEMPLATE_IMPLEMENT_ACTIONS: [&str; 3] = ["Exit", "Don't ask again", "Implement"];
+
+pub fn template_implement_actions() -> [&'static str; 3] {
+    [crate::text::exit(), crate::text::dont_ask_again(), crate::text::implement()]
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PullChoice {
@@ -402,7 +422,8 @@ pub fn template_choice(action: usize, entered: bool) -> TemplateChoice {
 }
 
 pub fn ask_pull(color: bool) -> Result<PullChoice, String> {
-    let (action, entered) = ask_index(&PULL_ACTIONS, color)?;
+    let actions = pull_actions();
+    let (action, entered) = ask_index(&actions, color)?;
     Ok(pull_choice(action, entered))
 }
 
@@ -421,8 +442,23 @@ pub fn path_choice(action: usize, entered: bool) -> PathChoice {
 }
 
 pub fn ask_path(color: bool) -> Result<PathChoice, String> {
-    let (action, entered) = ask_index(&PATH_ACTIONS, color)?;
+    let actions = path_actions();
+    let (action, entered) = ask_index(&actions, color)?;
     Ok(path_choice(action, entered))
+}
+
+/// `None` é Esc: a escolha de idioma não é gravada.
+pub fn ask_lang(color: bool) -> Result<Option<crate::text::Lang>, String> {
+    let actions = [crate::text::Lang::En.code(), crate::text::Lang::PtBr.code()];
+    let (action, entered) = ask_index(&actions, color)?;
+    if !entered {
+        return Ok(None);
+    }
+    Ok(Some(if action == 0 {
+        crate::text::Lang::En
+    } else {
+        crate::text::Lang::PtBr
+    }))
 }
 
 pub fn ask_template(actions: &[&str], color: bool) -> Result<TemplateChoice, String> {
@@ -452,7 +488,7 @@ fn ask_index(actions: &[&str], color: bool) -> Result<(usize, bool), String> {
                 ui.end_line()?;
                 return Ok((action, false));
             }
-            Key::Cancel => return Err("interrupted".to_string()),
+            Key::Cancel => return Err(crate::text::interrupted().to_string()),
             _ => {}
         }
     }
@@ -467,7 +503,7 @@ struct Ui {
 impl Ui {
     fn enter(color: bool) -> Result<Self, String> {
         if !io::stdout().is_terminal() {
-            return Err("the menu needs a terminal".to_string());
+            return Err(crate::text::menu_needs_terminal().to_string());
         }
         enable_raw_mode().map_err(term)?;
         let mut stdout = io::stdout();
@@ -515,7 +551,7 @@ impl Ui {
     }
 
     fn paint_hint(&mut self) -> Result<(), String> {
-        self.paint_line(SELECT_HINT)
+        self.paint_line(select_hint())
     }
 
     fn paint_line(&mut self, text: &str) -> Result<(), String> {
@@ -677,7 +713,7 @@ fn fit(text: &str, width: usize) -> String {
 }
 
 fn term(error: impl std::fmt::Display) -> String {
-    format!("terminal: {error}")
+    crate::text::terminal(&error.to_string())
 }
 
 #[cfg(test)]
@@ -690,12 +726,12 @@ mod tests {
         assert_eq!(step_action(0, ActionKey::Right, 3), 1);
         assert_eq!(step_action(2, ActionKey::Right, 3), 2);
         assert_eq!(step_action(2, ActionKey::Left, 3), 1);
-        assert_eq!(REMOVE_ACTIONS[0], "cancel");
+        assert_eq!(remove_actions()[0], "cancel");
         assert_eq!(
-            ACTIONS,
+            scan_actions(),
             ["Exit", "Select repos from list above", "Manage all repos above"]
         );
-        assert_eq!(MISSING_ACTIONS, ["Exit", "Remove", "Maintain"]);
+        assert_eq!(missing_actions(), ["Exit", "Remove", "Maintain"]);
         assert_eq!(
             update_actions(4),
             ["Exit", "Skip", "Update", "All (4)"]
@@ -711,14 +747,14 @@ mod tests {
         assert_eq!(template_choice(1, true), TemplateChoice::Decline);
         assert_eq!(template_choice(2, true), TemplateChoice::Apply);
         assert_eq!(template_choice(0, true), TemplateChoice::Exit);
-        assert_eq!(PATH_ACTIONS, ["Exit", "Replace"]);
+        assert_eq!(path_actions(), ["Exit", "Replace"]);
         assert_eq!(path_choice(1, true), PathChoice::Replace);
         assert_eq!(path_choice(0, true), PathChoice::Exit);
         assert_eq!(path_choice(1, false), PathChoice::Exit);
         assert_eq!(template_update_actions(2)[1], "Don't ask again");
         assert_eq!(template_update_actions(2)[3], "All (2)");
         assert_eq!(template_choice(3, true), TemplateChoice::All);
-        assert_eq!(TEMPLATE_IMPLEMENT_ACTIONS[2], "Implement");
+        assert_eq!(template_implement_actions()[2], "Implement");
         assert_eq!(missing_choice(0, true), MissingChoice::Exit);
         assert_eq!(missing_choice(1, true), MissingChoice::Remove);
         assert_eq!(missing_choice(2, true), MissingChoice::Maintain);

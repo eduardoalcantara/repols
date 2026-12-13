@@ -30,6 +30,9 @@ pub struct Config {
     /// Executável de cada ferramenta, quando ela não está no PATH.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub opener_paths: BTreeMap<String, PathBuf>,
+    /// Idioma da tela: `en` ou `pt-br`. Vazio pede a escolha.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lang: Option<String>,
 }
 
 impl Default for Config {
@@ -41,6 +44,7 @@ impl Default for Config {
             template_declined: Vec::new(),
             opener: None,
             opener_paths: BTreeMap::new(),
+            lang: None,
         }
     }
 }
@@ -58,8 +62,8 @@ impl Config {
         if !path.exists() {
             return Ok(Self::default());
         }
-        let text = fs::read_to_string(path).map_err(|e| format!("read config: {e}"))?;
-        serde_json::from_str(&text).map_err(|e| format!("invalid config: {e}"))
+        let text = fs::read_to_string(path).map_err(|e| crate::text::read_config(&e.to_string()))?;
+        serde_json::from_str(&text).map_err(|e| crate::text::invalid_config(&e.to_string()))
     }
 
     pub fn save(&self) -> Result<(), String> {
@@ -68,10 +72,10 @@ impl Config {
 
     pub fn save_to(&self, path: &Path) -> Result<(), String> {
         if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent).map_err(|e| format!("create config folder: {e}"))?;
+            fs::create_dir_all(parent).map_err(|e| crate::text::create_config_folder(&e.to_string()))?;
         }
-        let text = serde_json::to_string_pretty(self).map_err(|e| format!("serialize config: {e}"))?;
-        fs::write(path, text + "\n").map_err(|e| format!("write config: {e}"))
+        let text = serde_json::to_string_pretty(self).map_err(|e| crate::text::serialize_config(&e.to_string()))?;
+        fs::write(path, text + "\n").map_err(|e| crate::text::write_config(&e.to_string()))
     }
 
     pub fn contains(&self, path: &Path) -> bool {
@@ -230,7 +234,19 @@ mod tests {
         assert!(loaded.template_declined.is_empty());
         assert!(loaded.opener.is_none());
         assert!(loaded.opener_paths.is_empty());
+        assert!(loaded.lang.is_none());
         assert_eq!(loaded.repos, vec![PathBuf::from("D:/proj/a")]);
+    }
+
+    #[test]
+    fn lang_is_saved_and_loaded() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("repols.json");
+        let mut config = Config::default();
+        config.lang = Some("pt-br".to_string());
+        config.save_to(&path).unwrap();
+        let loaded = Config::load_from(&path).unwrap();
+        assert_eq!(loaded.lang.as_deref(), Some("pt-br"));
     }
 
     #[test]

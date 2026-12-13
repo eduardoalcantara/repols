@@ -8,6 +8,7 @@ Não há `chrono`. Data local no Windows usa `GetLocalTime` ou `FileTime`. Git �
 
 | Módulo | Fluxo | Papel |
 |---|---|---|
+| `bootstrap` | [`bootstrap_flow.md`](bootstrap_flow.md) | Executável sem `repols.json` ao lado copia-se para a pasta da config, ajusta o PATH e baixa o template |
 | `cli` | todos | Comandos, perguntas do fim do `list`, do `scan` e do `view`, linha em branco |
 | `main` | [`saida_flow.md`](saida_flow.md) | `FAIL` e a linha em branco quando a saída não é terminal |
 | `render` | [`list_flow.md`](list_flow.md) | Linha, barras, legenda, pontos de espera, título |
@@ -27,6 +28,7 @@ Não há `chrono`. Data local no Windows usa `GetLocalTime` ou `FileTime`. Git �
 | `git` | [`git_status_flow.md`](git_status_flow.md) | Host, ahead, behind, dirty, último commit; `card` para a ficha |
 | `status` | [`git_status_flow.md`](git_status_flow.md) | Faixas de dias e `NO TASKS` |
 | `tasks` | [`git_status_flow.md`](git_status_flow.md) | Contagem recursiva |
+| `text` | [`lang_flow.md`](lang_flow.md) | Constantes de `en` e `pt-br`; `mod.rs` escolhe o arquivo pela config |
 | `domain` | todos | Tipos sem IO |
 
 ## Onde a tela nasce

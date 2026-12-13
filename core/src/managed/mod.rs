@@ -120,8 +120,8 @@ pub struct ManagedFile {
 impl ManagedFile {
     pub fn read(path: &Path) -> Result<Self, String> {
         let text = fs::read_to_string(path)
-            .map_err(|e| format!("read {}: {e}", path.display()))?;
-        toml::from_str(&text).map_err(|e| format!("invalid .managed-repo: {e}"))
+            .map_err(|e| crate::text::read_file(&path.display().to_string(), &e.to_string()))?;
+        toml::from_str(&text).map_err(|e| crate::text::invalid_managed(&e.to_string()))
     }
 
     /// Grava o arquivo inicial. Falha se ele já existe, para não apagar a seção 2.
@@ -132,7 +132,7 @@ impl ManagedFile {
     /// Grava o arquivo inicial com `updated_at` já preenchido, quando houver data.
     pub fn create_with(path: &Path, cli_version: &str, updated_at: Option<&str>) -> Result<Self, String> {
         if path.exists() {
-            return Err(format!(".managed-repo already exists: {}", path.display()));
+            return Err(crate::text::already_exists(&path.display().to_string()));
         }
         let file = Self {
             version: cli_version.to_string(),

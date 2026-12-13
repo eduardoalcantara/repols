@@ -30,7 +30,7 @@ pub fn stored_prompt(path: &Path) -> String {
         .map(|file| file.data.prompt.trim().to_string())
         .unwrap_or_default();
     if text.is_empty() {
-        "none".to_string()
+        crate::text::none().to_string()
     } else {
         text
     }
@@ -39,11 +39,11 @@ pub fn stored_prompt(path: &Path) -> String {
 pub fn resolve(target: &str, repos: &[PathBuf]) -> Result<PathBuf, String> {
     let wanted = target_key(target);
     if wanted.is_empty() {
-        return Err("No managed repository matches ''.".to_string());
+        return Err(crate::text::no_match_empty());
     }
     let hits: Vec<&PathBuf> = repos.iter().filter(|repo| matches_target(repo, &wanted)).collect();
     if hits.is_empty() {
-        return Err(format!("No managed repository matches '{target}'."));
+        return Err(crate::text::no_match(target));
     }
     if hits.len() == 1 {
         return Ok(hits[0].clone());
@@ -52,7 +52,7 @@ pub fn resolve(target: &str, repos: &[PathBuf]) -> Result<PathBuf, String> {
     if exact.len() == 1 {
         return Ok((*exact[0]).clone());
     }
-    let mut lines = vec![format!("More than one repository matches '{target}':")];
+    let mut lines = vec![crate::text::many_matches(target)];
     for hit in &hits {
         lines.push(format!("  {}", plain_path((*hit).clone()).display()));
     }
@@ -162,49 +162,49 @@ fn rows(
         name.to_string()
     };
     let name_key = if !exists {
-        paint("name", render::RED, color)
+        paint(crate::text::key_name(), render::RED, color)
     } else {
-        "name".to_string()
+        crate::text::key_name().to_string()
     };
     vec![
         Row { key: name_key, value: name_value },
-        Row { key: "path".to_string(), value: path.display().to_string() },
-        Row { key: "description".to_string(), value: data.description.trim().to_string() },
-        Row { key: "stack".to_string(), value: data.stack.trim().to_string() },
-        Row { key: "updated".to_string(), value: updated_text(data, updated_at, last_commit) },
+        Row { key: crate::text::key_path().to_string(), value: path.display().to_string() },
+        Row { key: crate::text::key_description().to_string(), value: data.description.trim().to_string() },
+        Row { key: crate::text::key_stack().to_string(), value: data.stack.trim().to_string() },
+        Row { key: crate::text::key_updated().to_string(), value: updated_text(data, updated_at, last_commit) },
         Row {
-            key: "status".to_string(),
-            value: paint(status.label(), status_color(status), color),
+            key: crate::text::key_status().to_string(),
+            value: paint(&crate::text::status_label(status), status_color(status), color),
         },
-        Row { key: "tasks".to_string(), value: tasks_text(tasks, color) },
+        Row { key: crate::text::key_tasks().to_string(), value: tasks_text(tasks, color) },
         Row {
-            key: "container".to_string(),
+            key: crate::text::key_container().to_string(),
             value: if file.is_some() { data.container().to_string() } else { String::new() },
         },
-        Row { key: "extra".to_string(), value: extra_text(data) },
-        Row { key: "git".to_string(), value: git::describe_git(git_info) },
-        Row { key: "branch".to_string(), value: card.branch.clone() },
-        Row { key: "commit".to_string(), value: card.commit.clone() },
-        Row { key: "remote".to_string(), value: or_none(&card.remote) },
-        Row { key: "repols ver".to_string(), value: version_text(file, color) },
-        Row { key: "template".to_string(), value: template.to_string() },
-        Row { key: "notes".to_string(), value: data.observacao.trim().to_string() },
-        Row { key: "prompt".to_string(), value: data.prompt.trim().to_string() },
-        Row { key: "llm".to_string(), value: data.llm.trim().to_string() },
-        Row { key: "started".to_string(), value: data.started_at.trim().to_string() },
-        Row { key: "finished".to_string(), value: data.finished_at.trim().to_string() },
-        Row { key: "duration".to_string(), value: data.duration.trim().to_string() },
+        Row { key: crate::text::key_extra().to_string(), value: extra_text(data) },
+        Row { key: crate::text::key_git().to_string(), value: git::describe_git(git_info) },
+        Row { key: crate::text::key_branch().to_string(), value: card.branch.clone() },
+        Row { key: crate::text::key_commit().to_string(), value: card.commit.clone() },
+        Row { key: crate::text::key_remote().to_string(), value: or_none(&card.remote) },
+        Row { key: crate::text::key_repols_ver().to_string(), value: version_text(file, color) },
+        Row { key: crate::text::key_template().to_string(), value: template.to_string() },
+        Row { key: crate::text::key_notes().to_string(), value: data.observacao.trim().to_string() },
+        Row { key: crate::text::key_prompt().to_string(), value: data.prompt.trim().to_string() },
+        Row { key: crate::text::key_llm().to_string(), value: data.llm.trim().to_string() },
+        Row { key: crate::text::key_started().to_string(), value: data.started_at.trim().to_string() },
+        Row { key: crate::text::key_finished().to_string(), value: data.finished_at.trim().to_string() },
+        Row { key: crate::text::key_duration().to_string(), value: data.duration.trim().to_string() },
     ]
 }
 
 fn template_value(path: &Path, in_use: Option<&str>, color: bool) -> String {
     let Some(version) = in_use else {
-        return "template not found".to_string();
+        return crate::text::template_not_found().to_string();
     };
     let state = crate::template::detect(path, version);
     if let crate::template::State::Delivered { repo, delivered } = &state {
         if repo.is_empty() {
-            let note = "(not implemented)";
+            let note = crate::text::not_implemented();
             return format!("{delivered} {}", paint(note, render::LIGHT_YELLOW, color));
         }
     }
@@ -221,13 +221,13 @@ fn updated_text(data: &ManagedData, updated_at: Option<&str>, last_commit: Optio
         let Some(shown) = updated_at else {
             return String::new();
         };
-        return format!("{} (from updated_at)", minute(shown));
+        return crate::text::from_updated_at(&minute(shown));
     }
     if last_commit.is_some() {
         let Some(shown) = updated_at else {
             return String::new();
         };
-        return format!("{} (from last commit)", minute(shown));
+        return crate::text::from_last_commit(&minute(shown));
     }
     minute_or_empty(updated_at)
 }
@@ -247,13 +247,13 @@ fn version_text(file: Option<&ManagedFile>, color: bool) -> String {
         return String::new();
     };
     if crate::managed::needs_update(file, CLI_VERSION) {
-        let note = format!("(needs update to {CLI_VERSION})");
+        let note = crate::text::needs_update_to(CLI_VERSION);
         return format!("{} {}", file.version, paint(&note, render::LIGHT_YELLOW, color));
     }
     if crate::managed::implementation_pending(file) {
         let note = match file.data.implemented_version() {
-            Some(done) => format!("(implemented {done})"),
-            None => "(not implemented)".to_string(),
+            Some(done) => crate::text::implemented_note(done),
+            None => crate::text::not_implemented().to_string(),
         };
         return format!("{} {}", file.version, paint(&note, render::LIGHT_YELLOW, color));
     }
@@ -263,7 +263,7 @@ fn version_text(file: Option<&ManagedFile>, color: bool) -> String {
 fn or_none(value: &str) -> String {
     let value = value.trim();
     if value.is_empty() {
-        "none".to_string()
+        crate::text::none().to_string()
     } else {
         value.to_string()
     }
@@ -272,16 +272,16 @@ fn or_none(value: &str) -> String {
 fn tasks_text(tasks: &crate::domain::TaskCounts, color: bool) -> String {
     let mut parts = Vec::new();
     if tasks.todo > 0 {
-        parts.push(paint_task(&format!("{} to-do", tasks.todo), TaskTone::Todo, color));
+        parts.push(paint_task(&crate::text::task_brief(tasks.todo, crate::text::TaskWord::Todo), TaskTone::Todo, color));
     }
     if tasks.doing > 0 {
-        parts.push(paint_task(&format!("{} doing", tasks.doing), TaskTone::Doing, color));
+        parts.push(paint_task(&crate::text::task_brief(tasks.doing, crate::text::TaskWord::Doing), TaskTone::Doing, color));
     }
     if tasks.done > 0 {
-        parts.push(paint_task(&format!("{} done", tasks.done), TaskTone::Done, color));
+        parts.push(paint_task(&crate::text::task_brief(tasks.done, crate::text::TaskWord::Done), TaskTone::Done, color));
     }
     if parts.is_empty() {
-        return "none".to_string();
+        return crate::text::none().to_string();
     }
     parts.join(", ")
 }
@@ -296,13 +296,13 @@ fn extra_text(data: &ManagedData) -> String {
 
 pub fn root_block(path: &Path, width: usize) -> String {
     let (folders, files) = root_entries(path);
-    let title = format!("ROOT ({} folders, {} files)", folders.len(), files.len());
+    let title = crate::text::root_title(folders.len(), files.len());
     let body = if folders.is_empty() && files.is_empty() {
         String::new()
     } else if folders.is_empty() {
-        column("FILES", &files).join("\n")
+        column(crate::text::files_header(), &files).join("\n")
     } else if files.is_empty() {
-        column("FOLDERS", &folders).join("\n")
+        column(crate::text::folders_header(), &folders).join("\n")
     } else if width < 70 {
         let (first, second) = ordered_columns(&folders, &files);
         format!("{}\n\n{}", first.join("\n"), second.join("\n"))
@@ -360,9 +360,9 @@ fn root_entries(path: &Path) -> (Vec<Item>, Vec<Item>) {
 /// O grupo maior fica na primeira coluna. Empate deixa as pastas primeiro.
 fn ordered_columns(folders: &[Item], files: &[Item]) -> (Vec<String>, Vec<String>) {
     if files.len() > folders.len() {
-        (column("FILES", files), column("FOLDERS", folders))
+        (column(crate::text::files_header(), files), column(crate::text::folders_header(), folders))
     } else {
-        (column("FOLDERS", folders), column("FILES", files))
+        (column(crate::text::folders_header(), folders), column(crate::text::files_header(), files))
     }
 }
 

@@ -1,0 +1,479 @@
+//! Textos da tela em inglês.
+
+use super::TaskWord;
+use crate::domain::{GitHost, RepoStatus};
+
+pub const EXIT: &str = "Exit";
+pub const SELECT_REPOS: &str = "Select repos from list above";
+pub const MANAGE_ALL: &str = "Manage all repos above";
+pub const CANCEL: &str = "cancel";
+pub const REMOVE_LIST_ONLY: &str = "remove from this list only";
+pub const REMOVE_LIST_AND_FOLDER: &str = "remove from this list and the config from the repo folder";
+pub const REMOVE: &str = "Remove";
+pub const MAINTAIN: &str = "Maintain";
+pub const SKIP: &str = "Skip";
+pub const UPDATE: &str = "Update";
+pub const PULL: &str = "Pull";
+pub const REPLACE: &str = "Replace";
+pub const DONT_ASK_AGAIN: &str = "Don't ask again";
+pub const IMPLEMENT: &str = "Implement";
+pub const HINT_MANAGE: &str = "Select repos you want to manage with SPACE, then press ENTER to confirm or ESC to exit.";
+pub const HINT_REMOVE: &str = "Select repos you want to remove with SPACE, then press ENTER to confirm or ESC to exit.";
+pub const CHOOSE_LANGUAGE: &str = "Choose the language for repols";
+pub const NO_MANAGED: &str = "No managed repositories.";
+pub const MANAGED: &str = "Managed:";
+pub const NOT_MANAGED: &str = "Not Managed:";
+pub const HEADER_TITLE: &str = "MANAGED REPOSITORIES";
+pub const HEADER_BY: &str = "by";
+pub const GIT_LEGEND: &str = "GH GitHub, GL GitLab, G2 both, GX other remote git, G! no git, R:! no remote, R: remote ahead, L: local ahead, - no upstream, * dirty";
+pub const TEMPLATE_LEGEND: &str = "T template up to date, T^ outdated, T? no version, T! not used";
+pub const NONE: &str = "none";
+pub const UNKNOWN: &str = "unknown";
+pub const FILES: &str = "FILES";
+pub const FOLDERS: &str = "FOLDERS";
+pub const TEMPLATE_NOT_FOUND: &str = "template not found";
+pub const PATH_DENIED_WINDOWS: &str = "repols cannot change your user PATH. Run it again as Administrator.";
+pub const PATH_DENIED_LINUX: &str = "repols cannot change your user PATH. Run it again with sudo.";
+pub const NO_GIT_TEMPLATES: &str = "git was not found, so repols cannot install templates into your repositories yet.";
+pub const TEMPLATE_TRY_LATER: &str = "Later, `repols template` checks for the template folder again and downloads it when git is available.";
+pub const NEW_TERMINAL: &str = "Open a new terminal to use the `repols` command.";
+pub const NOT_IMPLEMENTED: &str = "(not implemented)";
+pub const NOT_VERSIONED: &str = "not versioned (looks like the template)";
+pub const NOT_USED: &str = "not used";
+pub const CONFIRM_RULES: &str = "Update the rules? 1 = yes, 0 = no. Enter = 0.";
+pub const INVALID_OPTION: &str = "Invalid option. Type 1 or 0.";
+pub const NO_TEMPLATE_UPDATE: &str = "No repository needs a template update.";
+pub const NO_MANAGED_UPDATE: &str = "No .managed-repo needs an update.";
+pub const UNIMPLEMENTED_FILE: &str = "This file was not implemented. The update replaces .managed-repo.";
+pub const SECTION2_STAYS: &str = "Section 2 stays where the file was already implemented. Section 1 becomes:";
+pub const SECTION1_BECOMES: &str = "Section 1 becomes:";
+pub const SKIP_WORD: &str = "SKIP";
+pub const OK_WORD: &str = "OK";
+pub const TEMPLATE_CHANGED: &str = "The template changed and the version did not.";
+pub const TEMPLATE_DIRTY: &str = "The template tree is dirty.";
+pub const TEMPLATE_REMOTE_ASK: &str = "The template has a new version on the remote. Do you want to: ";
+pub const TEMPLATE_REMOTE: &str = "The template has a new version on the remote.";
+pub const TEMPLATE_PULL_FAILED: &str = "The template could not be pulled because:";
+pub const TEMPLATE_LABEL: &str = "Template:";
+pub const VERSION_LABEL: &str = "Version:";
+pub const COMMIT_LABEL: &str = "Commit:";
+pub const REMOTE_LABEL: &str = "Remote:";
+pub const PATH_REQUIRES_FOLDER: &str = "template path requires a folder or --default";
+pub const PATH_QUIET_NEEDS_COPY: &str = "template path with --quiet requires --copy";
+pub const REPO_OR_ALL_NOT_BOTH: &str = "pass a repository or --all, not both";
+pub const REPO_OR_ALL: &str = "pass a repository or --all";
+pub const TEMPLATE_QUIET_NEEDS_FORCE: &str = "template update with --quiet requires --force";
+pub const UPDATE_QUIET_NEEDS_FORCE: &str = "update with --quiet requires --force";
+pub const NOT_IN_LIST: &str = "not in the list";
+pub const INTERRUPTED: &str = "interrupted";
+pub const MENU_NEEDS_TERMINAL: &str = "the menu needs a terminal";
+pub const LANG_REQUIRED: &str = "Language is not set. Use: repols lang en or repols lang pt-br.";
+pub const FAIL: &str = "FAIL";
+pub const OPENER_NAMES: &str = "cursor, grok, code, codex or claude";
+pub const USE_DEFAULT_OR_PATH: &str = "Use --default or --path, not both.";
+pub const DEFAULT_DOES_NOT_OPEN: &str = "--default saves the opener and does not open a repository.";
+pub const OPEN_USAGE_PATH: &str = "Use: repols open <tool> --path <path>";
+pub const MISSING_REPO_USAGE: &str = "Missing repository. Use: repols open <repo>";
+pub const OPEN_USAGE: &str = "Use: repols open <repo> or repols open <tool> <repo>";
+pub const NO_GIT: &str = "no git repository";
+pub const DIRTY: &str = "dirty (*)";
+pub const CLEAN: &str = "clean";
+pub const NO_REMOTE: &str = "no remote configured";
+pub const NO_UPSTREAM: &str = "no upstream branch";
+pub const BOTH_HOSTS: &str = "GitHub and GitLab";
+pub const OTHER_REMOTE: &str = "other remote git";
+pub const REJECT_INSTALL: &str = "this repository already has a template version. Use `repols template update`.";
+pub const REJECT_NO_VERSION: &str = "this repository has no template version. Use `repols template install`.";
+pub const REJECT_CURRENT: &str = "the template in this repository is already current.";
+pub const FOLDER_NOT_CREATED: &str = "the folder was not created by repols";
+pub const TEMPLATE_HAS_NO_VERSION: &str = "the template has no .template-version";
+pub const PROVIDE_PATH_OR_ALL_NOT_BOTH: &str = "provide a path or --all, not both";
+pub const PROVIDE_PATH_OR_ALL: &str = "provide a path or --all";
+pub const ABOUT: &str = "Global view of local AI-assisted git repositories";
+pub const HELP_NO_COLOR: &str = "Prints without color. The bars show their width with |.";
+pub const HELP_LIST: &str = "Lists the managed repositories.";
+pub const HELP_FETCH: &str = "Fetches the remote before counting ahead and behind.";
+pub const HELP_SORT: &str = "Order: updated, name, status. Several fields separated by a comma.";
+pub const HELP_INIT: &str = "Creates .managed-repo and registers the repository.";
+pub const HELP_SCAN: &str = "Searches for git repositories and offers to manage the ones outside.";
+pub const HELP_QUIET_SCAN: &str = "Does not ask. Without --force, stops without managing.";
+pub const HELP_FORCE_SCAN: &str = "With --quiet, manages every repository that is outside.";
+pub const HELP_UPDATE: &str = "Updates .managed-repo rules when the file version is older.";
+pub const HELP_ALL: &str = "Updates every repository in the config.";
+pub const HELP_QUIET_UPDATE: &str = "Does not ask. Requires --force to write.";
+pub const HELP_FORCE: &str = "Writes without confirmation.";
+pub const HELP_REMOVE: &str = "Removes repositories from management.";
+pub const HELP_REMOVE_TARGET: &str = "Name or path of the repository to remove.";
+pub const HELP_VIEW: &str = "Shows one managed repository.";
+pub const HELP_TARGET: &str = "Name or path of the repository.";
+pub const HELP_FETCH_VIEW: &str = "Fetches the remote before reading sync.";
+pub const HELP_QUIET_VIEW: &str = "Shows the card and the question text without a menu.";
+pub const HELP_WRAP: &str = "Wraps the value column to the terminal width.";
+pub const HELP_MAX_COL: &str = "Maximum value column width. Also wraps.";
+pub const HELP_LAST_PROMPT: &str = "Prints the full prompt and skips the card.";
+pub const HELP_TEMPLATE: &str = "Shows the template and can bring or deliver it.";
+pub const HELP_PULL: &str = "Brings the template from the remote without asking.";
+pub const HELP_QUIET_TEMPLATE: &str = "Does not ask. With --pull, still brings the template.";
+pub const HELP_INSTALL: &str = "Delivers the template to a repository that has no template version.";
+pub const HELP_TEMPLATE_UPDATE: &str = "Delivers the template to a repository that is behind.";
+pub const HELP_TEMPLATE_ALL: &str = "Updates every repository that is behind.";
+pub const HELP_QUIET_TEMPLATE_UPDATE: &str = "Does not ask. With --all, requires --force.";
+pub const HELP_FORCE_TEMPLATE: &str = "With --all and --quiet, writes without asking.";
+pub const HELP_PATH: &str = "Points the template at a folder, or returns to the default.";
+pub const HELP_COPY: &str = "Copies the template, including .git, without asking.";
+pub const HELP_REFERENCE: &str = "Records the folder when it already matches the template.";
+pub const HELP_PATH_DEFAULT: &str = "Clears the custom folder and checks the default one.";
+pub const HELP_QUIET_PATH: &str = "Does not ask. Replacing a folder requires --copy.";
+pub const HELP_OPEN: &str = "Opens a managed repository in an editor or agent.";
+pub const HELP_OPEN_DEFAULT: &str = "Saves the tool used by `repols open <repo>`.";
+pub const HELP_OPEN_PATH: &str = "Saves the executable used for this tool when it is not on PATH.";
+pub const HELP_TOOL_OR_REPO: &str = "A repository, or a tool when a repository follows.";
+pub const HELP_OPEN_REPO: &str = "Repository, when the previous argument is the tool.";
+pub const HELP_LANG: &str = "Sets the language of repols.";
+pub const HELP_LANG_CODE: &str = "en or pt-br. Without it, asks.";
+pub const KEY_NAME: &str = "name";
+pub const KEY_PATH: &str = "path";
+pub const KEY_DESCRIPTION: &str = "description";
+pub const KEY_STACK: &str = "stack";
+pub const KEY_UPDATED: &str = "updated";
+pub const KEY_STATUS: &str = "status";
+pub const KEY_TASKS: &str = "tasks";
+pub const KEY_CONTAINER: &str = "container";
+pub const KEY_EXTRA: &str = "extra";
+pub const KEY_GIT: &str = "git";
+pub const KEY_BRANCH: &str = "branch";
+pub const KEY_COMMIT: &str = "commit";
+pub const KEY_REMOTE: &str = "remote";
+pub const KEY_REPOLS_VER: &str = "repols ver";
+pub const KEY_TEMPLATE: &str = "template";
+pub const KEY_NOTES: &str = "notes";
+pub const KEY_PROMPT: &str = "prompt";
+pub const KEY_LLM: &str = "llm";
+pub const KEY_STARTED: &str = "started";
+pub const KEY_FINISHED: &str = "finished";
+pub const KEY_DURATION: &str = "duration";
+pub const MANAGEMENT_PROMPT: &str = "\
+Copy this prompt into the AI of each updated repository:
+
+Read AGENTS.md and .managed-repo at the root. Follow the rules in .managed-repo. Read observacao and do not edit it. Fill every empty field. Write llm as the model that answered the user's prompt. If the user chose auto, write the model that actually answered, not the word auto. When you finish implementing this file, set implemented to true. Do not set it back to false. Set implemented_version to the same value as version. Show what you will change and apply only after a yes.";
+pub const TEMPLATE_PROMPT: &str = "\
+Copy this prompt into the AI of each repository that received the template:
+
+Read AGENTS.md and .managed-repo. The template is in .repols/template. Read the sections of .repols/template/template-changes.md above template_version. Compare them with this repository, show what you will change, and apply only after a yes. Copy a missing file whole. Merge a file this repository already has. Strip exactly one leading _ from the name. On a conflict, the local rule of this repository wins, and you ask. You know whether this repository is new or already has end product you created. If it is new, new product belongs in core/. If it already has end product, decide what of the existing content moves to core/. Do not move or alter child repositories (folders with their own .git); treat them as autonomous unless the user explicitly asks to move them. Update the folder and file references those moves require, in the objects you move and in the objects you leave in place. Show that plan and apply it only after a yes. When finished, write template_version and commit it together with .repols/template. Then run scripts/validation/validate-structure.ps1 or scripts/validation/validate-structure.sh.";
+
+pub fn status(status: &RepoStatus) -> &'static str {
+    match status {
+        RepoStatus::Active => "ACTIVE",
+        RepoStatus::Late => "LATE",
+        RepoStatus::Inactive => "INACTIVE",
+        RepoStatus::Forgotten => "FORGOTTEN",
+        RepoStatus::NoInfo => "NO INFO",
+        RepoStatus::NoTasks => "NO TASKS",
+        RepoStatus::NotFound => "NOT FOUND",
+        RepoStatus::Custom(_) => "",
+    }
+}
+
+pub fn host_words(host: GitHost) -> &'static str {
+    match host {
+        GitHost::GitHub => "GitHub",
+        GitHost::GitLab => "GitLab",
+        GitHost::Other => BOTH_HOSTS,
+        GitHost::External => OTHER_REMOTE,
+        GitHost::NoGit => NO_GIT,
+    }
+}
+
+pub fn task_word(word: TaskWord) -> &'static str {
+    match word {
+        TaskWord::Todo => "to-do",
+        TaskWord::Doing => "doing",
+        TaskWord::Done => "done",
+    }
+}
+
+pub fn task_bar_full(count: u32, word: TaskWord) -> String {
+    format!(" {count} tasks {} ", task_word(word))
+}
+
+pub fn task_bar_typed(count: u32, word: TaskWord) -> String {
+    format!(" {count} {} ", task_word(word))
+}
+
+pub fn task_brief(count: u32, word: TaskWord) -> String {
+    format!("{count} {}", task_word(word))
+}
+
+pub fn root_title(folders: usize, files: usize) -> String {
+    format!("ROOT ({folders} folders, {files} files)")
+}
+
+pub fn all_remaining(n: usize) -> String {
+    format!("All ({n})")
+}
+
+pub fn language_set(code: &str) -> String {
+    format!("Language is {code}.")
+}
+
+pub fn unknown_lang(code: &str) -> String {
+    format!("Unknown language '{code}'. Use en or pt-br.")
+}
+
+pub fn missing_no_file(path: &str) -> String {
+    format!("{path} has no .managed-repo. Do you want to: ")
+}
+
+pub fn missing_absent(path: &str) -> String {
+    format!("{path} was not found. Do you want to: ")
+}
+
+pub fn update_prompt(path: &str, from: &str, to: &str) -> String {
+    format!("{path} needs a management update from {from} to {to}. Do you want to: ")
+}
+
+pub fn managed_ok(path: &str) -> String {
+    format!("{path} is now managed by me.")
+}
+
+pub fn managed_fail(path: &str) -> String {
+    format!("{path} could not be managed because:")
+}
+
+pub fn removed_list(path: &str) -> String {
+    format!("{path} was removed from the list.")
+}
+
+pub fn removed_list_and_folder(path: &str) -> String {
+    format!("{path} was removed from the list and the repo folder.")
+}
+
+pub fn could_not_remove(path: &str) -> String {
+    format!("{path} could not be removed because:")
+}
+
+pub fn updated_ok(path: &str) -> String {
+    format!("{path} is updated.")
+}
+
+pub fn could_not_update(path: &str) -> String {
+    format!("{path} could not be updated because:")
+}
+
+pub fn from_updated_at(minute: &str) -> String {
+    format!("{minute} (from updated_at)")
+}
+
+pub fn from_last_commit(minute: &str) -> String {
+    format!("{minute} (from last commit)")
+}
+
+pub fn needs_update_to(version: &str) -> String {
+    format!("(needs update to {version})")
+}
+
+pub fn implemented_note(version: &str) -> String {
+    format!("(implemented {version})")
+}
+
+pub fn delivered_note(repo: &str, delivered: &str) -> String {
+    format!("{repo} ({delivered} delivered in .repols/template)")
+}
+
+pub fn behind_note(repo: &str, available: &str) -> String {
+    format!("{repo} (update to {available} available)")
+}
+
+pub fn remote_ahead(remote: u32, local: u32) -> String {
+    format!("remote ahead {remote}, local ahead {local}")
+}
+
+pub fn no_match_empty() -> String {
+    "No managed repository matches ''.".to_string()
+}
+
+pub fn no_match(target: &str) -> String {
+    format!("No managed repository matches '{target}'.")
+}
+
+pub fn many_matches(target: &str) -> String {
+    format!("More than one repository matches '{target}':")
+}
+
+pub fn unknown_opener(name: &str) -> String {
+    format!("Unknown opener '{name}'. Use {OPENER_NAMES}.")
+}
+
+pub fn not_a_file(path: &str) -> String {
+    format!("{path} is not a file.")
+}
+
+pub fn not_a_folder(path: &str) -> String {
+    format!("{path} is not a folder.")
+}
+
+pub fn not_a_folder_label(path: &str) -> String {
+    format!("not a folder: {path}")
+}
+
+pub fn exited_with(program: &str, code: &str) -> String {
+    format!("{program} exited with status {code}.")
+}
+
+pub fn program_not_found(program: &str) -> String {
+    format!("{program} was not found.")
+}
+
+pub fn could_not_start(program: &str, error: &str) -> String {
+    format!("could not start {program}: {error}")
+}
+
+pub fn default_opener_is(name: &str) -> String {
+    format!("Default opener is {name}.")
+}
+
+pub fn opener_path_is(name: &str, path: &str) -> String {
+    format!("Opener {name} is {path}.")
+}
+
+pub fn opening_with(dir: &str, program: &str) -> String {
+    format!("Opening {dir} with {program}.")
+}
+
+pub fn received_template(repo: &str, version: &str) -> String {
+    format!("{repo} received the template {version} in .repols/template.")
+}
+
+pub fn could_not_receive(repo: &str) -> String {
+    format!("{repo} could not receive the template because:")
+}
+
+pub fn template_update_prompt(path: &str, from: &str, to: &str) -> String {
+    format!("{path} needs a template update from {from} to {to}. Do you want to: ")
+}
+
+pub fn template_unversioned_prompt(path: &str) -> String {
+    format!("{path} seems to use the template without a version. Do you want to: ")
+}
+
+pub fn template_unused_prompt(path: &str) -> String {
+    format!("{path} does not use the template. Do you want to: ")
+}
+
+pub fn template_mismatch_prompt(path: &str) -> String {
+    format!("{path} does not match the template. Do you want to: ")
+}
+
+pub fn was_not_found(path: &str) -> String {
+    format!("{path} was not found.")
+}
+
+pub fn does_not_match(path: &str) -> String {
+    format!("{path} does not match the template.")
+}
+
+pub fn template_is_at(place: &str) -> String {
+    format!("The template is at {place}.")
+}
+
+pub fn template_version_is(version: &str) -> String {
+    format!("The template is at {version}.")
+}
+
+pub fn remote_check_failed(error: &str) -> String {
+    format!("The remote could not be checked because: {error}")
+}
+
+pub fn plan_line(path: &str, from: &str, to: &str) -> String {
+    format!("{path}: {from} -> {to}")
+}
+
+pub fn skip_path(path: &str) -> String {
+    format!("SKIP {path}")
+}
+
+pub fn ok_path(path: &str) -> String {
+    format!("OK   {path}")
+}
+
+pub fn no_managed_repo(path: &str) -> String {
+    format!("no .managed-repo: {path}")
+}
+
+pub fn folder_not_found(path: &str) -> String {
+    format!("folder not found: {path}")
+}
+
+pub fn already_exists(path: &str) -> String {
+    format!(".managed-repo already exists: {path}")
+}
+
+pub fn read_config(error: &str) -> String {
+    format!("read config: {error}")
+}
+
+pub fn invalid_config(error: &str) -> String {
+    format!("invalid config: {error}")
+}
+
+pub fn create_config_folder(error: &str) -> String {
+    format!("create config folder: {error}")
+}
+
+pub fn serialize_config(error: &str) -> String {
+    format!("serialize config: {error}")
+}
+
+pub fn write_config(error: &str) -> String {
+    format!("write config: {error}")
+}
+
+pub fn read_file(path: &str, error: &str) -> String {
+    format!("read {path}: {error}")
+}
+
+pub fn invalid_managed(error: &str) -> String {
+    format!("invalid .managed-repo: {error}")
+}
+
+pub fn write_file(path: &str, error: &str) -> String {
+    format!("write {path}: {error}")
+}
+
+pub fn remove_dir(path: &str, error: &str) -> String {
+    format!("remove {path}: {error}")
+}
+
+pub fn git_failed(args: &str) -> String {
+    format!("git {args} failed")
+}
+
+pub fn copied_to(path: &str) -> String {
+    format!("repols was copied to {path}.")
+}
+
+pub fn config_created(path: &str) -> String {
+    format!("The config file was created at {path}.")
+}
+
+pub fn template_downloaded(path: &str) -> String {
+    format!("The template was downloaded to {path}.")
+}
+
+pub fn template_download_failed(error: &str) -> String {
+    format!("The template could not be downloaded: {error}")
+}
+
+pub fn could_not_copy(error: &str) -> String {
+    format!("repols could not copy itself: {error}")
+}
+
+pub fn terminal(error: &str) -> String {
+    format!("terminal: {error}")
+}
+
+pub fn read_answer(error: &str) -> String {
+    format!("read answer: {error}")
+}
+
+pub const NO_STATUS: &str = "no status";

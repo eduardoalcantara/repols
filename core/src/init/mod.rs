@@ -12,7 +12,7 @@ use crate::managed::ManagedFile;
 
 pub fn init_with(path: &Path, config_path: &Path) -> Result<PathBuf, String> {
     if !path.is_dir() {
-        return Err(format!("not a folder: {}", path.display()));
+        return Err(crate::text::not_a_folder_label(&path.display().to_string()));
     }
     let path = crate::config::plain_path(path.canonicalize().map_err(|e| format!("path: {e}"))?);
     let marker = path.join(".managed-repo");

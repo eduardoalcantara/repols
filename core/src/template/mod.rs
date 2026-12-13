@@ -2,6 +2,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
 
 use crate::config::Config;
 use crate::domain::TemplateSigil;
@@ -53,6 +54,66 @@ pub fn default_dir() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("."))
         .join("repols")
         .join("template")
+}
+
+pub const REMOTE: &str = "https://github.com/eduardoalcantara/repols-template.git";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Download {
+    /// A pasta já é um repositório git.
+    Present,
+    Cloned,
+    NoGit,
+    Failed(String),
+}
+
+/// Baixa o template para `dest` quando a pasta ainda não existe.
+/// Uma pasta ocupada que não é repositório git fica como está.
+pub fn download_into(dest: &Path) -> Download {
+    if dest.join(".git").is_dir() {
+        return Download::Present;
+    }
+    if dest.exists() {
+        return Download::Failed("the template folder exists and is not a git repository".to_string());
+    }
+    if !git_on_path() {
+        return Download::NoGit;
+    }
+    if let Some(parent) = dest.parent() {
+        if let Err(error) = fs::create_dir_all(parent) {
+            return Download::Failed(error.to_string());
+        }
+    }
+    let output = Command::new("git")
+        .args(["clone", REMOTE])
+        .arg(dest)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .output();
+    match output {
+        Ok(output) if output.status.success() => Download::Cloned,
+        Ok(output) => {
+            let err = String::from_utf8_lossy(&output.stderr).trim().to_string();
+            Download::Failed(if err.is_empty() {
+                "git clone failed".to_string()
+            } else {
+                err
+            })
+        }
+        Err(error) => Download::Failed(error.to_string()),
+    }
+}
+
+pub fn git_on_path() -> bool {
+    Command::new("git")
+        .arg("--version")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_ok_and(|status| status.success())
 }
 
 pub fn locate(config: &Config) -> Option<PathBuf> {
@@ -196,17 +257,17 @@ pub fn status_text(state: &State) -> (String, bool) {
         State::Current { version } => (version.clone(), false),
         State::Delivered { repo, delivered } => {
             if repo.is_empty() {
-                (format!("{delivered} (not implemented)"), false)
+                (format!("{delivered} {}", crate::text::not_implemented()), false)
             } else {
-                (format!("{repo} ({delivered} delivered in .repols/template)"), false)
+                (crate::text::delivered_note(repo, delivered), false)
             }
         }
         State::Behind { repo, available } => (
-            format!("{repo} (update to {available} available)"),
+            crate::text::behind_note(repo, available),
             true,
         ),
-        State::Unversioned => ("not versioned (looks like the template)".to_string(), true),
-        State::Unused => ("not used".to_string(), false),
+        State::Unversioned => (crate::text::not_versioned().to_string(), true),
+        State::Unused => (crate::text::not_used().to_string(), false),
     }
 }
 
@@ -219,26 +280,24 @@ pub fn reject_purpose(state: &State, purpose: Purpose) -> Option<&'static str> {
     match purpose {
         Purpose::Install => match state {
             State::Unversioned | State::Unused => None,
-            _ => Some("this repository already has a template version. Use `repols template update`."),
+            _ => Some(crate::text::reject_install()),
         },
         Purpose::Update => match state {
             State::Behind { .. } | State::Delivered { .. } => None,
-            State::Unversioned | State::Unused => {
-                Some("this repository has no template version. Use `repols template install`.")
-            }
-            State::Current { .. } => Some("the template in this repository is already current."),
+            State::Unversioned | State::Unused => Some(crate::text::reject_no_version()),
+            State::Current { .. } => Some(crate::text::reject_current()),
         },
     }
 }
 
 pub fn deliver(repo: &Path, template: &Path) -> Result<String, String> {
-    let version = read_version(template).ok_or_else(|| "the template has no .template-version".to_string())?;
+    let version = read_version(template).ok_or_else(|| crate::text::template_has_no_version().to_string())?;
     let dest = repo.join(".repols").join("template");
     if dest.exists() && !dest.join(".template-version").is_file() {
-        return Err("the folder was not created by repols".to_string());
+        return Err(crate::text::folder_not_created().to_string());
     }
     if dest.exists() {
-        fs::remove_dir_all(&dest).map_err(|error| format!("remove {}: {error}", dest.display()))?;
+        fs::remove_dir_all(&dest).map_err(|error| crate::text::remove_dir(&dest.display().to_string(), &error.to_string()))?;
     }
     drop_license(template)?;
     copy_without_git(template, &dest)?;

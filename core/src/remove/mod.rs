@@ -17,15 +17,14 @@ pub fn lines(path: &Path, mode: Mode, error: Option<&str>) -> Vec<String> {
     let text = path.display().to_string();
     if let Some(error) = error {
         return vec![
-            format!("{text} could not be removed because:"),
+            crate::text::could_not_remove(&text),
             format!("[{error}]"),
         ];
     }
-    let tail = match mode {
-        Mode::ListOnly => "was removed from the list.",
-        Mode::ListAndFolder => "was removed from the list and the repo folder.",
-    };
-    vec![format!("{text} {tail}")]
+    vec![match mode {
+        Mode::ListOnly => crate::text::removed_list(&text),
+        Mode::ListAndFolder => crate::text::removed_list_and_folder(&text),
+    }]
 }
 
 pub fn execute<R>(repos: &[PathBuf], picks: &[usize], mode: Mode, config_path: &Path, mut report: R) -> Result<(), String>
@@ -47,12 +46,12 @@ fn apply_one(config: &mut Config, path: &Path, mode: Mode, config_path: &Path) -
     if mode == Mode::ListAndFolder {
         let marker = path.join(".managed-repo");
         if !marker.is_file() {
-            return Err(format!("no .managed-repo: {}", marker.display()));
+            return Err(crate::text::no_managed_repo(&marker.display().to_string()));
         }
         fs::write(&marker, format!("{LEAVE_RULE}\n")).map_err(|e| format!("write {}: {e}", marker.display()))?;
     }
     if !config.contains(path) {
-        return Err("not in the list".to_string());
+        return Err(crate::text::not_in_list().to_string());
     }
     let mut next = config.clone();
     next.remove(path);

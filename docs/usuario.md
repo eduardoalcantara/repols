@@ -1,6 +1,10 @@
 # Usuário — o que o repols faz na tela
 
-O binário é `repols`. Sem comando, mostra a ajuda e sai 0. Toda tela abre com `MANAGED REPOSITORIES by Eduardo Alcântara`.
+O binário é `repols`. Sem comando, mostra a ajuda e sai 0. Toda tela abre com `MANAGED REPOSITORIES by Eduardo Alcântara` em inglês, ou `REPOSITÓRIOS GERENCIADOS por Eduardo Alcântara` em português.
+
+`repols lang en` e `repols lang pt-br` gravam o idioma. Se a config ainda não tem essa escolha, o repols pergunta antes de continuar, com os botões `en` e `pt-br`. As frases deste guia são as do inglês. No `pt-br`, a mesma tela usa o texto de `core/src/text/pt_br.rs`.
+
+Um `repols.exe` que ainda não tem `repols.json` na mesma pasta, como o arquivo baixado em `Downloads`, copia-se para `%APPDATA%\repols\` no Windows, ou `~/.config/repols/` no Linux, cria a config ali e acrescenta essa pasta ao PATH do usuário. Se não puder alterar o PATH, pede para abrir de novo como administrador, ou com `sudo`. Se o git estiver disponível, baixa o template. Sem git, avisa que os templates ainda não podem ser instalados e que `repols template` tenta de novo mais tarde. O binário compilado dentro deste repositório não faz essa cópia.
 
 `--no-color` vale antes ou depois do comando. Sem cor, as barras mostram a largura com `|`. O espaço imediatamente antes do texto e o imediatamente depois continuam espaços.
 

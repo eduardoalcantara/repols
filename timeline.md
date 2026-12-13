@@ -2,6 +2,18 @@
 
 Entrada nova no topo.
 
+## 2026-12-13 — executável solto
+
+Um `repols` sem `repols.json` na mesma pasta copia-se para a pasta da config, cria esse arquivo se ele não existir e acrescenta a pasta ao PATH do usuário. Sem permissão para o PATH, pede administrador no Windows ou `sudo` no Linux e não copia. Com git, baixa o template. `repols template` faz a mesma busca quando a pasta ainda não está lá. O binário gerado dentro do repositório não segue esse caminho.
+
+## 2026-12-13 — template na instalação
+
+Sem `template.zip`, `install.ps1` e `install.sh` clonam `https://github.com/eduardoalcantara/repols-template.git`. Com o zip, depois da extração, comparam o commit local com o remoto e fazem `git pull --ff-only` quando a cópia está atrás. Se o git, a rede ou o fast-forward não estiverem disponíveis, a cópia extraída permanece e a instalação termina.
+
+## 2026-12-13 — idioma da tela
+
+`repols lang en` e `repols lang pt-br` gravam a escolha em `repols.json`. Sem essa escolha, o terminal pergunta antes do título. Os rótulos saem de `core/src/text/en.rs` ou `core/src/text/pt_br.rs`.
+
 ## 2026-12-13 — detecção de ausência do .managed-repo e remove com argumento
 
 Repos registrados cuja pasta existe mas não contém `.managed-repo` passam a ser tratados como `NOT FOUND` pelo `list`, `view` e `scan`, acionando a pergunta de remoção do registro. O comando `repols remove <alvo>` agora aceita argumento opcional de repositório para remoção direta sem menu interativo.

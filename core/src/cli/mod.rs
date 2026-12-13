@@ -118,6 +118,11 @@ pub enum Command {
         /// Repository, when the previous argument is the tool.
         repo: Option<String>,
     },
+    /// Sets the language of repols.
+    Lang {
+        /// en or pt-br. Without it, asks.
+        code: Option<String>,
+    },
 }
 
 #[derive(Debug, Subcommand)]
@@ -169,22 +174,44 @@ pub fn trailing_blank() {
 }
 
 pub fn run() -> Result<(), String> {
+    crate::bootstrap::install_if_loose()?;
     let cli = match Cli::try_parse() {
         Ok(cli) => cli,
         Err(err) => {
+            if err.kind() == clap::error::ErrorKind::DisplayHelp {
+                let no_color = std::env::args().any(|arg| arg == "--no-color");
+                let color = use_color(no_color);
+                if resolve_lang(None, color)?.is_none() {
+                    return Ok(());
+                }
+                render::print_opening(no_color);
+                print!("{}", localized_help());
+                return Ok(());
+            }
             render::print_opening(false);
             err.print().map_err(|e| format!("write message: {e}"))?;
             trailing_blank();
             std::process::exit(err.exit_code());
         }
     };
-    render::print_opening(cli.no_color);
     let color = use_color(cli.no_color);
+    if resolve_lang(cli.command.as_ref(), color)?.is_none() {
+        if io::stdout().is_terminal() {
+            println!();
+        }
+        return Ok(());
+    }
+    render::print_opening(cli.no_color);
     match cli.command {
         None => {
-            let mut cmd = Cli::command();
-            let help = cmd.render_help();
-            print!("{help}");
+            print!("{}", localized_help());
+            Ok(())
+        }
+        Some(Command::Lang { .. }) => {
+            println!("{}", crate::text::language_set(crate::text::lang().code()));
+            if io::stdout().is_terminal() {
+                println!();
+            }
             Ok(())
         }
         Some(Command::List { fetch, sort }) => {
@@ -218,7 +245,7 @@ pub fn run() -> Result<(), String> {
         }
         Some(Command::Init { path }) => {
             let registered = init_with(std::path::Path::new(&path), &Config::path())?;
-            println!("OK   {}", registered.display());
+            println!("{}", crate::text::ok_path(&registered.display().to_string()));
             Ok(())
         }
         Some(Command::Scan { path, quiet, force }) => run_scan(path, quiet, force, color),
@@ -239,6 +266,116 @@ fn use_color(no_color: bool) -> bool {
     render::color_enabled(no_color || std::env::var_os("NO_COLOR").is_some(), io::stdout().is_terminal())
 }
 
+/// `None` cancela a pergunta de idioma sem gravar.
+fn resolve_lang(command: Option<&Command>, color: bool) -> Result<Option<crate::text::Lang>, String> {
+    let mut config = Config::load()?;
+    if let Some(existing) = config.lang.as_deref().and_then(crate::text::Lang::parse) {
+        crate::text::set_lang(existing);
+    }
+    if let Some(Command::Lang { code: Some(code) }) = command {
+        let lang = crate::text::Lang::parse(code).ok_or_else(|| crate::text::unknown_lang(code))?;
+        config.lang = Some(lang.code().to_string());
+        config.save()?;
+        crate::text::set_lang(lang);
+        return Ok(Some(lang));
+    }
+    if let Some(Command::Lang { code: None }) = command {
+        return ask_and_save_lang(&mut config, color);
+    }
+    if let Some(lang) = config.lang.as_deref().and_then(crate::text::Lang::parse) {
+        crate::text::set_lang(lang);
+        return Ok(Some(lang));
+    }
+    if !io::stdout().is_terminal() {
+        crate::text::set_lang(crate::text::Lang::En);
+        return Ok(Some(crate::text::Lang::En));
+    }
+    ask_and_save_lang(&mut config, color)
+}
+
+fn ask_and_save_lang(config: &mut Config, color: bool) -> Result<Option<crate::text::Lang>, String> {
+    if !io::stdout().is_terminal() {
+        return Err(crate::text::lang_required().to_string());
+    }
+    println!();
+    println!("{}", paint_question(&crate::text::language_question(), color));
+    println!();
+    let Some(lang) = menu::ask_lang(color)? else {
+        return Ok(None);
+    };
+    config.lang = Some(lang.code().to_string());
+    config.save()?;
+    crate::text::set_lang(lang);
+    Ok(Some(lang))
+}
+
+fn localized_help() -> String {
+    let mut cmd = Cli::command().about(crate::text::about());
+    cmd = cmd.mut_arg("no_color", |arg| arg.help(crate::text::help_no_color()));
+    cmd = help_sub(cmd, "list", crate::text::help_list(), &[
+        ("fetch", crate::text::help_fetch()),
+        ("sort", crate::text::help_sort()),
+    ]);
+    cmd = help_sub(cmd, "init", crate::text::help_init(), &[]);
+    cmd = help_sub(cmd, "scan", crate::text::help_scan(), &[
+        ("quiet", crate::text::help_quiet_scan()),
+        ("force", crate::text::help_force_scan()),
+    ]);
+    cmd = help_sub(cmd, "update", crate::text::help_update(), &[
+        ("all", crate::text::help_all()),
+        ("quiet", crate::text::help_quiet_update()),
+        ("force", crate::text::help_force()),
+    ]);
+    cmd = help_sub(cmd, "remove", crate::text::help_remove(), &[
+        ("target", crate::text::help_remove_target()),
+    ]);
+    cmd = help_sub(cmd, "view", crate::text::help_view(), &[
+        ("target", crate::text::help_target()),
+        ("fetch", crate::text::help_fetch_view()),
+        ("quiet", crate::text::help_quiet_view()),
+        ("wrap", crate::text::help_wrap()),
+        ("max_col_width", crate::text::help_max_col()),
+        ("last_prompt", crate::text::help_last_prompt()),
+    ]);
+    cmd = help_sub(cmd, "open", crate::text::help_open(), &[
+        ("default", crate::text::help_open_default()),
+        ("path", crate::text::help_open_path()),
+        ("tool_or_repo", crate::text::help_tool_or_repo()),
+        ("repo", crate::text::help_open_repo()),
+    ]);
+    cmd = help_sub(cmd, "lang", crate::text::help_lang(), &[
+        ("code", crate::text::help_lang_code()),
+    ]);
+    cmd = cmd.mut_subcommand("template", |mut sub| {
+        sub = sub.about(crate::text::help_template());
+        sub = sub.mut_arg("pull", |arg| arg.help(crate::text::help_pull()));
+        sub = sub.mut_arg("quiet", |arg| arg.help(crate::text::help_quiet_template()));
+        sub = help_sub(sub, "install", crate::text::help_install(), &[]);
+        sub = help_sub(sub, "update", crate::text::help_template_update(), &[
+            ("all", crate::text::help_template_all()),
+            ("quiet", crate::text::help_quiet_template_update()),
+            ("force", crate::text::help_force_template()),
+        ]);
+        help_sub(sub, "path", crate::text::help_path(), &[
+            ("copy", crate::text::help_copy()),
+            ("reference", crate::text::help_reference()),
+            ("default", crate::text::help_path_default()),
+            ("quiet", crate::text::help_quiet_path()),
+        ])
+    });
+    cmd.render_help().to_string()
+}
+
+fn help_sub(cmd: clap::Command, name: &str, about: &'static str, args: &[(&str, &'static str)]) -> clap::Command {
+    cmd.mut_subcommand(name, |mut sub| {
+        sub = sub.about(about);
+        for (id, help) in args {
+            sub = sub.mut_arg(*id, |arg| arg.help(*help));
+        }
+        sub
+    })
+}
+
 fn run_scan(path: Option<String>, quiet: bool, force: bool, color: bool) -> Result<(), String> {
     let (found, missing, outdated) = {
         let _dots = render::Dots::start();
@@ -252,7 +389,7 @@ fn run_scan(path: Option<String>, quiet: bool, force: bool, color: bool) -> Resu
         let outdated = outdated_repos(&config.repos);
         (found, missing, outdated)
     };
-    println!("Managed: {}", found.managed.len());
+    println!("{} {}", crate::text::managed(), found.managed.len());
     let updates = update_paths(&outdated);
     for repo in &found.managed {
         let shown = if render::name_needs_update(repo, &updates) {
@@ -262,7 +399,7 @@ fn run_scan(path: Option<String>, quiet: bool, force: bool, color: bool) -> Resu
         };
         println!("  {shown}");
     }
-    println!("Not Managed: {}", found.outsiders.len());
+    println!("{} {}", crate::text::not_managed(), found.outsiders.len());
     let choice = if let Some(choice) = scan::resolve_choice(quiet, force) {
         choice
     } else {
@@ -377,12 +514,12 @@ fn apply_management(path: &std::path::Path, color: bool) -> bool {
     let marker = path.join(".managed-repo");
     match managed::ManagedFile::apply_version(&marker, CLI_VERSION) {
         Ok(_) => {
-            let line = format!("{} is updated.", path.display());
+            let line = crate::text::updated_ok(&path.display().to_string());
             println!("{}", paint_outcome(&line, true, color));
             true
         }
         Err(error) => {
-            let line = format!("{} could not be updated because:", path.display());
+            let line = crate::text::could_not_update(&path.display().to_string());
             println!("{}", paint_outcome(&line, false, color));
             println!("{}", paint_outcome(&format!("[{error}]"), false, color));
             false
@@ -415,18 +552,16 @@ fn outdated_repos(repos: &[std::path::PathBuf]) -> Vec<Outdated> {
 }
 
 fn missing_prompt(path: &std::path::Path) -> String {
+    let shown = path.display().to_string();
     if path.is_dir() {
-        format!("{} has no .managed-repo. Do you want to: ", path.display())
+        crate::text::missing_no_file(&shown)
     } else {
-        format!("{} was not found. Do you want to: ", path.display())
+        crate::text::missing_absent(&shown)
     }
 }
 
 fn update_prompt(path: &std::path::Path, from: &str, to: &str) -> String {
-    format!(
-        "{} needs a management update from {from} to {to}. Do you want to: ",
-        path.display()
-    )
+    crate::text::update_prompt(&path.display().to_string(), from, to)
 }
 
 fn update_paths(outdated: &[Outdated]) -> Vec<std::path::PathBuf> {
@@ -436,7 +571,7 @@ fn update_paths(outdated: &[Outdated]) -> Vec<std::path::PathBuf> {
 fn drop_registered(path: &std::path::Path) -> Result<(), String> {
     let mut config = Config::load()?;
     if !config.remove(path) {
-        return Err("not in the list".to_string());
+        return Err(crate::text::not_in_list().to_string());
     }
     config.save()
 }
@@ -452,11 +587,11 @@ fn outcome_lines(path: &std::path::Path, error: Option<&str>) -> Vec<String> {
     let text = path.display().to_string();
     if let Some(error) = error {
         vec![
-            format!("{text} could not be managed because:"),
+            crate::text::managed_fail(&text),
             format!("[{error}]"),
         ]
     } else {
-        vec![format!("{text} is now managed by me.")]
+        vec![crate::text::managed_ok(&text)]
     }
 }
 
@@ -485,7 +620,7 @@ fn paint_question(text: &str, color: bool) -> String {
 fn run_remove(target: Option<String>, color: bool) -> Result<(), String> {
     let config = Config::load()?;
     if config.repos.is_empty() {
-        println!("No managed repositories.");
+        println!("{}", crate::text::no_managed());
         if io::stdout().is_terminal() {
             println!();
         }
@@ -648,7 +783,7 @@ fn review_template(path: &std::path::Path, color: bool, ask: bool) -> Result<boo
     println!();
     let update_labels = menu::template_update_actions(1);
     let actions: Vec<&str> = if matches!(state, crate::template::State::Unused) {
-        menu::TEMPLATE_IMPLEMENT_ACTIONS.to_vec()
+        menu::template_implement_actions().to_vec()
     } else {
         update_labels.iter().map(String::as_str).collect()
     };
@@ -668,14 +803,12 @@ fn review_template(path: &std::path::Path, color: bool, ask: bool) -> Result<boo
 fn template_prompt(path: &std::path::Path, state: &crate::template::State) -> Option<String> {
     let text = match state {
         crate::template::State::Behind { repo, available } => {
-            format!("{} needs a template update from {repo} to {available}. Do you want to: ", path.display())
+            crate::text::template_update_prompt(&path.display().to_string(), repo, available)
         }
         crate::template::State::Unversioned => {
-            format!("{} seems to use the template without a version. Do you want to: ", path.display())
+            crate::text::template_unversioned_prompt(&path.display().to_string())
         }
-        crate::template::State::Unused => {
-            format!("{} does not use the template. Do you want to: ", path.display())
-        }
+        crate::template::State::Unused => crate::text::template_unused_prompt(&path.display().to_string()),
         _ => return None,
     };
     Some(text)
@@ -685,12 +818,12 @@ fn report_delivery(repo: &std::path::Path, template: &std::path::Path, color: bo
     match crate::template::deliver(repo, template) {
         Ok(version) => {
             crate::template::clear_decline(&Config::path(), repo)?;
-            let line = format!("{} received the template {version} in .repols/template.", repo.display());
+            let line = crate::text::received_template(&repo.display().to_string(), &version);
             println!("{}", paint_outcome(&line, true, color));
             Ok(true)
         }
         Err(error) => {
-            let line = format!("{} could not receive the template because:", repo.display());
+            let line = crate::text::could_not_receive(&repo.display().to_string());
             println!("{}", paint_outcome(&line, false, color));
             println!("{}", paint_outcome(&format!("[{error}]"), false, color));
             Ok(false)
@@ -701,6 +834,9 @@ fn report_delivery(repo: &std::path::Path, template: &std::path::Path, color: bo
 fn run_template(pull: bool, quiet: bool, action: Option<TemplateCommand>, color: bool) -> Result<(), String> {
     if pull && action.is_some() {
         return Err("--pull applies to `repols template` without install, update or path".to_string());
+    }
+    if !crate::bootstrap::prepare_template()? {
+        return Ok(());
     }
     match action {
         Some(TemplateCommand::Install { repo }) => deliver_named(&repo, crate::template::Purpose::Install, color),
@@ -722,7 +858,7 @@ fn reject_path_flags(dir: &Option<String>, copy: bool, reference: bool, default:
         return Err("--default applies to `repols template path` without a folder".to_string());
     }
     if !default && dir.is_none() {
-        return Err("template path requires a folder or --default".to_string());
+        return Err(crate::text::path_requires_folder().to_string());
     }
     Ok(())
 }
@@ -753,36 +889,36 @@ fn run_template_path(
     match crate::template::plan_path(source.as_deref(), &dest, mode) {
         crate::template::PathPlan::Save => save_template_at(&dest, color),
         crate::template::PathPlan::Copy => {
-            let source = source.ok_or_else(|| "template not found".to_string())?;
+            let source = source.ok_or_else(|| crate::text::template_not_found().to_string())?;
             crate::template::copy_tree(&source, &dest)?;
             save_template_at(&dest, color)
         }
         crate::template::PathPlan::Ask => {
             if !(io::stdout().is_terminal() && !quiet) {
-                return Err("template path with --quiet requires --copy".to_string());
+                return Err(crate::text::path_quiet_needs_copy().to_string());
             }
-            let prompt = format!("{} does not match the template. Do you want to: ", dest.display());
+            let prompt = crate::text::template_mismatch_prompt(&dest.display().to_string());
             println!();
             println!("{}", paint_question(&prompt, color));
             println!();
             if matches!(menu::ask_path(color)?, menu::PathChoice::Replace) {
-                let source = source.ok_or_else(|| "template not found".to_string())?;
+                let source = source.ok_or_else(|| crate::text::template_not_found().to_string())?;
                 crate::template::copy_tree(&source, &dest)?;
                 save_template_at(&dest, color)
             } else {
                 Ok(())
             }
         }
-        crate::template::PathPlan::NotFound => Err(format!("{} was not found.", dest.display())),
-        crate::template::PathPlan::Mismatch => Err(format!("{} does not match the template.", dest.display())),
-        crate::template::PathPlan::NoSource => Err("template not found".to_string()),
+        crate::template::PathPlan::NotFound => Err(crate::text::was_not_found(&dest.display().to_string())),
+        crate::template::PathPlan::Mismatch => Err(crate::text::does_not_match(&dest.display().to_string())),
+        crate::template::PathPlan::NoSource => Err(crate::text::template_not_found().to_string()),
     }
 }
 
 fn save_template_at(dest: &std::path::Path, color: bool) -> Result<(), String> {
     crate::template::drop_license(dest)?;
     crate::template::write_template_path(&Config::path(), dest)?;
-    println!("{}", paint_outcome(&format!("The template is at {}.", dest.display()), true, color));
+    println!("{}", paint_outcome(&crate::text::template_is_at(&dest.display().to_string()), true, color));
     Ok(())
 }
 
@@ -799,37 +935,37 @@ fn folder_path(text: &str) -> std::path::PathBuf {
 fn show_template(pull_now: bool, quiet: bool, color: bool) -> Result<(), String> {
     let config = Config::load()?;
     let Some(folder) = crate::template::use_template(&config)? else {
-        println!("template not found");
+        println!("{}", crate::text::template_not_found());
         return Ok(());
     };
     if pull_now {
         if let Err(error) = crate::template::pull(&folder) {
-            println!("{}", paint_outcome("The template could not be pulled because:", false, color));
+            println!("{}", paint_outcome(crate::text::template_pull_failed(), false, color));
             println!("{}", paint_outcome(&format!("[{error}]"), false, color));
         }
     }
     let info = crate::template::info(&folder);
-    println!("Template: {}", info.path.display());
-    println!("Version: {}", info.version.as_deref().unwrap_or("unknown"));
-    println!("Commit: {}", info.short.as_deref().unwrap_or("none"));
-    println!("Remote: {}", info.remote.as_deref().unwrap_or("none"));
+    println!("{} {}", crate::text::template_label(), info.path.display());
+    println!("{} {}", crate::text::version_label(), info.version.as_deref().unwrap_or_else(|| crate::text::unknown()));
+    println!("{} {}", crate::text::commit_label(), info.short.as_deref().unwrap_or_else(|| crate::text::none()));
+    println!("{} {}", crate::text::remote_label(), info.remote.as_deref().unwrap_or_else(|| crate::text::none()));
     if info.version_lag {
-        println!("{}", paint_update("The template changed and the version did not.", color));
+        println!("{}", paint_update(crate::text::template_changed(), color));
     }
     if info.dirty {
-        println!("{}", paint_update("The template tree is dirty.", color));
+        println!("{}", paint_update(crate::text::template_dirty(), color));
     }
     let remote = match crate::template::remote_head(&folder) {
         Ok(head) => head,
         Err(error) => {
-            println!("{}", paint_update(&format!("The remote could not be checked because: {error}"), color));
+            println!("{}", paint_update(&crate::text::remote_check_failed(&error), color));
             None
         }
     };
     let newer = matches!((&info.head, &remote), (Some(local), Some(remote)) if local != remote);
     let ask = io::stdout().is_terminal() && !quiet;
     if newer && !pull_now {
-        let prompt = "The template has a new version on the remote. Do you want to: ";
+        let prompt = crate::text::template_remote_ask();
         if ask {
             println!();
             println!("{}", paint_question(prompt, color));
@@ -839,20 +975,20 @@ fn show_template(pull_now: bool, quiet: bool, color: bool) -> Result<(), String>
                     Ok(()) => {
                         let again = crate::template::info(&folder);
                         let version = again.version.as_deref().unwrap_or("unknown");
-                        println!("{}", paint_outcome(&format!("The template is at {version}."), true, color));
+                        println!("{}", paint_outcome(&crate::text::template_version_is(version), true, color));
                         if let Some(head) = again.head {
                             crate::template::remember_head(&Config::path(), &head)?;
                         }
                         return Ok(());
                     }
                     Err(error) => {
-                        println!("{}", paint_outcome("The template could not be pulled because:", false, color));
+                        println!("{}", paint_outcome(crate::text::template_pull_failed(), false, color));
                         println!("{}", paint_outcome(&format!("[{error}]"), false, color));
                     }
                 }
             }
         } else {
-            println!("{}", paint_update("The template has a new version on the remote.", color));
+            println!("{}", paint_update(crate::text::template_remote(), color));
         }
     }
     if let Some(head) = info.head {
@@ -863,12 +999,12 @@ fn show_template(pull_now: bool, quiet: bool, color: bool) -> Result<(), String>
 
 fn deliver_named(target: &str, purpose: crate::template::Purpose, color: bool) -> Result<(), String> {
     let config = Config::load()?;
-    let folder = crate::template::use_template(&config)?.ok_or_else(|| "template not found".to_string())?;
+    let folder = crate::template::use_template(&config)?.ok_or_else(|| crate::text::template_not_found().to_string())?;
     let repo = crate::view::resolve(target, &config.repos)?;
     if !repo.is_dir() {
-        return Err(format!("{} was not found.", repo.display()));
+        return Err(crate::text::was_not_found(&repo.display().to_string()));
     }
-    let version = crate::template::read_version(&folder).ok_or_else(|| "the template has no .template-version".to_string())?;
+    let version = crate::template::read_version(&folder).ok_or_else(|| crate::text::template_has_no_version().to_string())?;
     let state = crate::template::detect(&repo, &version);
     if let Some(reason) = crate::template::reject_purpose(&state, purpose) {
         return Err(reason.to_string());
@@ -889,21 +1025,21 @@ fn update_template(
     color: bool,
 ) -> Result<(), String> {
     if repo.is_some() && all {
-        return Err("pass a repository or --all, not both".to_string());
+        return Err(crate::text::repo_or_all_not_both().to_string());
     }
     if repo.is_none() && !all {
-        return Err("pass a repository or --all".to_string());
+        return Err(crate::text::repo_or_all().to_string());
     }
     if let Some(repo) = repo {
         return deliver_named(&repo, crate::template::Purpose::Update, color);
     }
     let ask = io::stdout().is_terminal() && !quiet;
     if !ask && !force {
-        return Err("template update with --quiet requires --force".to_string());
+        return Err(crate::text::template_quiet_needs_force().to_string());
     }
     let config = Config::load()?;
-    let folder = crate::template::use_template(&config)?.ok_or_else(|| "template not found".to_string())?;
-    let version = crate::template::read_version(&folder).ok_or_else(|| "the template has no .template-version".to_string())?;
+    let folder = crate::template::use_template(&config)?.ok_or_else(|| crate::text::template_not_found().to_string())?;
+    let version = crate::template::read_version(&folder).ok_or_else(|| crate::text::template_has_no_version().to_string())?;
     let mut failed = false;
     let mut considered = false;
     let mut delivered = Vec::new();
@@ -918,7 +1054,7 @@ fn update_template(
         }
         considered = true;
         if config.template_declined(path, &version) {
-            println!("SKIP {}", path.display());
+            println!("{}", crate::text::skip_path(&path.display().to_string()));
             continue;
         }
         pending.push(path.clone());
@@ -974,7 +1110,7 @@ fn update_template(
     }
     print_template_prompt(&delivered);
     if !considered {
-        println!("No repository needs a template update.");
+        println!("{}", crate::text::no_template_update());
     }
     if failed {
         trailing_blank();
@@ -987,34 +1123,34 @@ fn run_update(path: Option<String>, all: bool, quiet: bool, force: bool, color: 
     let selected = update::select_paths(path.as_deref().map(std::path::Path::new), all, &Config::path())?;
     let plans = update::plan(&selected, crate::domain::CLI_VERSION)?;
     if plans.is_empty() {
-        println!("No .managed-repo needs an update.");
+        println!("{}", crate::text::no_managed_update());
         return Ok(());
     }
     for plan in &plans {
-        println!("{}: {} -> {}", plan.path.display(), plan.from, plan.to);
+        println!("{}", crate::text::plan_line(&plan.path.display().to_string(), &plan.from, &plan.to));
         if plan.fresh {
-            println!("This file was not implemented. The update replaces .managed-repo.");
+            println!("{}", crate::text::unimplemented_file());
         }
     }
     if plans.iter().any(|plan| !plan.fresh) {
-        println!("Section 2 stays where the file was already implemented. Section 1 becomes:");
+        println!("{}", crate::text::section2_stays());
     } else {
-        println!("Section 1 becomes:");
+        println!("{}", crate::text::section1_becomes());
     }
     println!("{COMPAT_RULES}");
     let confirmed = if force {
         true
     } else if quiet {
-        return Err("update with --quiet requires --force".to_string());
+        return Err(crate::text::update_quiet_needs_force().to_string());
     } else {
         ask_confirm(color)?
     };
     if !confirmed {
-        println!("SKIP");
+        println!("{}", crate::text::skip_word());
         return Ok(());
     }
     update::apply(&plans, crate::domain::CLI_VERSION)?;
-    println!("OK");
+    println!("{}", crate::text::ok_word());
     print_management_prompt(&plans.iter().map(|plan| plan.path.clone()).collect::<Vec<_>>());
     Ok(())
 }
@@ -1036,34 +1172,26 @@ fn print_template_prompt(delivered: &[std::path::PathBuf]) {
 }
 
 fn management_ai_prompt() -> String {
-    "\
-Copy this prompt into the AI of each updated repository:
-
-Read AGENTS.md and .managed-repo at the root. Follow the rules in .managed-repo. Read observacao and do not edit it. Fill every empty field. Write llm as the model that answered the user's prompt. If the user chose auto, write the model that actually answered, not the word auto. When you finish implementing this file, set implemented to true. Do not set it back to false. Set implemented_version to the same value as version. Show what you will change and apply only after a yes."
-        .to_string()
+    crate::text::management_prompt().to_string()
 }
 
 fn template_ai_prompt() -> String {
-    "\
-Copy this prompt into the AI of each repository that received the template:
-
-Read AGENTS.md and .managed-repo. The template is in .repols/template. Read the sections of .repols/template/template-changes.md above template_version. Compare them with this repository, show what you will change, and apply only after a yes. Copy a missing file whole. Merge a file this repository already has. Strip exactly one leading _ from the name. On a conflict, the local rule of this repository wins, and you ask. You know whether this repository is new or already has end product you created. If it is new, new product belongs in core/. If it already has end product, decide what of the existing content moves to core/. Do not move or alter child repositories (folders with their own .git); treat them as autonomous unless the user explicitly asks to move them. Update the folder and file references those moves require, in the objects you move and in the objects you leave in place. Show that plan and apply it only after a yes. When finished, write template_version and commit it together with .repols/template. Then run scripts/validation/validate-structure.ps1 or scripts/validation/validate-structure.sh."
-        .to_string()
+    crate::text::template_prompt().to_string()
 }
 
 fn ask_confirm(color: bool) -> Result<bool, String> {
     loop {
-        println!("{}", paint_question("Update the rules? 1 = yes, 0 = no. Enter = 0.", color));
+        println!("{}", paint_question(crate::text::confirm_rules(), color));
         if let Some(answer) = update::parse_confirm(&read_line()?) {
             return Ok(answer);
         }
-        println!("Invalid option. Type 1 or 0.");
+        println!("{}", crate::text::invalid_option());
     }
 }
 
 fn read_line() -> Result<String, String> {
     let mut line = String::new();
-    io::stdin().read_line(&mut line).map_err(|e| format!("read answer: {e}"))?;
+    io::stdin().read_line(&mut line).map_err(|e| crate::text::read_answer(&e.to_string()))?;
     Ok(line)
 }
 
@@ -1228,6 +1356,26 @@ mod tests {
             line,
             format!("{} has no .managed-repo. Do you want to: ", dir.path().display())
         );
+    }
+
+    #[test]
+    fn lang_parses_the_optional_code() {
+        let ask = Cli::try_parse_from(["repols", "lang"]).unwrap();
+        assert!(matches!(ask.command, Some(Command::Lang { code: None })));
+        let set = Cli::try_parse_from(["repols", "lang", "pt-br"]).unwrap();
+        match set.command {
+            Some(Command::Lang { code: Some(code) }) => assert_eq!(code, "pt-br"),
+            other => panic!("lang esperado, veio {other:?}"),
+        }
+    }
+
+    #[test]
+    fn portuguese_help_uses_the_language_file() {
+        crate::text::set_lang(crate::text::Lang::PtBr);
+        let help = localized_help();
+        crate::text::set_lang(crate::text::Lang::En);
+        assert!(help.contains("Lista os repositórios gerenciados."));
+        assert!(help.contains("Define o idioma do repols."));
     }
 
     #[test]

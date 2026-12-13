@@ -122,31 +122,25 @@ fn card_with(path: &Path, git_bin: &str) -> GitCard {
 }
 
 pub fn host_words(host: GitHost) -> &'static str {
-    match host {
-        GitHost::GitHub => "GitHub",
-        GitHost::GitLab => "GitLab",
-        GitHost::Other => "GitHub and GitLab",
-        GitHost::External => "other remote git",
-        GitHost::NoGit => "no git repository",
-    }
+    crate::text::host_words(host)
 }
 
 /// Host, árvore e sincronização por extenso, na mesma frase.
 pub fn describe_git(info: &GitInfo) -> String {
     if info.host == GitHost::NoGit {
-        return "no git repository".to_string();
+        return crate::text::no_git().to_string();
     }
-    let tree = if info.dirty { "dirty (*)" } else { "clean" };
+    let tree = if info.dirty { crate::text::dirty() } else { crate::text::clean() };
     format!("{}, {tree}, {}", host_words(info.host), sync_words(info))
 }
 
 pub fn sync_words(info: &GitInfo) -> String {
     if info.host == GitHost::NoGit || !info.has_remote {
-        return "no remote configured".to_string();
+        return crate::text::no_remote().to_string();
     }
     match (info.behind, info.ahead) {
-        (Some(remote), Some(local)) => format!("remote ahead {remote}, local ahead {local}"),
-        _ => "no upstream branch".to_string(),
+        (Some(remote), Some(local)) => crate::text::remote_ahead(remote, local),
+        _ => crate::text::no_upstream().to_string(),
     }
 }
 
@@ -179,7 +173,7 @@ pub(crate) fn checked(path: &Path, args: &[&str]) -> Result<String, String> {
     }
     let err = String::from_utf8_lossy(&output.stderr).trim().to_string();
     if err.is_empty() {
-        Err(format!("git {} failed", args.join(" ")))
+        Err(crate::text::git_failed(&args.join(" ")))
     } else {
         Err(err)
     }

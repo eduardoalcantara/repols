@@ -31,7 +31,7 @@ Neste shell a toolchain MSVC padrão não achou `kernel32.lib`. A validação us
 
 No Windows o binário vai para `%LOCALAPPDATA%\repols\bin`. No Linux, para `~/.local/bin`.
 
-`package.ps1` e `package.sh` montam o zip de distribuição em `core/dist/`. O zip leva o executável, `template.zip` (com `.git`) e o instalador. A instalação extrai o template para `%LOCALAPPDATA%\repols\template` ou `~/.local/share/repols/template`. Sem o zip, se `core/template/` existir, a instalação clona essa pasta. `--uninstall` remove só o que o script criou.
+`package.ps1` e `package.sh` montam o zip de distribuição em `core/dist/`. O zip leva o executável, `template.zip` (com `.git`) e o instalador. A instalação extrai o template para `%LOCALAPPDATA%\repols\template` ou `~/.local/share/repols/template`. Com o zip, se o git alcançar o remoto e a cópia estiver atrás, ela recebe um fast-forward. Sem o zip, o git clona `https://github.com/eduardoalcantara/repols-template.git`. `--uninstall` remove só o que o script criou.
 
 ## Instalação
 
