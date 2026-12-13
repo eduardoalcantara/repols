@@ -49,18 +49,27 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas pendentes
 
+- Spec 07 em `specs/to-do/`: comando `view`, ficha detalhada em tabela de 2 colunas, listagem da raiz em duas colunas e pergunta de template.
+- Spec 08 em `specs/to-do/`: template governado pelo repols. Todas as propostas confirmadas. A linha e a pergunta de template da spec 07 dependem dela. O script que monta o mini-repo fica no repo do template original.
+- `repols remove` ainda não tem modo ativo (não recebe repo), como pede a regra "Modos ativo e passivo do CLI". Fica para outra spec.
 - Nenhuma spec do ciclo inicial. Inicializar os irmãos de `core/tool` fica para quando for pedido.
-- To-do sem spec: o repols, no futuro, melhorar o repo com boas práticas ainda não definidas. Nota em `ideas/melhorar-repo.md`. Especificar quando for pedido.
+- Melhorar o repo com boas práticas: a primeira forma, o template governado, está na spec 08. Histórico da conversa em `ideas/melhorar-repo.md`.
 
 ## Riscos
 
 ## Próximos passos
 
+- Implementar a `spec-07-comando-view.md` e a `spec-08-template-governado.md` pelo plano de implementação, quando aprovado.
 - Quando for pedido, inicializar os irmãos de `core/tool` com `repols init`, depois do teste em pasta temporária que já foi feito.
 - Quando for pedido, especificar a capacidade de melhorar o repo com boas práticas. A nota está em `ideas/melhorar-repo.md`.
 
 ## Mudanças recentes
 
+- 2026-12-13: specs 07 e 08 fechadas; regra "Modos ativo e passivo do CLI" em `rules.md`.
+- 2026-12-13: spec 08 revista com as decisões: `core/template/`, `_` posto pelo script do template, pasta instalada com git, `template_version` no `.managed-repo` 0.2.0, sigla no `list`.
+- 2026-12-13: spec 08 (template governado) escrita; spec 07 ganhou a pergunta de template.
+- 2026-12-13: ideia do template governado pelo repols em `ideas/melhorar-repo.md`.
+- 2026-12-13: escrita da spec 07 em `specs/to-do/spec-07-comando-view.md` (comando `view`).
 - 2026-12-12: o menu de atualização é `Exit`, `Skip`, `Update`. O nome do repo atrasado fica amarelo na lista e no `scan`.
 - 2026-12-12: a pergunta amarela de atualizar o `.managed-repo` diz de qual versão para qual.
 - 2026-12-12: to-do sem spec em `ideas/melhorar-repo.md`. Melhorar o repo com boas práticas fica para especificar depois.

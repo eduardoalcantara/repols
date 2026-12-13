@@ -2,6 +2,30 @@
 
 Entrada nova no topo.
 
+## 2026-12-13 — specs 07 e 08 fechadas
+
+Todas as propostas confirmadas. A recusa de template vale até a versão do template em uso subir. `template install|update` dentro de `template`, com `update --all`. `view` ganha o alias `show`, `--fetch` e `--quiet`. A regra "Modos ativo e passivo do CLI" entrou em `rules.md`.
+
+## 2026-12-13 — template: nomes, recusa e modos
+
+Os arquivos de controle do mini-repo são `.template-version` e `template-changes.md`. No `view`, a recusa da pergunta de template fica gravada no `repols.json` e a pergunta não volta. Cada ação de template tem modo passivo (o repols pergunta) e ativo (`repols template --pull`, `install <repo>`, `update <repo>`).
+
+## 2026-12-13 — spec 08 com as decisões
+
+O mini-repo fica em `core/template/` e é montado por um script do template original, que já põe o `_`. O pacote leva o mini-repo com `.git`, e o repols instalado guarda a pasta descompactada para comparar commits. O `.managed-repo` continua `0.2.0` e ganha `template_version`. O `list` ganha uma sigla de template. A detecção de repo antigo olha nove arquivos.
+
+## 2026-12-13 — spec 08: template governado
+
+Escrita em `specs/to-do/spec-08-template-governado.md`: mini-repo do template, pacote de instalação com executável e template zipado, detecção da versão em cada repo e entrega em `.repols/template/` com prefixo `_`. A spec 07 ganhou a linha e a pergunta de template, e corrigiu a quebra de linha (`--wrap` ou `--max-col-width`). Há decisões pendentes listadas na spec 08.
+
+## 2026-12-13 — ideia: template governado pelo repols
+
+Registrada em `ideas/melhorar-repo.md`. O mini-repo do template fica numa pasta `template/` com git e remoto próprios, fora do binário. O repols copia o mini-repo completo para `.repols/template/` no repo alvo, e a IA do repo aplica. Não é spec.
+
+## 2026-12-13 — spec 07: comando view
+
+Escrita em `specs/to-do/spec-07-comando-view.md`. Ficha detalhada do repositório em tabela chave/valor nativa de duas colunas, listagem em duas colunas da raiz (`ROOT`) e perguntas interativas no fechamento.
+
 ## 2026-12-12 — nome amarelo e Update por último
 
 O menu de atualizar o `.managed-repo` é `Exit`, `Skip`, `Update`. Na lista e na lista `Managed` do `scan`, o nome do repo atrasado fica amarelo.

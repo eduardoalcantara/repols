@@ -58,6 +58,15 @@ Em conflito: nível superior prevalece. Se irresolvido → pause e peça esclare
 
 Ao mudar o comportamento de uma área, atualizar o `*_flow.md` dessa área no mesmo trabalho. Mudou o que a pessoa vê: `usuario.md`. Mudou a fronteira de um módulo: `tecnica.md`. O fluxo descreve o código. Se os dois divergirem, vale o código do escopo confirmado e o fluxo se corrige na mesma entrega. `status.md` e `timeline.md` registram que a alteração existiu. O CCIA registra a conversa. Nenhum dos dois substitui o fluxo.
 
+## Modos ativo e passivo do CLI
+
+Toda ação do repols que muda algo tem dois modos:
+
+- Passivo: o repols percebe a situação durante um comando e pergunta, com menu.
+- Ativo: um comando ou flag faz a ação sem pergunta. Serve a quem prefere comando explícito e a scripts.
+
+`--quiet` nunca pergunta: só informa, salvo quando vem junto da flag ativa. Sem terminal, vale o mesmo que `--quiet`. Ação em lote sem pergunta exige `--force`. Spec nova de comando descreve os dois modos.
+
 ## Regras de validação
 
 - Validar o possível; não afirmar sucesso sem evidência; registrar o não validado.
