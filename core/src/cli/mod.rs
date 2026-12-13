@@ -216,7 +216,7 @@ pub fn run() -> Result<(), String> {
             Ok(())
         }
         Some(Command::Scan { path, quiet, force }) => run_scan(path, quiet, force, color),
-        Some(Command::Update { path, all, quiet, force }) => run_update(path, all, quiet, force),
+        Some(Command::Update { path, all, quiet, force }) => run_update(path, all, quiet, force, color),
         Some(Command::Remove) => run_remove(color),
         Some(Command::View { target, fetch, quiet, wrap, max_col_width, last_prompt }) => {
             run_view(target, fetch, quiet, wrap, max_col_width, last_prompt, color)
@@ -300,7 +300,7 @@ fn review_missing(missing: &[std::path::PathBuf], color: bool, ask: bool) -> Res
         if index > 0 {
             println!();
         }
-        println!("{}", paint_outcome(&missing_prompt(path), false, color));
+        println!("{}", paint_question(&missing_prompt(path), color));
         println!();
         match menu::ask_missing(color)? {
             MissingChoice::Exit => return Ok(false),
@@ -336,7 +336,7 @@ fn review_updates(outdated: &[Outdated], color: bool, ask: bool) -> Result<(bool
         }
         let path = outdated[index].path.clone();
         let remaining = outdated.len() - index;
-        println!("{}", paint_update(&update_prompt(&path, &outdated[index].from, CLI_VERSION), color));
+        println!("{}", paint_question(&update_prompt(&path, &outdated[index].from, CLI_VERSION), color));
         println!();
         match menu::ask_update(remaining, color)? {
             UpdateChoice::Exit => return Ok((false, updated)),
@@ -457,6 +457,13 @@ fn paint_update(text: &str, color: bool) -> String {
         return text.to_string();
     }
     format!("\u{1b}[93m{text}\u{1b}[0m")
+}
+
+fn paint_question(text: &str, color: bool) -> String {
+    if !color {
+        return text.to_string();
+    }
+    format!("\u{1b}[97m{text}\u{1b}[0m")
 }
 
 fn run_remove(color: bool) -> Result<(), String> {
@@ -588,14 +595,12 @@ fn review_template(path: &std::path::Path, color: bool, ask: bool) -> Result<boo
     let Some(prompt) = template_prompt(path, &state) else {
         return Ok(false);
     };
-    let yellow = !matches!(state, crate::template::State::Unused);
     if !ask {
         println!("{prompt}");
         return Ok(false);
     }
     println!();
-    let line = if yellow { paint_update(&prompt, color) } else { prompt.clone() };
-    println!("{line}");
+    println!("{}", paint_question(&prompt, color));
     println!();
     let update_labels = menu::template_update_actions(1);
     let actions: Vec<&str> = if matches!(state, crate::template::State::Unused) {
@@ -714,7 +719,7 @@ fn run_template_path(
             }
             let prompt = format!("{} does not match the template. Do you want to: ", dest.display());
             println!();
-            println!("{}", paint_update(&prompt, color));
+            println!("{}", paint_question(&prompt, color));
             println!();
             if matches!(menu::ask_path(color)?, menu::PathChoice::Replace) {
                 let source = source.ok_or_else(|| "template not found".to_string())?;
@@ -783,7 +788,7 @@ fn show_template(pull_now: bool, quiet: bool, color: bool) -> Result<(), String>
         let prompt = "The template has a new version on the remote. Do you want to: ";
         if ask {
             println!();
-            println!("{}", paint_update(prompt, color));
+            println!("{}", paint_question(prompt, color));
             println!();
             if matches!(menu::ask_pull(color)?, menu::PullChoice::Pull) {
                 match crate::template::pull(&folder) {
@@ -884,7 +889,7 @@ fn update_template(
                 continue;
             };
             println!();
-            println!("{}", paint_update(&prompt, color));
+            println!("{}", paint_question(&prompt, color));
             println!();
             match menu::ask_update(pending.len() - index, color)? {
                 UpdateChoice::Exit => {
@@ -934,7 +939,7 @@ fn update_template(
     Ok(())
 }
 
-fn run_update(path: Option<String>, all: bool, quiet: bool, force: bool) -> Result<(), String> {
+fn run_update(path: Option<String>, all: bool, quiet: bool, force: bool, color: bool) -> Result<(), String> {
     let selected = update::select_paths(path.as_deref().map(std::path::Path::new), all, &Config::path())?;
     let plans = update::plan(&selected, crate::domain::CLI_VERSION)?;
     if plans.is_empty() {
@@ -958,7 +963,7 @@ fn run_update(path: Option<String>, all: bool, quiet: bool, force: bool) -> Resu
     } else if quiet {
         return Err("update with --quiet requires --force".to_string());
     } else {
-        ask_confirm()?
+        ask_confirm(color)?
     };
     if !confirmed {
         println!("SKIP");
@@ -1002,9 +1007,9 @@ Read AGENTS.md and .managed-repo. The template is in .repols/template. Read the 
         .to_string()
 }
 
-fn ask_confirm() -> Result<bool, String> {
+fn ask_confirm(color: bool) -> Result<bool, String> {
     loop {
-        println!("Update the rules? 1 = yes, 0 = no. Enter = 0.");
+        println!("{}", paint_question("Update the rules? 1 = yes, 0 = no. Enter = 0.", color));
         if let Some(answer) = update::parse_confirm(&read_line()?) {
             return Ok(answer);
         }
@@ -1162,25 +1167,26 @@ mod tests {
     }
 
     #[test]
-    fn a_missing_repo_is_asked_in_red() {
+    fn a_missing_repo_is_asked_in_bright_white() {
         let path = std::path::Path::new(r"D:\proj\gone");
         let line = missing_prompt(path);
         assert_eq!(line, r"D:\proj\gone was not found. Do you want to: ");
-        assert!(paint_outcome(&line, false, true).contains("\u{1b}[31m"));
+        let painted = paint_question(&line, true);
+        assert!(painted.contains("\u{1b}[97m"));
+        assert_eq!(paint_question(&line, false), line);
     }
 
     #[test]
-    fn an_outdated_repo_is_asked_in_yellow() {
+    fn an_outdated_repo_is_asked_in_bright_white() {
         let path = std::path::Path::new(r"D:\proj\old");
         let line = update_prompt(path, "0.1.0", "0.2.0");
         assert_eq!(
             line,
             r"D:\proj\old needs a management update from 0.1.0 to 0.2.0. Do you want to: "
         );
-        let painted = paint_update(&line, true);
-        assert!(painted.contains("\u{1b}[93m"));
-        assert!(!painted.contains("\u{1b}[31m"));
-        assert_eq!(paint_update(&line, false), line);
+        let painted = paint_question(&line, true);
+        assert!(painted.contains("\u{1b}[97m"));
+        assert_eq!(paint_question(&line, false), line);
     }
 
     #[test]

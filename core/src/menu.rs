@@ -504,7 +504,7 @@ impl Ui {
             let room = self.width.saturating_sub(used);
             let shown = if text.width() > room { fit(&text, room) } else { text.clone() };
             let complete = shown == text;
-            self.paint(&mut stdout, &shown, index == current && complete)?;
+            self.paint_action(&mut stdout, &shown, index == current && complete)?;
             used += shown.width();
             if !complete {
                 break;
@@ -522,7 +522,13 @@ impl Ui {
         let mut stdout = io::stdout();
         stdout.queue(MoveToColumn(0)).map_err(term)?;
         stdout.queue(Clear(ClearType::CurrentLine)).map_err(term)?;
+        if self.color {
+            stdout.queue(SetForegroundColor(Color::White)).map_err(term)?;
+        }
         stdout.queue(Print(fit(text, self.width))).map_err(term)?;
+        if self.color {
+            stdout.queue(ResetColor).map_err(term)?;
+        }
         stdout.flush().map_err(term)?;
         Ok(())
     }
@@ -568,6 +574,22 @@ impl Ui {
         }
         stdout.queue(Print(text)).map_err(term)?;
         if highlight && self.color {
+            stdout.queue(ResetColor).map_err(term)?;
+        }
+        Ok(())
+    }
+
+    fn paint_action(&self, stdout: &mut io::Stdout, text: &str, selected: bool) -> Result<(), String> {
+        if self.color {
+            if selected {
+                stdout.queue(SetForegroundColor(Color::White)).map_err(term)?;
+                stdout.queue(SetBackgroundColor(Color::Red)).map_err(term)?;
+            } else {
+                stdout.queue(SetForegroundColor(Color::Red)).map_err(term)?;
+            }
+        }
+        stdout.queue(Print(text)).map_err(term)?;
+        if self.color {
             stdout.queue(ResetColor).map_err(term)?;
         }
         Ok(())

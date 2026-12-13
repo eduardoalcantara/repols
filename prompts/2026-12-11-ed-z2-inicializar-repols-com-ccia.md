@@ -2389,6 +2389,29 @@ Aprimoramento aplicado no mini-repo (`core/template`) e no repols: a regra de co
 No mini-repo (`core/template`): `template-changes.md` atualizado, specs de montagem retiradas, commit `5bbce97` e push para `origin/main` (`https://github.com/eduardoalcantara/repols-template.git`).
 No repols: `PRODUCT_RULE`, `COMPAT_RULES`, `template_ai_prompt()` e documentação atualizados, release recompilado, commit e push realizados.
 
+## Turno 130 — 2026-12-13 19:13 (ed-z2)
+
+### Prompt
+Preciso de uma melhoria estética na linha de perguntas e na linha de opções de repostas às perguntas, nas telas do repols.
+Como está tudo da mesma cor, o cinza padrão do terminal, as vezes passa batido que uma pergunta está sendo feito e posso acabar digitando coisas e dando enter num botão que não deveria ser pressionado.
+Então gostaria que as perguntas ficassem sempre em branco claro, e os botões selecionados em vermelho claro, com texto branco claro. as opções não selecionadas ficam com fundo normal e vermelho claro como texto.
+
+### Resposta
+Linhas de perguntas e menus interativos de opções atualizados com a nova padronização visual:
+- Perguntas exibidas sempre em branco claro (`\u{1b}[97m`), cobrindo missing repos, update de `.managed-repo`, detecção/atualização de template, substituição de caminho de template, pull remoto e confirmações.
+- Botão/opção selecionada exibida com fundo em vermelho claro (`Color::Red` / ANSI 101) e texto em branco claro (`Color::White` / ANSI 97).
+- Opções não selecionadas exibidas com fundo normal e texto em vermelho claro (`Color::Red` / ANSI 91).
+- Linhas de dica/instrução do menu (`SELECT_HINT`, `REMOVE_HINT`) também exibidas em branco claro.
+117 testes passaram. Binário de release recompilado com sucesso.
+
+## Turno 131 — 2026-12-13 19:23 (ed-z2)
+
+### Prompt
+commit e push
+
+### Resposta
+Commit e push realizados com as alterações visuais das perguntas (branco claro) e das opções/botões de menu (vermelho claro e branco claro), documentação e status atualizados.
+
 
 
 

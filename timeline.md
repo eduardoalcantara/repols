@@ -2,6 +2,10 @@
 
 Entrada nova no topo.
 
+## 2026-12-13 — melhoria visual nas perguntas e opções de resposta
+
+As linhas de pergunta passam a ser exibidas sempre em branco claro (`\u{1b}[97m`). Na linha de opções (menus horizontais de ações), a opção selecionada fica destacada com fundo em vermelho claro e texto em branco claro, enquanto as opções não selecionadas mantêm fundo padrão e texto em vermelho claro.
+
 ## 2026-12-13 — regra de produto preserva repositórios filhos
 
 A regra de conteúdo fim no `.managed-repo` e no template 1.1.0 explicita que repositórios filhos (pastas com `.git` próprio) são autônomos e não devem ser movidos ou alterados sem pergunta e confirmação explícita do usuário.

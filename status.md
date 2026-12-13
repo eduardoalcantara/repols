@@ -36,6 +36,7 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas concluídas
 
+- 2026-12-13: melhoria estética nas telas do repols: perguntas sempre em branco claro (`97`), botões selecionados com fundo vermelho claro e texto branco claro, e opções não selecionadas com fundo normal e texto vermelho claro.
 - Saída do modo template.
 - CCIA ligado.
 - Regra de validação da árvore registrada em `AGENTS.md`, `rules.md` e `flow.md`.
