@@ -2,6 +2,10 @@
 
 Entrada nova no topo.
 
+## 2026-12-15 — editor registrado pelo nome
+
+`repols open atom --path <arquivo>` grava um editor que não está na lista fixa. `repols open atom <repo>` abre esse arquivo e passa a pasta. Sem caminho gravado, o nome continua desconhecido.
+
 ## 2026-12-15 — init com template
 
 `repols init <pasta> --template` registra a pasta e entrega o template no mesmo comando. Sem a flag, o `init` continua só com o `.managed-repo`.

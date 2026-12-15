@@ -63,8 +63,8 @@ fn launch_with(tool: Tool, repo: &Path, program: String) -> Launch {
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Outcome {
-    Saved { tool: Tool },
-    SavedPath { tool: Tool, exe: PathBuf },
+    Saved { name: String },
+    SavedPath { name: String, exe: PathBuf },
     Launch(Launch),
 }
 
@@ -81,54 +81,73 @@ pub fn prepare(
         if !args.is_empty() {
             return Err(crate::text::default_does_not_open().to_string());
         }
-        let tool = Tool::parse(name)?;
         let mut config = Config::load_from(config_path)?;
-        config.opener = Some(tool.name().to_string());
+        let stored = match Tool::parse(name) {
+            Ok(tool) => tool.name().to_string(),
+            Err(_) if config.opener_paths.contains_key(name) => name.to_string(),
+            Err(error) => return Err(error),
+        };
+        config.opener = Some(stored.clone());
         config.save_to(config_path)?;
-        return Ok(Outcome::Saved { tool });
+        return Ok(Outcome::Saved { name: stored });
     }
     if let Some(exe) = exe {
         let name = match args {
             [name] => name.as_str(),
             _ => return Err(crate::text::open_usage_path().to_string()),
         };
-        let tool = Tool::parse(name)?;
+        let stored = Tool::parse(name).map(|tool| tool.name().to_string()).unwrap_or_else(|_| name.to_string());
         let file = Path::new(exe);
         if !file.is_file() {
             return Err(crate::text::not_a_file(&file.display().to_string()));
         }
         let file = plain_path(file.canonicalize().unwrap_or_else(|_| file.to_path_buf()));
         let mut config = Config::load_from(config_path)?;
-        config.opener_paths.insert(tool.name().to_string(), file.clone());
+        config.opener_paths.insert(stored.clone(), file.clone());
         config.save_to(config_path)?;
-        return Ok(Outcome::SavedPath { tool, exe: file });
+        return Ok(Outcome::SavedPath { name: stored, exe: file });
     }
     let (chosen, target) = match args {
         [] => return Err(crate::text::missing_repo_usage().to_string()),
         [target] => (None, target.as_str()),
-        [name, target] => (Some(Tool::parse(name)?), target.as_str()),
+        [name, target] => (Some(name.as_str()), target.as_str()),
         _ => return Err(crate::text::open_usage().to_string()),
     };
     let config = Config::load_from(config_path)?;
-    let tool = match chosen {
-        Some(tool) => tool,
-        None => {
-            let name = config.opener.as_deref().ok_or_else(|| {
-                "No default opener. Set one with: repols open --default cursor".to_string()
-            })?;
-            Tool::parse(name)?
-        }
+    let name = match chosen {
+        Some(name) => name.to_string(),
+        None => config.opener.clone().ok_or_else(|| crate::text::no_default_opener().to_string())?,
     };
     let repo = crate::view::resolve(target, &config.repos)?;
     if !repo.is_dir() {
         return Err(crate::text::not_a_folder(&plain_path(repo).display().to_string()));
     }
-    let program = match config.opener_paths.get(tool.name()) {
-        Some(path) if path.is_file() => path.display().to_string(),
+    if let Ok(tool) = Tool::parse(&name) {
+        let program = match config.opener_paths.get(tool.name()) {
+            Some(path) if path.is_file() => path.display().to_string(),
             Some(path) => return Err(crate::text::not_a_file(&path.display().to_string())),
-        None => tool.name().to_string(),
+            None => tool.name().to_string(),
+        };
+        return Ok(Outcome::Launch(launch_with(tool, &repo, program)));
+    }
+    let Some(path) = config.opener_paths.get(&name) else {
+        return Err(crate::text::unknown_opener(&name));
     };
-    Ok(Outcome::Launch(launch_with(tool, &repo, program)))
+    if !path.is_file() {
+        return Err(crate::text::not_a_file(&path.display().to_string()));
+    }
+    Ok(Outcome::Launch(launch_folder(path, &repo)))
+}
+
+/// Editor registrado pelo usuário. A pasta vai como único argumento, como no `cursor`.
+fn launch_folder(program: &Path, repo: &Path) -> Launch {
+    let dir = plain_path(repo.to_path_buf());
+    let text = dir.display().to_string();
+    Launch {
+        program: program.display().to_string(),
+        args: vec![text],
+        dir,
+    }
 }
 
 pub fn execute(launch: &Launch) -> Result<(), String> {
@@ -152,12 +171,12 @@ pub fn execute(launch: &Launch) -> Result<(), String> {
 
 pub fn run(default: Option<&str>, exe: Option<&str>, args: &[String], config_path: &Path) -> Result<(), String> {
     match prepare(default, exe, args, config_path)? {
-        Outcome::Saved { tool } => {
-            println!("{}", crate::text::default_opener_is(tool.name()));
+        Outcome::Saved { name } => {
+            println!("{}", crate::text::default_opener_is(&name));
             Ok(())
         }
-        Outcome::SavedPath { tool, exe } => {
-            println!("{}", crate::text::opener_path_is(tool.name(), &exe.display().to_string()));
+        Outcome::SavedPath { name, exe } => {
+            println!("{}", crate::text::opener_path_is(&name, &exe.display().to_string()));
             Ok(())
         }
         Outcome::Launch(launch) => {
@@ -208,7 +227,7 @@ mod tests {
     fn default_saves_the_opener_and_keeps_the_repos() {
         let (_dir, repo, config_path) = repo_config(None);
         let outcome = prepare(Some("cursor"), None, &[], &config_path).unwrap();
-        assert_eq!(outcome, Outcome::Saved { tool: Tool::Cursor });
+        assert_eq!(outcome, Outcome::Saved { name: "cursor".to_string() });
         let loaded = Config::load_from(&config_path).unwrap();
         assert_eq!(loaded.opener.as_deref(), Some("cursor"));
         assert_eq!(loaded.repos, vec![repo]);
@@ -266,7 +285,7 @@ mod tests {
     fn no_default_tells_how_to_set_one() {
         let (_dir, _repo, config_path) = repo_config(None);
         let error = prepare(None, None, &["mayte".into()], &config_path).unwrap_err();
-        assert_eq!(error, "No default opener. Set one with: repols open --default cursor");
+        assert_eq!(error, crate::text::no_default_opener());
     }
 
     #[test]
@@ -312,10 +331,10 @@ mod tests {
         let exe = dir.path().join("cursor.cmd");
         fs::write(&exe, "@echo off\r\n").unwrap();
         let outcome = prepare(None, Some(exe.to_str().unwrap()), &["cursor".into()], &config_path).unwrap();
-        let Outcome::SavedPath { tool, exe: saved } = outcome else {
+        let Outcome::SavedPath { name, exe: saved } = outcome else {
             panic!("caminho esperado");
         };
-        assert_eq!(tool, Tool::Cursor);
+        assert_eq!(name, "cursor");
         assert_eq!(saved, plain_path(exe.canonicalize().unwrap()));
         let loaded = Config::load_from(&config_path).unwrap();
         assert_eq!(loaded.opener.as_deref(), Some("code"));
@@ -337,5 +356,28 @@ mod tests {
         assert_eq!(both, "Use: repols open <tool> --path <path>");
         let flags = prepare(Some("cursor"), Some(r"D:\cursor.cmd"), &[], &config_path).unwrap_err();
         assert_eq!(flags, "Use --default or --path, not both.");
+    }
+
+    #[test]
+    fn a_new_name_with_a_path_opens_the_folder() {
+        let (dir, repo, config_path) = repo_config(Some("cursor"));
+        let exe = dir.path().join("atom.exe");
+        fs::write(&exe, "").unwrap();
+        let saved = prepare(None, Some(exe.to_str().unwrap()), &["atom".into()], &config_path).unwrap();
+        let Outcome::SavedPath { name, .. } = saved else {
+            panic!("caminho esperado");
+        };
+        assert_eq!(name, "atom");
+        assert_eq!(Config::load_from(&config_path).unwrap().opener.as_deref(), Some("cursor"));
+        let missing = prepare(None, None, &["idea".into(), "mayte".into()], &config_path).unwrap_err();
+        assert_eq!(missing, crate::text::unknown_opener("idea"));
+        let opened = prepare(None, None, &["atom".into(), "mayte".into()], &config_path).unwrap();
+        let Outcome::Launch(launch) = opened else {
+            panic!("launch esperado");
+        };
+        assert_eq!(launch.program, plain_path(exe.canonicalize().unwrap()).display().to_string());
+        assert_eq!(launch.args, vec![plain_path(repo).display().to_string()]);
+        let standard = prepare(Some("atom"), None, &[], &config_path).unwrap();
+        assert_eq!(standard, Outcome::Saved { name: "atom".to_string() });
     }
 }

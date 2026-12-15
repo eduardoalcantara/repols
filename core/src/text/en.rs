@@ -70,6 +70,7 @@ pub const MENU_NEEDS_TERMINAL: &str = "the menu needs a terminal";
 pub const LANG_REQUIRED: &str = "Language is not set. Use: repols lang en or repols lang pt-br.";
 pub const FAIL: &str = "FAIL";
 pub const OPENER_NAMES: &str = "cursor, grok, code, codex or claude";
+pub const NO_DEFAULT_OPENER: &str = "No default opener. Set one with: repols open --default cursor";
 pub const USE_DEFAULT_OR_PATH: &str = "Use --default or --path, not both.";
 pub const DEFAULT_DOES_NOT_OPEN: &str = "--default saves the opener and does not open a repository.";
 pub const OPEN_USAGE_PATH: &str = "Use: repols open <tool> --path <path>";
@@ -127,7 +128,7 @@ pub const HELP_PATH_DEFAULT: &str = "Clears the custom folder and checks the def
 pub const HELP_QUIET_PATH: &str = "Does not ask. Replacing a folder requires --copy.";
 pub const HELP_OPEN: &str = "Opens a managed repository in an editor or agent.";
 pub const HELP_OPEN_DEFAULT: &str = "Saves the tool used by `repols open <repo>`.";
-pub const HELP_OPEN_PATH: &str = "Saves the executable used for this tool when it is not on PATH.";
+pub const HELP_OPEN_PATH: &str = "Saves the executable for this name. A new name becomes an opener.";
 pub const HELP_TOOL_OR_REPO: &str = "A repository, or a tool when a repository follows.";
 pub const HELP_OPEN_REPO: &str = "Repository, when the previous argument is the tool.";
 pub const HELP_LANG: &str = "Sets the language of repols.";
@@ -302,7 +303,7 @@ pub fn many_matches(target: &str) -> String {
 }
 
 pub fn unknown_opener(name: &str) -> String {
-    format!("Unknown opener '{name}'. Use {OPENER_NAMES}.")
+    format!("Unknown opener '{name}'. Use {OPENER_NAMES}, or register it with: repols open {name} --path <path>.")
 }
 
 pub fn not_a_file(path: &str) -> String {

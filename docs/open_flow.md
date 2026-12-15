@@ -9,11 +9,11 @@
 | `repols open --default <ferramenta>` | Grava a ferramenta no config, campo `opener`. Não abre repo. |
 | `repols open <repo>` | Abre com o `opener` gravado. |
 | `repols open <ferramenta> <repo>` | Abre com essa ferramenta só nessa vez. O `opener` fica. |
-| `repols open <ferramenta> --path <executável>` | Grava o executável dessa ferramenta no campo `opener_paths`. Não abre repo. |
+| `repols open <ferramenta> --path <executável>` | Grava o executável no campo `opener_paths`. Não abre repo. Um nome que não está na lista também é gravado. |
 
 Um argumento só é o repo, mesmo quando o texto é `cursor` ou `code`. `--default` junto com um repo para, sem gravar e sem abrir. Sem `opener`, `repols open <repo>` para e pede `repols open --default cursor`.
 
-Ferramenta fora da lista para. A lista é `cursor`, `grok`, `code`, `codex`, `claude`.
+A lista fixa é `cursor`, `grok`, `code`, `codex`, `claude`. Um nome fora dela, sem caminho gravado, para e diz para registrar com `repols open <nome> --path <arquivo>`. Com o caminho gravado, `repols open <nome> <repo>` abre esse arquivo e passa a pasta como único argumento. `repols open --default <nome>` aceita esse nome depois que o caminho existe.
 
 Config antigo sem `opener` continua carregando.
 
@@ -27,7 +27,7 @@ Config antigo sem `opener` continua carregando.
 | `codex` | `codex -C <pasta>` | fica até o agente sair |
 | `claude` | `claude`, com o diretório de trabalho na pasta | fica até o agente sair |
 
-`claude` não recebe a pasta como argumento, para o caminho não virar prompt. `cursor` abre o app. `grok` é o agente de terminal. O comando do VS Code é `code`.
+`claude` não recebe a pasta como argumento, para o caminho não virar prompt. `cursor` abre o app. `grok` é o agente de terminal. O comando do VS Code é `code`. Um nome registrado pelo usuário recebe a pasta como o `cursor`: `<arquivo> <pasta>`.
 
 O repols espera o processo terminar. Sem caminho gravado, procura o nome no PATH. Se não achar, a mensagem é `{nome} was not found.` Com caminho gravado, o processo é esse arquivo. Se o arquivo sumiu, a mensagem diz que não é um arquivo.
 

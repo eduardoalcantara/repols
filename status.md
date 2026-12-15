@@ -36,6 +36,8 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas concluídas
 
+- 2026-12-15: `repols open <nome> --path <arquivo>` registra um editor que o repols ainda não conhece. `repols open <nome> <repo>` abre esse arquivo.
+- 2026-12-15: `repols open <nome> --path <arquivo>` registra um editor que o repols ainda não conhece. `repols open <nome> <repo>` abre esse arquivo.
 - 2026-12-15: `repols init <pasta> --template` registra a pasta e entrega o template no mesmo comando.
 - 2026-12-13: um executável sem `repols.json` ao lado copia-se para a pasta da config, ajusta o PATH do usuário e baixa o template quando há git.
 - 2026-12-13: o instalador, sem `template.zip`, clona o remoto do template; com o zip, tenta um fast-forward se o remoto estiver à frente.
@@ -75,6 +77,7 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Mudanças recentes
 
+- 2026-12-15: um nome novo em `repols open <nome> --path` passa a abrir o repositório, com a pasta como argumento.
 - 2026-12-15: `repols init <pasta> --template` registra a pasta e entrega o template, como `repols template install`.
 - 2026-12-13: `repols.exe` sem config ao lado instala-se em `%APPDATA%\repols`, pede administrador ou `sudo` se não puder alterar o PATH, e baixa o template se houver git. `repols template` repete essa busca.
 - 2026-12-13: sem `template.zip`, `install.ps1` e `install.sh` clonam `https://github.com/eduardoalcantara/repols-template.git`. Com o zip, depois da extração, fazem pull só se o git alcançar o remoto e a cópia estiver atrás.

@@ -145,6 +145,7 @@ s! {
     lang_required => LANG_REQUIRED,
     fail => FAIL,
     opener_names => OPENER_NAMES,
+    no_default_opener => NO_DEFAULT_OPENER,
     use_default_or_path => USE_DEFAULT_OR_PATH,
     default_does_not_open => DEFAULT_DOES_NOT_OPEN,
     open_usage_path => OPEN_USAGE_PATH,

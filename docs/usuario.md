@@ -58,6 +58,8 @@ O alvo é o mesmo do `view`: nome, caminho ou pedaço final. Se mais de um servi
 
 `cursor` e `code` abrem a pasta e devolvem o prompt. `grok`, `codex` e `claude` ficam no terminal até sair. Se o comando não estiver no PATH, grave o arquivo com `repols open cursor --path <executável>`. Nas próximas aberturas o repols usa esse arquivo.
 
+Um editor que o repols não conhece entra do mesmo jeito: `repols open atom --path <executável>` grava o nome. `repols open atom <repo>` abre esse arquivo e passa a pasta. Sem o caminho gravado, o nome para. Depois de gravado, `repols open --default atom` pode usá-lo como padrão.
+
 ## template
 
 `repols template` mostra o template em uso. Se o remoto tiver commit novo, pergunta `Exit`, `Skip`, `Pull`. `repols template --pull` traz sem perguntar. `--quiet` só informa, e com `--pull` traz.
