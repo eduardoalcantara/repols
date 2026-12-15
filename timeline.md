@@ -2,6 +2,14 @@
 
 Entrada nova no topo.
 
+## 2026-12-15 — relatório pedido vai para reports
+
+A regra do template manda gravar em `reports/` o relatório que o usuário pediu. O chat informa o caminho e não substitui o arquivo. Entrega material continua gerando relatório nessa pasta.
+
+## 2026-12-15 — merge dos dois AGENTS.md
+
+A regra do `.managed-repo` manda mesclar o `AGENTS.md` do repositório com `_AGENTS.md`. O texto do usuário permanece. Entram a regra do repols e as regras do template. Um repositório já usado não perde o arquivo.
+
 ## 2026-12-15 — init pergunta git e template
 
 `repols init` ganha `--git`, `--no-git`, `--template` e `--no-template`. Sem `.git` e sem flag, o terminal pergunta se cria o repositório. Sem flag de template, pergunta se entrega. Fora do terminal, as duas perguntas só informam. `Exit` na pergunta do git para antes de registrar.

@@ -33,6 +33,7 @@ Compatibility rules for repols.
 - When you bring a file in, strip exactly one leading `_` from the name.
 - Keep `tools-windows.md` and `tools-linux.md` describing the tools and specs of this repository.
 - On a conflict, the local rule of this repository wins, and you ask.
+- Merge `AGENTS.md` from the file already in this repository and from `.repols/template/_AGENTS.md`. Do not replace the user's `AGENTS.md`. Keep the text the user already wrote and complement it with the repols rule and with the template rules. The repols rule tells the AI to read and follow `.managed-repo`. The template rules are the index and the sections of `_AGENTS.md`. A repository that has used its own `AGENTS.md` for a long time keeps that text.
 - You know whether this repository is new or already has end product you created. If it is new, new product belongs in `core/`. If it already has end product, decide what of the existing content moves to `core/`. Do not move or alter child repositories (folders with their own `.git`); treat them as autonomous unless the user explicitly asks to move them. Update the folder and file references those moves require, in the objects you move and in the objects you leave in place. Show that plan and apply it only after a yes.
 - When finished, write `template_version` and commit it together with `.repols/template/`.
 - When you finish implementing this file, set `implemented` to true. Do not set it back to false.
@@ -424,6 +425,8 @@ mod tests {
         assert!(COMPAT_RULES.contains("A file named readme.md does not count."));
         assert!(COMPAT_RULES.contains("Write `llm` as the model that answered the user's prompt."));
         assert!(COMPAT_RULES.contains("not the word auto"));
+        assert!(COMPAT_RULES.contains("Do not replace the user's `AGENTS.md`."));
+        assert!(COMPAT_RULES.contains("complement it with the repols rule and with the template rules"));
         assert!(COMPAT_RULES.contains(PRODUCT_RULE.trim()));
     }
 

@@ -1329,6 +1329,7 @@ mod tests {
         assert!(template.contains("each repository that received the template"));
         assert!(template.contains("template-changes.md"));
         assert!(template.contains("Strip exactly one leading _"));
+        assert!(template.contains("Do not replace the user's AGENTS.md."));
         assert!(template.contains("end product you created"));
         assert!(template.contains("Do not move or alter child repositories"));
         assert!(template.contains("objects you leave in place"));

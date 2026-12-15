@@ -24,7 +24,7 @@ Um `.managed-repo` de versão antiga aparece com o nome amarelo na lista e na li
 
 ## init
 
-`repols init <pasta>` cria o `.managed-repo` se ele não existe, grava a regra nos arquivos de agente encontrados e registra o caminho. Se o arquivo já existe, não apaga a seção 2. Sem `.git`, o terminal pergunta se inicializa o git. O menu é `Exit`, `No`, `Yes`. `Exit` e Esc param antes de registrar. `--git` cria sem perguntar. `--no-git` deixa sem `.git`. Fora do terminal, sem essas flags, a pergunta aparece e o git não é criado. Depois do registro, o terminal pergunta se instala o template. `--template` entrega, como `repols template install`. `--no-template` não entrega. `Exit` nessa segunda pergunta deixa o registro feito.
+`repols init <pasta>` cria o `.managed-repo` se ele não existe, grava a regra nos arquivos de agente encontrados e registra o caminho. Na entrega do template, o `AGENTS.md` do usuário não é substituído: a regra manda mesclar com o do template, conservando o texto que já estava e acrescentando a regra do repols e as do template. Se o arquivo já existe, não apaga a seção 2. Sem `.git`, o terminal pergunta se inicializa o git. O menu é `Exit`, `No`, `Yes`. `Exit` e Esc param antes de registrar. `--git` cria sem perguntar. `--no-git` deixa sem `.git`. Fora do terminal, sem essas flags, a pergunta aparece e o git não é criado. Depois do registro, o terminal pergunta se instala o template. `--template` entrega, como `repols template install`. `--no-template` não entrega. `Exit` nessa segunda pergunta deixa o registro feito.
 
 ## scan
 

@@ -36,6 +36,8 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas concluídas
 
+- 2026-12-15: relatório pedido pelo usuário é arquivo em `reports/`. O chat informa o caminho.
+- 2026-12-15: a regra do `.managed-repo` manda mesclar o `AGENTS.md` do usuário com o do template, sem substituir o texto que já existe.
 - 2026-12-15: `repols init` pergunta pelo git, quando a pasta não tem `.git`, e pelo template. `--git` e `--template` fazem sem perguntar. `--no-git` e `--no-template` pulam.
 - 2026-12-15: `repols open <nome> --path <arquivo>` registra um editor que o repols ainda não conhece. `repols open <nome> <repo>` abre esse arquivo.
 - 2026-12-15: `repols init <pasta> --template` registra a pasta e entrega o template no mesmo comando.
@@ -77,6 +79,8 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Mudanças recentes
 
+- 2026-12-15: um relatório pedido pelo usuário é gravado em `reports/`. A resposta no chat não substitui o arquivo.
+- 2026-12-15: o `AGENTS.md` de um repo já usado é complementado com a regra do repols e com as regras do template. O texto do usuário fica.
 - 2026-12-15: `repols init` sem `.git` pergunta se cria o repositório. Sem flag de template, pergunta se entrega. `--git`, `--no-git`, `--template` e `--no-template` respondem na linha.
 - 2026-12-15: um nome novo em `repols open <nome> --path` passa a abrir o repositório, com a pasta como argumento.
 - 2026-12-15: `repols init <pasta> --template` registra a pasta e entrega o template, como `repols template install`.

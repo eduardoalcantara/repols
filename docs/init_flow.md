@@ -53,3 +53,5 @@ Acontece depois do `OK` do registro.
 Se nenhum arquivo de agente existe, cria `AGENTS.md` com a regra.
 
 A regra, em inglês: ler e seguir o `.managed-repo` na raiz do repo.
+
+Na entrega do template, a regra do `.managed-repo` manda mesclar esse `AGENTS.md` com `_AGENTS.md`. O texto que o usuário já escreveu permanece. Entram a regra do repols e as regras do template. Um repositório usado há tempos não perde o arquivo.
