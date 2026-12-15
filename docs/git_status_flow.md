@@ -31,6 +31,8 @@ Idade em dias inteiros, `(agora - data) / 86400`. Data no futuro conta 0. `custo
 
 ## Git
 
+`git::init_repo` roda `git init` e guarda a saída do git. O `init` chama isso quando a pasta ainda não tem `.git`.
+
 `git::inspect`. Sem `.git`: `G!`. Com git e sem remoto: `R:!`, e ` *` se sujo. Com remoto, a sigla e `R:{behind} L:{ahead}`. Sem upstream: `R:- L:-`.
 
 | Sigla | Host |

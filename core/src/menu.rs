@@ -441,6 +441,35 @@ pub fn path_choice(action: usize, entered: bool) -> PathChoice {
     }
 }
 
+pub fn yes_no_actions() -> [&'static str; 3] {
+    [crate::text::exit(), crate::text::no(), crate::text::yes()]
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum YesNo {
+    Yes,
+    No,
+    Stop,
+}
+
+/// `entered` falso é ESC: para antes da ação.
+pub fn yes_no_choice(action: usize, entered: bool) -> YesNo {
+    if !entered {
+        return YesNo::Stop;
+    }
+    match action {
+        1 => YesNo::No,
+        2 => YesNo::Yes,
+        _ => YesNo::Stop,
+    }
+}
+
+pub fn ask_yes_no(color: bool) -> Result<YesNo, String> {
+    let actions = yes_no_actions();
+    let (action, entered) = ask_index(&actions, color)?;
+    Ok(yes_no_choice(action, entered))
+}
+
 pub fn ask_path(color: bool) -> Result<PathChoice, String> {
     let actions = path_actions();
     let (action, entered) = ask_index(&actions, color)?;
@@ -736,6 +765,11 @@ mod tests {
             update_actions(4),
             ["Exit", "Skip", "Update", "All (4)"]
         );
+        assert_eq!(yes_no_actions(), ["Exit", "No", "Yes"]);
+        assert_eq!(yes_no_choice(0, true), YesNo::Stop);
+        assert_eq!(yes_no_choice(1, true), YesNo::No);
+        assert_eq!(yes_no_choice(2, true), YesNo::Yes);
+        assert_eq!(yes_no_choice(2, false), YesNo::Stop);
         assert_eq!(update_choice(0, true), UpdateChoice::Exit);
         assert_eq!(update_choice(1, true), UpdateChoice::Skip);
         assert_eq!(update_choice(2, true), UpdateChoice::Update);

@@ -157,6 +157,11 @@ pub(crate) fn output(path: &Path, args: &[&str]) -> Option<String> {
     run(path, "git", args)
 }
 
+/// Cria `.git` nesta pasta. A saída do `git init` fica no processo.
+pub fn init_repo(path: &Path) -> Result<(), String> {
+    checked(path, &["init"]).map(|_| ())
+}
+
 pub(crate) fn checked(path: &Path, args: &[&str]) -> Result<String, String> {
     let output = Command::new("git")
         .arg("-C")
@@ -252,6 +257,13 @@ mod tests {
         assert!(snap.info.ahead.is_none());
         assert!(snap.last_commit.is_none());
         assert!(!snap.info.dirty);
+    }
+
+    #[test]
+    fn init_repo_creates_the_git_dir() {
+        let dir = tempfile::tempdir().unwrap();
+        init_repo(dir.path()).unwrap();
+        assert!(dir.path().join(".git").exists());
     }
 
     #[test]

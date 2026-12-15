@@ -45,8 +45,17 @@ pub enum Command {
     Init {
         path: String,
         /// Installs the template into this repository.
-        #[arg(long)]
+        #[arg(long, conflicts_with = "no_template")]
         template: bool,
+        /// Does not install the template.
+        #[arg(long)]
+        no_template: bool,
+        /// Creates .git in this folder.
+        #[arg(long, conflicts_with = "no_git")]
+        git: bool,
+        /// Leaves the folder without .git.
+        #[arg(long)]
+        no_git: bool,
     },
     /// Searches for git repositories and offers to manage the ones outside.
     Scan {
@@ -246,16 +255,8 @@ pub fn run() -> Result<(), String> {
             }
             Ok(())
         }
-        Some(Command::Init { path, template }) => {
-            let registered = init_with(std::path::Path::new(&path), &Config::path())?;
-            println!("{}", crate::text::ok_path(&registered.display().to_string()));
-            if template {
-                if !crate::bootstrap::prepare_template()? {
-                    return Err(crate::text::template_not_found().to_string());
-                }
-                deliver_named(&registered.display().to_string(), crate::template::Purpose::Install, color)?;
-            }
-            Ok(())
+        Some(Command::Init { path, template, no_template, git, no_git }) => {
+            run_init(&path, git, no_git, template, no_template, color)
         }
         Some(Command::Scan { path, quiet, force }) => run_scan(path, quiet, force, color),
         Some(Command::Update { path, all, quiet, force }) => run_update(path, all, quiet, force, color),
@@ -327,6 +328,9 @@ fn localized_help() -> String {
     ]);
     cmd = help_sub(cmd, "init", crate::text::help_init(), &[
         ("template", crate::text::help_init_template()),
+        ("no_template", crate::text::help_init_no_template()),
+        ("git", crate::text::help_init_git()),
+        ("no_git", crate::text::help_init_no_git()),
     ]);
     cmd = help_sub(cmd, "scan", crate::text::help_scan(), &[
         ("quiet", crate::text::help_quiet_scan()),
@@ -385,6 +389,83 @@ fn help_sub(cmd: clap::Command, name: &str, about: &'static str, args: &[(&str, 
         }
         sub
     })
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum OptionalStep {
+    Do,
+    Skip,
+    Inform,
+    Ask,
+}
+
+/// `already` pula. A flag sim faz. A flag não pula. Sem flag, o terminal pergunta e o resto só informa.
+fn optional_step(already: bool, yes: bool, no: bool, interactive: bool) -> OptionalStep {
+    if already || no {
+        OptionalStep::Skip
+    } else if yes {
+        OptionalStep::Do
+    } else if interactive {
+        OptionalStep::Ask
+    } else {
+        OptionalStep::Inform
+    }
+}
+
+enum Take {
+    Go(bool),
+    Stop,
+}
+
+fn take_step(step: OptionalStep, question: &str, color: bool) -> Result<Take, String> {
+    match step {
+        OptionalStep::Do => Ok(Take::Go(true)),
+        OptionalStep::Skip => Ok(Take::Go(false)),
+        OptionalStep::Inform => {
+            println!("{question}");
+            Ok(Take::Go(false))
+        }
+        OptionalStep::Ask => {
+            println!();
+            println!("{}", paint_question(question, color));
+            println!();
+            match menu::ask_yes_no(color)? {
+                menu::YesNo::Yes => Ok(Take::Go(true)),
+                menu::YesNo::No => Ok(Take::Go(false)),
+                menu::YesNo::Stop => Ok(Take::Stop),
+            }
+        }
+    }
+}
+
+fn run_init(path: &str, git: bool, no_git: bool, template: bool, no_template: bool, color: bool) -> Result<(), String> {
+    let folder = std::path::Path::new(path);
+    if !folder.is_dir() {
+        return Err(crate::text::not_a_folder_label(&folder.display().to_string()));
+    }
+    let interactive = io::stdout().is_terminal();
+    let git_step = optional_step(folder.join(".git").exists(), git, no_git, interactive);
+    let make_git = match take_step(git_step, crate::text::init_git_question(), color)? {
+        Take::Stop => return Ok(()),
+        Take::Go(value) => value,
+    };
+    if make_git {
+        crate::git::init_repo(folder)?;
+    }
+    let registered = init_with(folder, &Config::path())?;
+    println!("{}", crate::text::ok_path(&registered.display().to_string()));
+    let template_step = optional_step(false, template, no_template, interactive);
+    let install = match take_step(template_step, crate::text::init_template_question(), color)? {
+        Take::Stop => return Ok(()),
+        Take::Go(value) => value,
+    };
+    if install {
+        if !crate::bootstrap::prepare_template()? {
+            return Err(crate::text::template_not_found().to_string());
+        }
+        deliver_named(&registered.display().to_string(), crate::template::Purpose::Install, color)?;
+    }
+    Ok(())
 }
 
 fn run_scan(path: Option<String>, quiet: bool, force: bool, color: bool) -> Result<(), String> {
@@ -1372,9 +1453,31 @@ mod tests {
     #[test]
     fn init_parses_the_template_flag() {
         let plain = Cli::try_parse_from(["repols", "init", "pasta"]).unwrap();
-        assert!(matches!(plain.command, Some(Command::Init { template: false, .. })));
-        let with = Cli::try_parse_from(["repols", "init", "pasta", "--template"]).unwrap();
-        assert!(matches!(with.command, Some(Command::Init { template: true, .. })));
+        assert!(matches!(
+            plain.command,
+            Some(Command::Init { template: false, no_template: false, git: false, no_git: false, .. })
+        ));
+        let with = Cli::try_parse_from(["repols", "init", "pasta", "--template", "--git"]).unwrap();
+        assert!(matches!(
+            with.command,
+            Some(Command::Init { template: true, git: true, no_template: false, no_git: false, .. })
+        ));
+        let skip = Cli::try_parse_from(["repols", "init", "pasta", "--no-template", "--no-git"]).unwrap();
+        assert!(matches!(
+            skip.command,
+            Some(Command::Init { template: false, no_template: true, git: false, no_git: true, .. })
+        ));
+        assert!(Cli::try_parse_from(["repols", "init", "pasta", "--git", "--no-git"]).is_err());
+        assert!(Cli::try_parse_from(["repols", "init", "pasta", "--template", "--no-template"]).is_err());
+    }
+
+    #[test]
+    fn init_asks_only_when_the_folder_lacks_the_piece_and_the_flag() {
+        assert_eq!(optional_step(true, false, false, true), OptionalStep::Skip);
+        assert_eq!(optional_step(false, true, false, false), OptionalStep::Do);
+        assert_eq!(optional_step(false, false, true, true), OptionalStep::Skip);
+        assert_eq!(optional_step(false, false, false, true), OptionalStep::Ask);
+        assert_eq!(optional_step(false, false, false, false), OptionalStep::Inform);
     }
 
     #[test]

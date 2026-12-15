@@ -25,7 +25,7 @@ Não há `chrono`. Data local no Windows usa `GetLocalTime` ou `FileTime`. Git �
 | `scan` | [`scan_flow.md`](scan_flow.md) | Procura e executa a escolha |
 | `remove` | [`remove_flow.md`](remove_flow.md) | Tira do registro; a outra opção troca o arquivo |
 | `menu` | scan, remove, missing, update | Teclado, `»`, menus |
-| `git` | [`git_status_flow.md`](git_status_flow.md) | Host, ahead, behind, dirty, último commit; `card` para a ficha |
+| `git` | [`git_status_flow.md`](git_status_flow.md) | Host, ahead, behind, dirty, último commit, `init_repo`; `card` para a ficha |
 | `status` | [`git_status_flow.md`](git_status_flow.md) | Faixas de dias e `NO TASKS` |
 | `tasks` | [`git_status_flow.md`](git_status_flow.md) | Contagem recursiva |
 | `text` | [`lang_flow.md`](lang_flow.md) | Constantes de `en` e `pt-br`; `mod.rs` escolhe o arquivo pela config |

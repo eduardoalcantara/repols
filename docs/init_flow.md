@@ -6,6 +6,36 @@ O arquivo está em [`managed_repo_flow.md`](managed_repo_flow.md). A data, quand
 
 ## Visão geral
 
+`run_init` decide o git e o template. O registro em si é `init_with`. O `scan` chama `init_with` direto e não faz estas perguntas: a pasta que ele acha já tem `.git`.
+
+### Git
+
+A pasta que já tem `.git` segue sem pergunta e sem outro `git init`.
+
+| Entrada | Efeito |
+|---|---|
+| `--git` | `git::init_repo` se `.git` ainda não existe. Sem terminal também. |
+| `--no-git` | Não cria e não pergunta. |
+| Sem as duas, no terminal, sem `.git` | Pergunta. Menu `Exit`, `No`, `Yes`. `Yes` cria. `No` segue. `Exit` e Esc param antes de registrar. |
+| Sem as duas, fora do terminal, sem `.git` | Imprime a pergunta e não cria. |
+
+`--git` junto de `--no-git` o clap recusa.
+
+### Template
+
+Acontece depois do `OK` do registro.
+
+| Entrada | Efeito |
+|---|---|
+| `--template` | A entrega de `repols template install`. |
+| `--no-template` | Não entrega e não pergunta. |
+| Sem as duas, no terminal | Pergunta. O mesmo menu. `Yes` entrega. `No` termina. `Exit` e Esc terminam com o registro já feito. |
+| Sem as duas, fora do terminal | Imprime a pergunta e não entrega. |
+
+`--template` junto de `--no-template` o clap recusa.
+
+### Registro
+
 `init_with(pasta, config)`:
 
 1. A pasta tem de existir. O caminho é o canônico, sem prefixo `\\?\`.
@@ -14,8 +44,7 @@ O arquivo está em [`managed_repo_flow.md`](managed_repo_flow.md). A data, quand
 4. Com arquivo e data achada: `set_updated_at`. Data já preenchida não muda. Se há commit, a data do arquivo fica vazia e a lista usa o commit.
 5. `compat::apply`.
 6. `Config::add` e `save`.
-7. A tela imprime `OK   {caminho}`.
-8. Com `--template`, em seguida vale a entrega de `repols template install` nessa pasta. Sem a flag, o template não entra.
+7. Devolve o caminho. `run_init` imprime `OK   {caminho}`.
 
 ## Arquivos de agente
 

@@ -2,6 +2,10 @@
 
 Entrada nova no topo.
 
+## 2026-12-15 — init pergunta git e template
+
+`repols init` ganha `--git`, `--no-git`, `--template` e `--no-template`. Sem `.git` e sem flag, o terminal pergunta se cria o repositório. Sem flag de template, pergunta se entrega. Fora do terminal, as duas perguntas só informam. `Exit` na pergunta do git para antes de registrar.
+
 ## 2026-12-15 — editor registrado pelo nome
 
 `repols open atom --path <arquivo>` grava um editor que não está na lista fixa. `repols open atom <repo>` abre esse arquivo e passa a pasta. Sem caminho gravado, o nome continua desconhecido.
