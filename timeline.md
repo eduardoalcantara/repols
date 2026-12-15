@@ -2,6 +2,10 @@
 
 Entrada nova no topo.
 
+## 2026-12-15 — init com template
+
+`repols init <pasta> --template` registra a pasta e entrega o template no mesmo comando. Sem a flag, o `init` continua só com o `.managed-repo`.
+
 ## 2026-12-13 — executável solto
 
 Um `repols` sem `repols.json` na mesma pasta copia-se para a pasta da config, cria esse arquivo se ele não existir e acrescenta a pasta ao PATH do usuário. Sem permissão para o PATH, pede administrador no Windows ou `sudo` no Linux e não copia. Com git, baixa o template. `repols template` faz a mesma busca quando a pasta ainda não está lá. O binário gerado dentro do repositório não segue esse caminho.

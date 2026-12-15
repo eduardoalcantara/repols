@@ -44,6 +44,9 @@ pub enum Command {
     /// Creates .managed-repo and registers the repository.
     Init {
         path: String,
+        /// Installs the template into this repository.
+        #[arg(long)]
+        template: bool,
     },
     /// Searches for git repositories and offers to manage the ones outside.
     Scan {
@@ -243,9 +246,15 @@ pub fn run() -> Result<(), String> {
             }
             Ok(())
         }
-        Some(Command::Init { path }) => {
+        Some(Command::Init { path, template }) => {
             let registered = init_with(std::path::Path::new(&path), &Config::path())?;
             println!("{}", crate::text::ok_path(&registered.display().to_string()));
+            if template {
+                if !crate::bootstrap::prepare_template()? {
+                    return Err(crate::text::template_not_found().to_string());
+                }
+                deliver_named(&registered.display().to_string(), crate::template::Purpose::Install, color)?;
+            }
             Ok(())
         }
         Some(Command::Scan { path, quiet, force }) => run_scan(path, quiet, force, color),
@@ -316,7 +325,9 @@ fn localized_help() -> String {
         ("fetch", crate::text::help_fetch()),
         ("sort", crate::text::help_sort()),
     ]);
-    cmd = help_sub(cmd, "init", crate::text::help_init(), &[]);
+    cmd = help_sub(cmd, "init", crate::text::help_init(), &[
+        ("template", crate::text::help_init_template()),
+    ]);
     cmd = help_sub(cmd, "scan", crate::text::help_scan(), &[
         ("quiet", crate::text::help_quiet_scan()),
         ("force", crate::text::help_force_scan()),
@@ -1356,6 +1367,14 @@ mod tests {
             line,
             format!("{} has no .managed-repo. Do you want to: ", dir.path().display())
         );
+    }
+
+    #[test]
+    fn init_parses_the_template_flag() {
+        let plain = Cli::try_parse_from(["repols", "init", "pasta"]).unwrap();
+        assert!(matches!(plain.command, Some(Command::Init { template: false, .. })));
+        let with = Cli::try_parse_from(["repols", "init", "pasta", "--template"]).unwrap();
+        assert!(matches!(with.command, Some(Command::Init { template: true, .. })));
     }
 
     #[test]

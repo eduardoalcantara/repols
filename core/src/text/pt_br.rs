@@ -95,6 +95,7 @@ pub const HELP_LIST: &str = "Lista os repositórios gerenciados.";
 pub const HELP_FETCH: &str = "Consulta o remoto antes de contar o que está à frente e atrás.";
 pub const HELP_SORT: &str = "Ordem: updated, name, status. Vários campos separados por vírgula.";
 pub const HELP_INIT: &str = "Cria o .managed-repo e registra o repositório.";
+pub const HELP_INIT_TEMPLATE: &str = "Instala o template neste repositório.";
 pub const HELP_SCAN: &str = "Procura repositórios git e oferece gerenciar os de fora.";
 pub const HELP_QUIET_SCAN: &str = "Não pergunta. Sem --force, para sem gerenciar.";
 pub const HELP_FORCE_SCAN: &str = "Com --quiet, gerencia todo repositório de fora.";

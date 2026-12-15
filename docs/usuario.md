@@ -24,7 +24,7 @@ Um `.managed-repo` de versão antiga aparece com o nome amarelo na lista e na li
 
 ## init
 
-`repols init <pasta>` cria o `.managed-repo` se ele não existe, grava a regra nos arquivos de agente encontrados e registra o caminho. Se o arquivo já existe, não apaga a seção 2.
+`repols init <pasta>` cria o `.managed-repo` se ele não existe, grava a regra nos arquivos de agente encontrados e registra o caminho. Se o arquivo já existe, não apaga a seção 2. `repols init <pasta> --template` faz o mesmo e em seguida entrega o template, como `repols template install`.
 
 ## scan
 

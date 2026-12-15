@@ -15,6 +15,7 @@ O arquivo está em [`managed_repo_flow.md`](managed_repo_flow.md). A data, quand
 5. `compat::apply`.
 6. `Config::add` e `save`.
 7. A tela imprime `OK   {caminho}`.
+8. Com `--template`, em seguida vale a entrega de `repols template install` nessa pasta. Sem a flag, o template não entra.
 
 ## Arquivos de agente
 

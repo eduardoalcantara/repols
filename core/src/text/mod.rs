@@ -168,6 +168,7 @@ s! {
     help_fetch => HELP_FETCH,
     help_sort => HELP_SORT,
     help_init => HELP_INIT,
+    help_init_template => HELP_INIT_TEMPLATE,
     help_scan => HELP_SCAN,
     help_quiet_scan => HELP_QUIET_SCAN,
     help_force_scan => HELP_FORCE_SCAN,
