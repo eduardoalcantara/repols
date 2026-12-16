@@ -39,3 +39,35 @@ O usuário continua decidindo na implementação. Enquanto o gatilho existe, o C
 O to-do de amanhã está em `status.md`: função de sincronização de backup de repositórios. O desenho fica para a explicação.
 
 Commit e push dos dois repositórios neste turno.
+
+## Turno 5 — 2026-12-15 22:02 (ed-z2)
+
+### Prompt
+adicione também um to-do para criarmos uma pasta no template com opções de regras de boas praticas para mesclar no agents.md a depender da stack que o usuário escolher.
+
+### Resposta
+O to-do está em `status.md`, ao lado do de sincronização de backup: uma pasta no template com opções de regras de boas práticas para mesclar no `AGENTS.md`, conforme a stack que o usuário escolher. O desenho fica para a explicação.
+
+## Turno 6 — 2026-12-16 12:21 (ed-z2)
+
+### Prompt
+crie um parametro browse para abrir a pasta do repo numa nova janela do windows explorer
+
+### Resposta
+`repols open <repo> --browse` abre a pasta do repositório numa janela nova do Explorer (`explorer.exe /n`).
+
+O alvo é o mesmo do `open`: nome, caminho ou pedaço final. Não usa a ferramenta gravada e não grava nada. `--browse` com `--default`, `--path` ou um nome de ferramenta para. Fora do Windows, o comando para.
+
+Os 132 testes da biblioteca passaram.
+
+## Turno 7 — 2026-12-16 12:26 (ed-z2)
+
+### Prompt
+Amigo, não tem nada haver com open. Não são dois verbos. "open" abre no editor. "browse" abre o explorer.
+
+### Resposta
+`repols browse <repo>` abre a pasta numa janela nova do Explorer. `open` continua só no editor.
+
+O alvo é o mesmo do `view`. Fora do Windows, o comando para.
+
+Os 133 testes da biblioteca passaram.

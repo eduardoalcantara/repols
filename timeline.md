@@ -2,6 +2,10 @@
 
 Entrada nova no topo.
 
+## 2026-12-16 — browse
+
+`repols browse <repo>` abre a pasta numa janela nova do Explorer. `open` continua só no editor.
+
 ## 2026-12-15 — template 1.2.0
 
 O mini-repo sobe para `1.2.0`. A seção `Sempre` do `AGENTS.md` já traz a gravação literal do CCIA ao fim do turno. Ela vale quando o gatilho do CCIA sai. O sim não apaga esse item. O não apaga.

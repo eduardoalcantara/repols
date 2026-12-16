@@ -155,6 +155,7 @@ s! {
     open_usage_path => OPEN_USAGE_PATH,
     missing_repo_usage => MISSING_REPO_USAGE,
     open_usage => OPEN_USAGE,
+    browse_windows_only => BROWSE_WINDOWS_ONLY,
     no_git => NO_GIT,
     dirty => DIRTY,
     clean => CLEAN,
@@ -209,6 +210,7 @@ s! {
     help_open => HELP_OPEN,
     help_open_default => HELP_OPEN_DEFAULT,
     help_open_path => HELP_OPEN_PATH,
+    help_browse => HELP_BROWSE,
     help_tool_or_repo => HELP_TOOL_OR_REPO,
     help_open_repo => HELP_OPEN_REPO,
     help_lang => HELP_LANG,
@@ -287,6 +289,7 @@ fwd!(could_not_start(program: &str, error: &str) -> String);
 fwd!(default_opener_is(name: &str) -> String);
 fwd!(opener_path_is(name: &str, path: &str) -> String);
 fwd!(opening_with(dir: &str, program: &str) -> String);
+fwd!(opening_explorer(path: &str) -> String);
 fwd!(received_template(repo: &str, version: &str) -> String);
 fwd!(could_not_receive(repo: &str) -> String);
 fwd!(template_update_prompt(path: &str, from: &str, to: &str) -> String);

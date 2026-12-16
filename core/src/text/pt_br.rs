@@ -80,6 +80,7 @@ pub const DEFAULT_DOES_NOT_OPEN: &str = "--default grava a ferramenta e não abr
 pub const OPEN_USAGE_PATH: &str = "Use: repols open <ferramenta> --path <caminho>";
 pub const MISSING_REPO_USAGE: &str = "Falta o repositório. Use: repols open <repo>";
 pub const OPEN_USAGE: &str = "Use: repols open <repo> ou repols open <ferramenta> <repo>";
+pub const BROWSE_WINDOWS_ONLY: &str = "browse abre uma pasta no Explorer do Windows.";
 pub const NO_GIT: &str = "sem repositório git";
 pub const DIRTY: &str = "sujo (*)";
 pub const CLEAN: &str = "limpo";
@@ -136,6 +137,7 @@ pub const HELP_QUIET_PATH: &str = "Não pergunta. Substituir uma pasta precisa d
 pub const HELP_OPEN: &str = "Abre um repositório gerenciado num editor ou agente.";
 pub const HELP_OPEN_DEFAULT: &str = "Grava a ferramenta usada por `repols open <repo>`.";
 pub const HELP_OPEN_PATH: &str = "Grava o executável deste nome. Um nome novo vira uma ferramenta.";
+pub const HELP_BROWSE: &str = "Abre a pasta do repositório numa nova janela do Explorer.";
 pub const HELP_TOOL_OR_REPO: &str = "Um repositório, ou uma ferramenta quando um repositório vem depois.";
 pub const HELP_OPEN_REPO: &str = "Repositório, quando o argumento anterior é a ferramenta.";
 pub const HELP_LANG: &str = "Define o idioma do repols.";
@@ -365,6 +367,10 @@ pub fn opener_path_is(name: &str, path: &str) -> String {
 
 pub fn opening_with(dir: &str, program: &str) -> String {
     format!("Abrindo {dir} com {program}.")
+}
+
+pub fn opening_explorer(path: &str) -> String {
+    format!("Abrindo {path} no Explorer.")
 }
 
 pub fn received_template(repo: &str, version: &str) -> String {

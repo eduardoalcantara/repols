@@ -60,6 +60,10 @@ O alvo é o mesmo do `view`: nome, caminho ou pedaço final. Se mais de um servi
 
 Um editor que o repols não conhece entra do mesmo jeito: `repols open atom --path <executável>` grava o nome. `repols open atom <repo>` abre esse arquivo e passa a pasta. Sem o caminho gravado, o nome para. Depois de gravado, `repols open --default atom` pode usá-lo como padrão.
 
+## browse
+
+`repols browse <repo>` abre a pasta numa janela nova do Explorer. O alvo é o mesmo do `view`: nome, caminho ou pedaço final. Fora do Windows, o comando para.
+
 ## template
 
 `repols template` mostra o template em uso. Se o remoto tiver commit novo, pergunta `Exit`, `Skip`, `Pull`. `repols template --pull` traz sem perguntar. `--quiet` só informa, e com `--pull` traz.

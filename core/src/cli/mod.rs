@@ -130,6 +130,11 @@ pub enum Command {
         /// Repository, when the previous argument is the tool.
         repo: Option<String>,
     },
+    /// Opens the repository folder in a new Explorer window.
+    Browse {
+        /// Name or path of the repository.
+        target: String,
+    },
     /// Sets the language of repols.
     Lang {
         /// en or pt-br. Without it, asks.
@@ -269,6 +274,7 @@ pub fn run() -> Result<(), String> {
             let args = [tool_or_repo, repo].into_iter().flatten().collect::<Vec<_>>();
             crate::open::run(default.as_deref(), path.as_deref(), &args, &Config::path())
         }
+        Some(Command::Browse { target }) => crate::browse::run(&target, &Config::path()),
     }
 }
 
@@ -357,6 +363,9 @@ fn localized_help() -> String {
         ("path", crate::text::help_open_path()),
         ("tool_or_repo", crate::text::help_tool_or_repo()),
         ("repo", crate::text::help_open_repo()),
+    ]);
+    cmd = help_sub(cmd, "browse", crate::text::help_browse(), &[
+        ("target", crate::text::help_target()),
     ]);
     cmd = help_sub(cmd, "lang", crate::text::help_lang(), &[
         ("code", crate::text::help_lang_code()),
@@ -1378,6 +1387,15 @@ mod tests {
                 assert!(repo.is_none());
             }
             other => panic!("open esperado, veio {other:?}"),
+        }
+    }
+
+    #[test]
+    fn browse_parses_the_repository() {
+        let folder = Cli::try_parse_from(["repols", "browse", "mayte"]).unwrap();
+        match folder.command {
+            Some(Command::Browse { target }) => assert_eq!(target, "mayte"),
+            other => panic!("browse esperado, veio {other:?}"),
         }
     }
 

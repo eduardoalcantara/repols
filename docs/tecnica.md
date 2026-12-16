@@ -15,6 +15,7 @@ Não há `chrono`. Data local no Windows usa `GetLocalTime` ou `FileTime`. Git �
 | `render::table` | [`view_flow.md`](view_flow.md) | Tabela de duas colunas, largura sem ANSI |
 | `view` | [`view_flow.md`](view_flow.md) | Alvo, ficha e listagem da raiz |
 | `open` | [`open_flow.md`](open_flow.md) | Abre o repo na ferramenta gravada, na desta vez, ou no executável gravado com `--path` |
+| `browse` | [`browse_flow.md`](browse_flow.md) | Abre a pasta do repo numa janela nova do Explorer |
 | `template` | [`template_flow.md`](template_flow.md) | Template em uso, detecção, entrega, recusa, pull e `path` |
 | `collect` | [`list_flow.md`](list_flow.md) | Monta `ManagedRepo`; `not_found` para pasta ausente |
 | `config` | [`missing_flow.md`](missing_flow.md) | `repols.json` e `missing()` |
