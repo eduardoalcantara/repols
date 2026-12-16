@@ -92,7 +92,7 @@ Detalhe: `scripts/readme.md`, `core/readme.md`, `core/scripts/readme.md`. UX com
 - Alterar `spec-root.md` só com intenção explícita de mudar a arquitetura.
 - `.prompt-status` está **desativado**. Não criar, não ler, não atualizar e não versionar.
 - CCIA: **1 arquivo por chat**, transcrição **literal** prompt↔resposta (append); **não** é resumo de entrega (`timeline.md` / `status.md`). Formato em `prompts/readme.md`.
-- CCIA: **gravar/append** após prompt relevante; **ler** só se o usuário pedir explicitamente.
+- CCIA: ao fim de cada turno, grave o prompt literal e a resposta final literal. Não resuma, não invente e não reconstituta o diálogo depois. **Ler** só se o usuário pedir explicitamente. Não ler não dispensa gravar.
 - Em Commit+Push exclusivo: não gravar/append CCIA.
 
 ## Regras de scripts (resumo)

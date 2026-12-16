@@ -36,6 +36,8 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas concluídas
 
+- 2026-12-15: o mini-repo do template passa a `1.2.0`. A gravação literal do CCIA fica na seção `Sempre` da semente.
+- 2026-12-15: o CCIA passa a ser obrigação de cada turno na seção `Sempre` do `AGENTS.md`: prompt e resposta literais, sem reconstituição.
 - 2026-12-15: relatório pedido pelo usuário é arquivo em `reports/`. O chat informa o caminho.
 - 2026-12-15: a regra do `.managed-repo` manda mesclar o `AGENTS.md` do usuário com o do template, sem substituir o texto que já existe.
 - 2026-12-15: `repols init` pergunta pelo git, quando a pasta não tem `.git`, e pelo template. `--git` e `--template` fazem sem perguntar. `--no-git` e `--no-template` pulam.
@@ -63,6 +65,7 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas pendentes
 
+- 2026-12-16: função de sincronização de backup de repositórios. O desenho fica para a explicação do usuário.
 - Spec 08 em `specs/to-do/`: o código está feito. Faltam o remoto real do mini-repo, rodar `package.sh`, e instalar o pacote numa máquina. O script que monta o mini-repo fica no repo do template original.
 - Nenhuma spec do ciclo inicial. Inicializar os irmãos de `core/tool` fica para quando for pedido.
 - Melhorar o repo com boas práticas: a primeira forma, o template governado, está na spec 08. Histórico da conversa em `ideas/melhorar-repo.md`.
@@ -79,6 +82,8 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Mudanças recentes
 
+- 2026-12-15: o template em uso é `1.2.0`. A semente já contém, na seção `Sempre`, a ordem de gravar o CCIA literal ao fim do turno.
+- 2026-12-15: gravar o CCIA deixa de depender de “prompt relevante”. Cada turno grava o texto literal, salvo Commit+Push exclusivo.
 - 2026-12-15: um relatório pedido pelo usuário é gravado em `reports/`. A resposta no chat não substitui o arquivo.
 - 2026-12-15: o `AGENTS.md` de um repo já usado é complementado com a regra do repols e com as regras do template. O texto do usuário fica.
 - 2026-12-15: `repols init` sem `.git` pergunta se cria o repositório. Sem flag de template, pergunta se entrega. `--git`, `--no-git`, `--template` e `--no-template` respondem na linha.

@@ -10,6 +10,7 @@ Cursor, OpenCode e Codex leem este arquivo. Claude Code entra por `CLAUDE.md` (`
 - Se faltar contexto, houver contradição ou escopo indefinido: pause e peça esclarecimento.
 - Não use `.prompt-status`. O mecanismo está desativado. Não crie, não leia e não atualize esse arquivo.
 - Não leia CCIA/handoff sem pedido explícito do usuário (`@arquivo`).
+- Ao fim de cada turno, grave no CCIA deste chat o prompt literal e a resposta final literal. Não resuma, não invente e não reconstituta o diálogo depois. Não ler CCIA antigo não dispensa gravar. Commit+Push exclusivo não grava.
 - Não execute `scripts/validation/validate-structure.ps1` nem `scripts/validation/validate-structure.sh`, salvo quando o usuário pedir explicitamente. Nova janela de chat, spec ou tarefa intermediária não autorizam essa execução.
 
 ## Onde está cada norma

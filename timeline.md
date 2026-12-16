@@ -2,6 +2,14 @@
 
 Entrada nova no topo.
 
+## 2026-12-15 — template 1.2.0
+
+O mini-repo sobe para `1.2.0`. A seção `Sempre` do `AGENTS.md` já traz a gravação literal do CCIA ao fim do turno. Ela vale quando o gatilho do CCIA sai. O sim não apaga esse item. O não apaga.
+
+## 2026-12-15 — CCIA no fim de cada turno
+
+A seção `Sempre` do `AGENTS.md` manda gravar, ao fim do turno, o prompt literal e a resposta final literal. Não resumir, não inventar e não reconstituir depois. Não ler o arquivo antigo não dispensa gravar. Commit+Push exclusivo continua sem CCIA.
+
 ## 2026-12-15 — relatório pedido vai para reports
 
 A regra do template manda gravar em `reports/` o relatório que o usuário pediu. O chat informa o caminho e não substitui o arquivo. Entrega material continua gerando relatório nessa pasta.

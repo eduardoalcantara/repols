@@ -28,14 +28,14 @@ Se `AGENTS.md` ainda tiver a seção "Gatilho — sair do modo template", execut
 3. Executar só o escopo confirmado (sem refactor espontâneo).
 4. Validar ou declarar limitação. Não executar `scripts/validation/validate-structure.ps1` nem `scripts/validation/validate-structure.sh`, salvo pedido explícito do usuário.
 5. Atualizar `status.md` / `timeline.md` se material. Se o comportamento de uma área mudou, atualizar o `docs/*_flow.md` dessa área e o guia do público afetado, como manda `rules.md`.
-6. Gravar/append CCIA se prompt relevante (não em Commit+Push exclusivo).
+6. Ao fim do turno, gravar no CCIA deste chat o prompt literal e a resposta final literal. Não resumir, não inventar e não reconstituir o diálogo depois. Commit+Push exclusivo não grava.
 7. Responder com dados mínimos + DoD.
 
 `.prompt-status` está desativado. Não criar nem atualizar.
 
 ## CCIA / handoff
 
-- **Gravar/append**: 1 arquivo por chat; transcrição **literal** prompt↔resposta; após entrega relevante.
+- **Gravar/append**: 1 arquivo por chat; ao fim de cada turno, o prompt literal e a resposta final literal. Não resumir, não inventar e não reconstituir depois.
 - CCIA **não** é resumo de entrega — isso é `timeline.md` / `status.md`.
 - Handoff diário (resumo de sessão) se pedido.
 - **Ler** somente sob pedido explícito do usuário (troca de máquina + `@arquivo`).
@@ -48,7 +48,7 @@ Se `AGENTS.md` ainda tiver a seção "Gatilho — sair do modo template", execut
 - [ ] Sem refactor fora do pedido
 - [ ] Validação ou limitação declarada
 - [ ] Docs atualizados se material
-- [ ] CCIA gravado/append se relevante (não em Commit+Push exclusivo)
+- [ ] CCIA deste turno gravado, literal, salvo Commit+Push exclusivo
 - [ ] Próximo passo explícito
 
 ## Limite de exploração

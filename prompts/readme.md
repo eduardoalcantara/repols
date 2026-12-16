@@ -10,9 +10,10 @@ Specs opt-in (incl. personalizar projeto): `specs/optional/`.
 
 Objetivo: em outra máquina, o Cursor (sob `@` explícito) recupera **o que foi conversado** sobre o mesmo repo — não um resumo de entrega.
 
-- **1 arquivo por chat aberto** (criar no 1º turno relevante; **append** nos turnos seguintes do mesmo chat).
+- **1 arquivo por chat aberto** (criar no 1º turno; **append** ao fim de cada turno seguinte do mesmo chat, antes de encerrar a resposta).
 - Conteúdo = transcrição **literal** do prompt do usuário e da resposta final do agente.
 - **Proibido** usar CCIA como resumo de “o que foi feito” — isso é papel de `timeline.md` / `status.md`.
+- **Proibido** deixar a gravação para o fim da sessão e reconstituir turnos antigos. Não inventar prompt. Não condensar resposta.
 
 ```text
 YYYY-MM-DD-<hostname>-<slug-chat>.md
