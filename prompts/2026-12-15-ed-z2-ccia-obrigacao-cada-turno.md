@@ -71,3 +71,19 @@ Amigo, não tem nada haver com open. Não são dois verbos. "open" abre no edito
 O alvo é o mesmo do `view`. Fora do Windows, o comando para.
 
 Os 133 testes da biblioteca passaram.
+
+## Turno 8 — 2026-12-16 12:29 (ed-z2)
+
+### Prompt
+@c:\Users\Eduardo\.cursor\projects\d-proj-infra-local-core-tool-repols\terminals\1.txt:55-61
+
+### Resposta
+O `repols` do PATH era o release de 13 de dezembro, sem o comando `browse`. O binário em `core\target\release\repols.exe` foi recompilado. `repols browse auditoria` abriu `G:\Meu Drive\02_projects\os\auditoria` no Explorer.
+
+## Turno 9 — 2026-12-16 12:31 (ed-z2)
+
+### Prompt
+Tem que colocar o caminho do repo entre aspas, pois tentando abrir o auditoria, ele está abrindao a pasta "Documentos" do usuário logado do Windows
+
+### Resposta
+O caminho vai entre aspas, colado no `/n`: `explorer.exe /n,"G:\Meu Drive\02_projects\os\auditoria"`. Sem isso o Explorer lia `/n` sozinho e abria Documentos. O release foi recompilado e a pasta da auditoria abriu.

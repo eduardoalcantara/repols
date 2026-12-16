@@ -84,6 +84,7 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Mudanças recentes
 
+- 2026-12-16: `repols browse` passa o caminho entre aspas em `explorer.exe /n,"<pasta>"`. Sem aspas, um espaço faz o Explorer abrir Documentos.
 - 2026-12-16: `repols browse <repo>` abre a pasta no Explorer. `open` continua no editor.
 - 2026-12-15: o template em uso é `1.2.0`. A semente já contém, na seção `Sempre`, a ordem de gravar o CCIA literal ao fim do turno.
 - 2026-12-15: gravar o CCIA deixa de depender de “prompt relevante”. Cada turno grava o texto literal, salvo Commit+Push exclusivo.

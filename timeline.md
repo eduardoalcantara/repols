@@ -4,7 +4,7 @@ Entrada nova no topo.
 
 ## 2026-12-16 — browse
 
-`repols browse <repo>` abre a pasta numa janela nova do Explorer. `open` continua só no editor.
+`repols browse <repo>` abre a pasta numa janela nova do Explorer. O caminho vai entre aspas: `explorer.exe /n,"<pasta>"`. `open` continua só no editor.
 
 ## 2026-12-15 — template 1.2.0
 
