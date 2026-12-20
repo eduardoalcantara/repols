@@ -135,6 +135,19 @@ pub enum Command {
         /// Name or path of the repository.
         target: String,
     },
+    /// Saves the user note of a managed repository.
+    Note {
+        /// Name or path of the repository.
+        target: String,
+        /// Note text. Without it, asks.
+        text: Vec<String>,
+        /// Deletes the user note.
+        #[arg(long)]
+        clear: bool,
+        /// Does not ask. Without text, prints the current note.
+        #[arg(long)]
+        quiet: bool,
+    },
     /// Sets the language of repols.
     Lang {
         /// en or pt-br. Without it, asks.
@@ -275,6 +288,9 @@ pub fn run() -> Result<(), String> {
             crate::open::run(default.as_deref(), path.as_deref(), &args, &Config::path())
         }
         Some(Command::Browse { target }) => crate::browse::run(&target, &Config::path()),
+        Some(Command::Note { target, text, clear, quiet }) => {
+            crate::note::run(&target, &text, clear, quiet, color, &Config::path())
+        }
     }
 }
 
@@ -366,6 +382,12 @@ fn localized_help() -> String {
     ]);
     cmd = help_sub(cmd, "browse", crate::text::help_browse(), &[
         ("target", crate::text::help_target()),
+    ]);
+    cmd = help_sub(cmd, "note", crate::text::help_note(), &[
+        ("target", crate::text::help_target()),
+        ("text", crate::text::help_note_text()),
+        ("clear", crate::text::help_note_clear()),
+        ("quiet", crate::text::help_note_quiet()),
     ]);
     cmd = help_sub(cmd, "lang", crate::text::help_lang(), &[
         ("code", crate::text::help_lang_code()),
@@ -815,6 +837,7 @@ fn run_view(
                 color,
                 width: render::terminal_width(),
                 template_in_use,
+                user_notes: config.user_note(&path).to_string(),
             },
         );
         (text, missing)
@@ -1564,6 +1587,23 @@ mod tests {
         match full.command {
             Some(Command::View { last_prompt, .. }) => assert!(last_prompt),
             other => panic!("view esperado, veio {other:?}"),
+        }
+        let note = Cli::try_parse_from(["repols", "note", "mayte", "lembrar", "o", "backup"]).unwrap();
+        match note.command {
+            Some(Command::Note { target, text, clear, quiet }) => {
+                assert_eq!(target, "mayte");
+                assert_eq!(text, vec!["lembrar", "o", "backup"]);
+                assert!(!clear && !quiet);
+            }
+            other => panic!("note esperado, veio {other:?}"),
+        }
+        let clear = Cli::try_parse_from(["repols", "note", "mayte", "--clear"]).unwrap();
+        match clear.command {
+            Some(Command::Note { clear, text, .. }) => {
+                assert!(clear);
+                assert!(text.is_empty());
+            }
+            other => panic!("note --clear esperado, veio {other:?}"),
         }
         let cli = Cli::try_parse_from(["repols", "view", "repols", "--max-col-width", "40"]).unwrap();
         match cli.command {

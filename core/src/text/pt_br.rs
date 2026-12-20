@@ -138,6 +138,13 @@ pub const HELP_OPEN: &str = "Abre um repositório gerenciado num editor ou agent
 pub const HELP_OPEN_DEFAULT: &str = "Grava a ferramenta usada por `repols open <repo>`.";
 pub const HELP_OPEN_PATH: &str = "Grava o executável deste nome. Um nome novo vira uma ferramenta.";
 pub const HELP_BROWSE: &str = "Abre a pasta do repositório numa nova janela do Explorer.";
+pub const HELP_NOTE: &str = "Grava a nota do usuário de um repositório gerenciado.";
+pub const HELP_NOTE_TEXT: &str = "Texto da nota. Sem ele, pergunta.";
+pub const HELP_NOTE_CLEAR: &str = "Apaga a nota do usuário.";
+pub const HELP_NOTE_QUIET: &str = "Não pergunta. Sem texto, imprime a nota atual.";
+pub const NOTE_INPUT: &str = "Nota do usuário: ";
+pub const NOTE_DELETE: &str = "Apagar a nota anterior do usuário?";
+pub const NOTE_CLEAR_NEEDS_NO_TEXT: &str = "--clear não recebe texto da nota";
 pub const HELP_TOOL_OR_REPO: &str = "Um repositório, ou uma ferramenta quando um repositório vem depois.";
 pub const HELP_OPEN_REPO: &str = "Repositório, quando o argumento anterior é a ferramenta.";
 pub const HELP_LANG: &str = "Define o idioma do repols.";
@@ -157,7 +164,8 @@ pub const KEY_COMMIT: &str = "commit";
 pub const KEY_REMOTE: &str = "remoto";
 pub const KEY_REPOLS_VER: &str = "versão repols";
 pub const KEY_TEMPLATE: &str = "template";
-pub const KEY_NOTES: &str = "notas";
+pub const KEY_AGENT_NOTE: &str = "nota do agente";
+pub const KEY_USER_NOTES: &str = "nota do usuário";
 pub const KEY_PROMPT: &str = "prompt";
 pub const KEY_LLM: &str = "llm";
 pub const KEY_STARTED: &str = "início";
@@ -371,6 +379,18 @@ pub fn opening_with(dir: &str, program: &str) -> String {
 
 pub fn opening_explorer(path: &str) -> String {
     format!("Abrindo {path} no Explorer.")
+}
+
+pub fn note_saved(path: &str) -> String {
+    format!("{path}: nota do usuário gravada.")
+}
+
+pub fn note_deleted(path: &str) -> String {
+    format!("{path}: nota do usuário apagada.")
+}
+
+pub fn note_missing(path: &str) -> String {
+    format!("{path}: sem nota do usuário.")
 }
 
 pub fn received_template(repo: &str, version: &str) -> String {

@@ -23,6 +23,8 @@ pub struct Input {
     pub width: usize,
     /// Versão do template em uso. Vazio significa que o repols não achou o template.
     pub template_in_use: Option<String>,
+    /// Nota do usuário, gravada no `repols.json`.
+    pub user_notes: String,
 }
 
 pub fn stored_prompt(path: &Path) -> String {
@@ -111,6 +113,7 @@ pub fn render(path: &Path, input: &Input) -> String {
         &card,
         &tasks,
         &template_value(&plain, input.template_in_use.as_deref(), input.color),
+        input.user_notes.trim(),
         input.color,
     );
     let options = table::Options {
@@ -151,6 +154,7 @@ fn rows(
     card: &git::GitCard,
     tasks: &crate::domain::TaskCounts,
     template: &str,
+    user_notes: &str,
     color: bool,
 ) -> Vec<Row> {
     let outdated = file.is_some_and(|file| crate::managed::needs_update(file, CLI_VERSION));
@@ -188,7 +192,8 @@ fn rows(
         Row { key: crate::text::key_remote().to_string(), value: or_none(&card.remote) },
         Row { key: crate::text::key_repols_ver().to_string(), value: version_text(file, color) },
         Row { key: crate::text::key_template().to_string(), value: template.to_string() },
-        Row { key: crate::text::key_notes().to_string(), value: data.observacao.trim().to_string() },
+        Row { key: crate::text::key_agent_note().to_string(), value: data.observacao.trim().to_string() },
+        Row { key: crate::text::key_user_notes().to_string(), value: user_notes.to_string() },
         Row { key: crate::text::key_prompt().to_string(), value: data.prompt.trim().to_string() },
         Row { key: crate::text::key_llm().to_string(), value: data.llm.trim().to_string() },
         Row { key: crate::text::key_started().to_string(), value: data.started_at.trim().to_string() },
@@ -530,6 +535,7 @@ mod tests {
                 color: true,
                 width: 100,
                 template_in_use: None,
+                user_notes: String::new(),
             },
         );
         assert!(text.contains("template not found"));
@@ -558,6 +564,7 @@ mod tests {
             color: false,
             width: 100,
             template_in_use: None,
+            user_notes: "lembrar o backup".to_string(),
         };
         let text = render(dir.path(), &input);
         assert!(text.ends_with('\n'));
@@ -580,7 +587,10 @@ mod tests {
         assert!(!card.contains(long.trim()));
         assert!(card.lines().all(|line| crate::render::table::visible(line) <= 80));
         assert!(text.contains(&format!("{CLI_VERSION} (not implemented)")));
-        assert!(text.contains("│ notes"));
+        assert!(text.contains("│ agent-note"));
+        assert!(text.contains("│ user-notes"));
+        assert!(text.contains("lembrar o backup"));
+        assert!(!text.contains("│ notes"));
         assert!(!text.contains("observacao"));
         assert!(text.lines().any(|line| line.contains("│ remote") && line.contains("none")));
 

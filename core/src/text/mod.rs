@@ -211,6 +211,13 @@ s! {
     help_open_default => HELP_OPEN_DEFAULT,
     help_open_path => HELP_OPEN_PATH,
     help_browse => HELP_BROWSE,
+    help_note => HELP_NOTE,
+    help_note_text => HELP_NOTE_TEXT,
+    help_note_clear => HELP_NOTE_CLEAR,
+    help_note_quiet => HELP_NOTE_QUIET,
+    note_input => NOTE_INPUT,
+    note_delete => NOTE_DELETE,
+    note_clear_needs_no_text => NOTE_CLEAR_NEEDS_NO_TEXT,
     help_tool_or_repo => HELP_TOOL_OR_REPO,
     help_open_repo => HELP_OPEN_REPO,
     help_lang => HELP_LANG,
@@ -230,7 +237,8 @@ s! {
     key_remote => KEY_REMOTE,
     key_repols_ver => KEY_REPOLS_VER,
     key_template => KEY_TEMPLATE,
-    key_notes => KEY_NOTES,
+    key_agent_note => KEY_AGENT_NOTE,
+    key_user_notes => KEY_USER_NOTES,
     key_prompt => KEY_PROMPT,
     key_llm => KEY_LLM,
     key_started => KEY_STARTED,
@@ -290,6 +298,9 @@ fwd!(default_opener_is(name: &str) -> String);
 fwd!(opener_path_is(name: &str, path: &str) -> String);
 fwd!(opening_with(dir: &str, program: &str) -> String);
 fwd!(opening_explorer(path: &str) -> String);
+fwd!(note_saved(path: &str) -> String);
+fwd!(note_deleted(path: &str) -> String);
+fwd!(note_missing(path: &str) -> String);
 fwd!(received_template(repo: &str, version: &str) -> String);
 fwd!(could_not_receive(repo: &str) -> String);
 fwd!(template_update_prompt(path: &str, from: &str, to: &str) -> String);

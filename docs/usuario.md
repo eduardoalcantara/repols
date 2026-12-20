@@ -44,7 +44,7 @@ Um `.managed-repo` de versão antiga aparece com o nome amarelo na lista e na li
 
 `repols view <alvo>` mostra a ficha de um repositório registrado. `repols show` e `repols repo` fazem o mesmo. O alvo é o nome, o caminho ou um pedaço final do caminho. Se mais de um servir, o repols lista os caminhos e para.
 
-A ficha é uma tabela de duas colunas. Abaixo, `ROOT` lista as pastas e os arquivos da raiz, com data e hora. `.git` não aparece. O grupo com mais itens fica na primeira coluna. Empate deixa as pastas primeiro. Em terminal estreito, os dois blocos saem um depois do outro. A linha `llm` mostra o modelo que respondeu o prompt. O valor vem do campo `llm` do arquivo. Quem escreve é a IA do repo.
+A ficha é uma tabela de duas colunas. Abaixo, `ROOT` lista as pastas e os arquivos da raiz, com data e hora. `.git` não aparece. O grupo com mais itens fica na primeira coluna. Empate deixa as pastas primeiro. Em terminal estreito, os dois blocos saem um depois do outro. A linha `llm` mostra o modelo que respondeu o prompt. O valor vem do campo `llm` do arquivo. Quem escreve é a IA do repo. A linha `agent-note` mostra o campo `observacao` do `.managed-repo`. A linha `user-notes` mostra a nota gravada com `repols note`. Em português os rótulos são `nota do agente` e `nota do usuário`.
 
 `--fetch` consulta o remoto antes. `--wrap` quebra o valor na largura do terminal. `--max-col-width <n>` limita essa coluna e também quebra. `--quiet` mostra a ficha e o texto das perguntas, sem menu. O campo `prompt` cabe na linha e o resto vira `...`. `repols view <repo> --last-prompt` imprime o prompt inteiro, sem a ficha.
 
@@ -63,6 +63,12 @@ Um editor que o repols não conhece entra do mesmo jeito: `repols open atom --pa
 ## browse
 
 `repols browse <repo>` abre a pasta numa janela nova do Explorer. O alvo é o mesmo do `view`: nome, caminho ou pedaço final. Fora do Windows, o comando para.
+
+## note
+
+`repols note <repo> <texto>` grava a nota do usuário daquele repositório. O texto novo substitui o anterior. A nota fica no `repols.json`, fora do `.managed-repo`. O alvo é o mesmo do `view`.
+
+Sem texto, o terminal pede a nota. Enter sem nada, se já existir nota, pergunta se apaga a anterior. O menu é `Exit`, `No`, `Yes`. `repols note <repo> --clear` apaga sem perguntar. `--quiet`, ou a falta de terminal, não pergunta: sem texto, imprime a nota atual.
 
 ## template
 

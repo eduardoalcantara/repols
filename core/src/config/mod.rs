@@ -33,6 +33,9 @@ pub struct Config {
     /// Idioma da tela: `en` ou `pt-br`. Vazio pede a escolha.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lang: Option<String>,
+    /// Nota do usuário, por caminho do repositório.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub user_notes: BTreeMap<String, String>,
 }
 
 impl Default for Config {
@@ -45,6 +48,7 @@ impl Default for Config {
             opener: None,
             opener_paths: BTreeMap::new(),
             lang: None,
+            user_notes: BTreeMap::new(),
         }
     }
 }
@@ -93,7 +97,35 @@ impl Config {
     pub fn remove(&mut self, path: &Path) -> bool {
         let before = self.repos.len();
         self.repos.retain(|repo| repo != path);
-        self.repos.len() != before
+        let removed = self.repos.len() != before;
+        if removed {
+            self.clear_user_note(path);
+        }
+        removed
+    }
+
+    pub fn user_note(&self, path: &Path) -> &str {
+        let wanted = plain_path(path.to_path_buf());
+        self.user_notes
+            .iter()
+            .find(|(key, _)| same_path(Path::new(key), &wanted))
+            .map(|(_, value)| value.as_str())
+            .unwrap_or("")
+    }
+
+    pub fn set_user_note(&mut self, path: &Path, text: &str) {
+        self.clear_user_note(path);
+        let text = text.trim();
+        if text.is_empty() {
+            return;
+        }
+        let key = plain_path(path.to_path_buf()).to_string_lossy().into_owned();
+        self.user_notes.insert(key, text.to_string());
+    }
+
+    pub fn clear_user_note(&mut self, path: &Path) {
+        let wanted = plain_path(path.to_path_buf());
+        self.user_notes.retain(|key, _| !same_path(Path::new(key), &wanted));
     }
 
     /// Caminhos do registro que não existem ou não contêm .managed-repo.
@@ -235,7 +267,26 @@ mod tests {
         assert!(loaded.opener.is_none());
         assert!(loaded.opener_paths.is_empty());
         assert!(loaded.lang.is_none());
+        assert!(loaded.user_notes.is_empty());
         assert_eq!(loaded.repos, vec![PathBuf::from("D:/proj/a")]);
+    }
+
+    #[test]
+    fn a_user_note_is_saved_replaced_and_cleared_with_the_repo() {
+        let mut config = Config::default();
+        let repo = Path::new(r"D:\proj\cast");
+        config.add(repo.to_path_buf());
+        config.set_user_note(repo, "  primeira  ");
+        assert_eq!(config.user_note(repo), "primeira");
+        config.set_user_note(repo, "segunda");
+        assert_eq!(config.user_note(repo), "segunda");
+        assert!(config.remove(repo));
+        assert_eq!(config.user_note(repo), "");
+        config.add(repo.to_path_buf());
+        config.set_user_note(repo, "volta");
+        config.clear_user_note(repo);
+        assert_eq!(config.user_note(repo), "");
+        assert!(config.user_notes.is_empty());
     }
 
     #[test]

@@ -2,6 +2,10 @@
 
 Entrada nova no topo.
 
+## 2026-12-19 — nota do usuário
+
+A ficha chama de `agent-note` o campo `observacao`. `user-notes` é a nota do usuário, gravada no `repols.json` por `repols note <repo>`. Sem texto, o terminal pede a nota. Enter vazio pergunta se apaga a anterior. `--clear` apaga. Em `pt-br` os rótulos são `nota do agente` e `nota do usuário`.
+
 ## 2026-12-16 — browse
 
 `repols browse <repo>` abre a pasta numa janela nova do Explorer. O caminho vai entre aspas: `explorer.exe /n,"<pasta>"`. `open` continua só no editor.

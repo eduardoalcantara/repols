@@ -138,6 +138,13 @@ pub const HELP_OPEN: &str = "Opens a managed repository in an editor or agent.";
 pub const HELP_OPEN_DEFAULT: &str = "Saves the tool used by `repols open <repo>`.";
 pub const HELP_OPEN_PATH: &str = "Saves the executable for this name. A new name becomes an opener.";
 pub const HELP_BROWSE: &str = "Opens the repository folder in a new Explorer window.";
+pub const HELP_NOTE: &str = "Saves the user note of a managed repository.";
+pub const HELP_NOTE_TEXT: &str = "Note text. Without it, asks.";
+pub const HELP_NOTE_CLEAR: &str = "Deletes the user note.";
+pub const HELP_NOTE_QUIET: &str = "Does not ask. Without text, prints the current note.";
+pub const NOTE_INPUT: &str = "User note: ";
+pub const NOTE_DELETE: &str = "Delete the previous user note?";
+pub const NOTE_CLEAR_NEEDS_NO_TEXT: &str = "--clear does not take note text";
 pub const HELP_TOOL_OR_REPO: &str = "A repository, or a tool when a repository follows.";
 pub const HELP_OPEN_REPO: &str = "Repository, when the previous argument is the tool.";
 pub const HELP_LANG: &str = "Sets the language of repols.";
@@ -157,7 +164,8 @@ pub const KEY_COMMIT: &str = "commit";
 pub const KEY_REMOTE: &str = "remote";
 pub const KEY_REPOLS_VER: &str = "repols ver";
 pub const KEY_TEMPLATE: &str = "template";
-pub const KEY_NOTES: &str = "notes";
+pub const KEY_AGENT_NOTE: &str = "agent-note";
+pub const KEY_USER_NOTES: &str = "user-notes";
 pub const KEY_PROMPT: &str = "prompt";
 pub const KEY_LLM: &str = "llm";
 pub const KEY_STARTED: &str = "started";
@@ -353,6 +361,18 @@ pub fn opening_with(dir: &str, program: &str) -> String {
 
 pub fn opening_explorer(path: &str) -> String {
     format!("Opening {path} in Explorer.")
+}
+
+pub fn note_saved(path: &str) -> String {
+    format!("{path}: user note saved.")
+}
+
+pub fn note_deleted(path: &str) -> String {
+    format!("{path}: user note deleted.")
+}
+
+pub fn note_missing(path: &str) -> String {
+    format!("{path}: no user note.")
 }
 
 pub fn received_template(repo: &str, version: &str) -> String {
