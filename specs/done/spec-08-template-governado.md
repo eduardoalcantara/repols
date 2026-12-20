@@ -181,11 +181,11 @@ Uma sigla de template depois da coluna de git, antes das barras:
 ## Critérios de aceite
 
 - [x] `core/template/` ignorado pelo repo do repols e com o remoto registrado em `core/readme.md`.
-- [ ] `package.ps1` e `package.sh` geram o pacote com executável, `template.zip` (com `.git`) e instalador, seguindo `rules-scripts.md`.
+- [ ] `package.ps1` e `package.sh` geram o pacote com executável, `template.zip` (com `.git`) e instalador, seguindo `rules-scripts.md`. O `package.ps1` já gerou o pacote Windows com um mini-repo de ensaio. O `package.sh` ainda não rodou.
 - [x] Árvore suja no mini-repo impede o pacote sem `--force`.
-- [ ] A instalação a partir do pacote deixa o template descompactado, como repo git. `--uninstall` remove só o que criou.
-- [ ] `repols template` mostra versão, commit e remoto, e avisa template novo no remoto, versão que não subiu e árvore suja.
-- [ ] `repols template` pergunta se traz o template novo; `--pull` traz sem perguntar; `--quiet` só informa.
+- [ ] A instalação a partir do pacote deixa o template descompactado, como repo git. `--uninstall` remove só o que criou. Os scripts existem. A instalação real a partir do pacote ainda não rodou nesta máquina.
+- [x] `repols template` mostra versão, commit e remoto, e avisa template novo no remoto, versão que não subiu e árvore suja.
+- [x] `repols template` pergunta se traz o template novo; `--pull` traz sem perguntar; `--quiet` só informa.
 - [x] `repols template install <repo>` e `repols template update <repo>` entregam o template, recusam o estado errado e apagam a recusa registrada.
 - [x] `Don't ask again` no `view` grava a recusa e a versão no `repols.json`; o `view` deixa de perguntar, continua mostrando o estado e volta a perguntar quando o template em uso sobe de versão.
 - [x] `repols template update --all` pergunta repo a repo, pula os recusados e, com `--quiet`, exige `--force`.
@@ -194,6 +194,10 @@ Uma sigla de template depois da coluna de git, antes das barras:
 - [x] A entrega recria só `.repols/template/`, sem `.git`, e recusa uma pasta que não é do repols.
 - [x] A regra da seção 1 do `.managed-repo` descreve o que a IA faz com `.repols/template/`.
 - [x] `docs/template_flow.md`, `docs/list_flow.md`, `docs/usuario.md`, `docs/tecnica.md`, `docs/ia.md`, `setup.md`, `status.md` e `timeline.md` atualizados.
+
+## Fechamento
+
+O código do template, a detecção, a entrega, o `list` e o `view` estão feitos. O mini-repo real está em `core/template`, com remoto. O CCIA de 2026-12-13 registra o ensaio no `mayte`: a ficha mostrou `1.0.0 delivered in .repols/template`, e a IA desse repo aplicou o template. O `auditoria` aparece no CCIA noutro assunto: a regra do CCIA e o `repols browse`. Ficam pendentes só `package.sh` e a instalação real a partir do pacote.
 
 ## Riscos
 

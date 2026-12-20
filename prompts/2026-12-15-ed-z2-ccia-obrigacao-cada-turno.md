@@ -87,3 +87,24 @@ Tem que colocar o caminho do repo entre aspas, pois tentando abrir o auditoria, 
 
 ### Resposta
 O caminho vai entre aspas, colado no `/n`: `explorer.exe /n,"G:\Meu Drive\02_projects\os\auditoria"`. Sem isso o Explorer lia `/n` sozinho e abria Documentos. O release foi recompilado e a pasta da auditoria abriu.
+
+## Turno 10 — 2026-12-16 12:33 (ed-z2)
+
+### Prompt
+quais to-do's nós temos?
+
+### Resposta
+São dois, os dois de hoje. O desenho de cada um ficou para a sua explicação.
+
+- Função de sincronização de backup de repositórios.
+- Pasta no template com opções de regras de boas práticas para mesclar no `AGENTS.md`, conforme a stack escolhida.
+
+O `status.md` ainda lista pendências mais antigas: fechar a spec 08 (instalar o pacote), ensaiar `repols template path` fora de pasta temporária, inicializar os irmãos de `core/tool` quando for pedido, e especificar a melhoria do repo com boas práticas.
+
+## Turno 11 — 2026-12-16 12:34 (ed-z2)
+
+### Prompt
+tem mais um que eu pensei: mudança de paradigma na montagem do CCIA para menor consumo de tokens
+
+### Resposta
+O to-do está em `status.md`: mudança de paradigma na montagem do CCIA para menor consumo de tokens. O desenho fica para a explicação.

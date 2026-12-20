@@ -1,6 +1,6 @@
 # Caminho customizado do mini-repo
 
-Nota de 2026-12-13. Virou `specs/to-do/spec-09-caminho-do-template.md`. A spec manda. Esta nota guarda a conversa.
+Nota de 2026-12-13. Virou `specs/done/spec-09-caminho-do-template.md`. A spec manda. Esta nota guarda a conversa.
 
 ## Decidido
 

@@ -1,6 +1,6 @@
 # To-do — melhorar o repo com boas práticas
 
-Nota de 2026-12-12, ampliada em 2026-12-13. A parte do template virou `specs/to-do/spec-08-template-governado.md`. A spec manda; esta nota guarda o histórico da conversa.
+Nota de 2026-12-12, ampliada em 2026-12-13. A parte do template virou `specs/done/spec-08-template-governado.md`. A spec manda; esta nota guarda o histórico da conversa.
 
 O repols, no futuro, poderá melhorar o repo aplicando boas práticas. A primeira forma discutida é o repols governar o template de onde os repos nascem.
 

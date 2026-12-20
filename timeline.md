@@ -2,6 +2,18 @@
 
 Entrada nova no topo.
 
+## 2026-12-20 — specs 08 e 09 em done
+
+As specs 08 e 09 foram para `specs/done/`. O código das duas já estava feito. O CCIA de 2026-12-13 registra o mini-repo real no `mayte` e `repols template path` apontando para `core/template`. O `auditoria` aparece no CCIA no `browse` e na regra do CCIA. Continua pendente rodar `package.sh` e instalar o pacote numa máquina.
+
+## 2026-12-19 — spec 11 de backup
+
+A spec `specs/to-do/spec-11-backup.md` formaliza `repols backup`. A configuração fica no `repols.json`. A cópia guarda também o que está no `.gitignore`. Filho pede configuração própria. O `list` mostra `BK`. No Windows, `schedule on` agenda `--all` no bloqueio. Os textos da tela são proposta. A implementação ainda não começou.
+
+## 2026-12-19 — ideia de backup
+
+A conversa de backup de repositórios ficou em `ideas/backup-de-repositorios.md`. O comando recomendado é `repols backup`. A configuração fica no `repols.json`. `.git` e `node_modules` nunca entram. O `.bkpignore` nasce com `.venv/`, `target/`, `dist/` e `build/`. O `list` mostra `BK`. Filho pede configuração própria, e input em branco interrompe o registro. Arquivo sumido da fonte fica no destino, salvo escolha do repo. A varredura inclui todo `.git` aninhado, pasta ou arquivo com `gitdir` válido. Os parâmetros seguem o padrão GNU.
+
 ## 2026-12-19 — nota do usuário
 
 A ficha chama de `agent-note` o campo `observacao`. `user-notes` é a nota do usuário, gravada no `repols.json` por `repols note <repo>`. Sem texto, o terminal pede a nota. Enter vazio pergunta se apaga a anterior. `--clear` apaga. Em `pt-br` os rótulos são `nota do agente` e `nota do usuário`.

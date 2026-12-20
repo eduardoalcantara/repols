@@ -121,13 +121,17 @@ Menu: `Exit`, `Replace`.
 ## Validações
 
 - [x] `cargo test` com a toolchain GNU, filtro dos testes novos e da suíte.
-- [ ] Um caso manual de `path` fica para quando existir um mini-repo real. Sem ele, o teste automático usa pastas temporárias.
+- [x] Um caso manual de `path` com o mini-repo real. Em 2026-12-13, `repols template path` gravou `The template is at d:\proj\infra-local\core\tool\repols\core\template.`
 
 ## Riscos
 
 - Substituir o conteúdo apaga o que estava na pasta de destino, inclusive um `.git` que não era o do mini-repo. A pergunta e o `--copy` explícito são a confirmação.
 - A presença dos caminhos do mini-repo em uso fica mais exigente quando a origem ganha um arquivo novo: um clone antigo deixa de corresponder e a pergunta de `Replace` aparece. O interior de `.git` fica de fora para dois clones do mesmo mini-repo ainda corresponderem.
 
+## Fechamento
+
+O comando `repols template path` está feito. Em 2026-12-13 o CCIA registra `repols template path` apontando para `core/template`. O `auditoria` não entra nesse ensaio.
+
 ## Próxima spec
 
-- A definir. Fechar a spec 08 continua independente: remoto real, `package.sh` e instalação do pacote.
+- A definir.

@@ -4,7 +4,7 @@ Pendências e estado deste repositório.
 
 ## Última atualização
 
-2026-12-19
+2026-12-20
 
 ## Resumo do estado atual
 
@@ -36,6 +36,7 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas concluídas
 
+- 2026-12-20: specs 08 e 09 foram para `specs/done/`. O CCIA registra o mini-repo real no `mayte` e o `template path` apontando para `core/template`. O `auditoria` aparece no `browse` e na regra do CCIA.
 - 2026-12-19: a ficha mostra `agent-note` no lugar de `notes`. `repols note <repo>` grava a nota do usuário no `repols.json`, e o `view` mostra essa nota em `user-notes`.
 - 2026-12-16: `repols browse <repo>` abre a pasta numa janela nova do Explorer.
 - 2026-12-15: o mini-repo do template passa a `1.2.0`. A gravação literal do CCIA fica na seção `Sempre` da semente.
@@ -67,25 +68,34 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas pendentes
 
-- 2026-12-16: função de sincronização de backup de repositórios. O desenho fica para a explicação do usuário.
+- Spec 11 em `specs/to-do/spec-11-backup.md`: backup de repositórios. A ideia está em `ideas/backup-de-repositorios.md`. Os textos da tela são proposta e o usuário corrige. A implementação ainda não começou.
 - 2026-12-16: pasta no template com opções de regras de boas práticas para mesclar no `AGENTS.md`, conforme a stack que o usuário escolher. O desenho fica para a explicação do usuário.
 - 2026-12-16: mudança de paradigma na montagem do CCIA para menor consumo de tokens. O desenho fica para a explicação do usuário.
-- Spec 08 em `specs/to-do/`: o código está feito. Faltam o remoto real do mini-repo, rodar `package.sh`, e instalar o pacote numa máquina. O script que monta o mini-repo fica no repo do template original.
+- Pacote do template: falta rodar `package.sh` e instalar o pacote numa máquina. A spec 08 está em `specs/done/`. O script que monta o mini-repo fica no repo do template original.
 - Nenhuma spec do ciclo inicial. Inicializar os irmãos de `core/tool` fica para quando for pedido.
 - Melhorar o repo com boas práticas: a primeira forma, o template governado, está na spec 08. Histórico da conversa em `ideas/melhorar-repo.md`.
-- Spec 09 em `specs/to-do/`: o código de `repols template path` está feito. O ensaio manual espera um mini-repo real. A nota de origem é `ideas/caminho-do-template.md`.
 
 ## Riscos
 
 ## Próximos passos
 
-- Fechar a spec 08: o mini-repo está em `core/template`, no remoto `https://github.com/eduardoalcantara/repols-template.git`, commit `f59b515`. Falta instalar o pacote.
-- Quando houver um mini-repo real, ensaiar `repols template path` fora das pastas temporárias.
+- Rodar `package.sh` e instalar o pacote do template numa máquina.
 - Quando for pedido, inicializar os irmãos de `core/tool` com `repols init`, depois do teste em pasta temporária que já foi feito.
 - Quando for pedido, especificar a capacidade de melhorar o repo com boas práticas. A nota está em `ideas/melhorar-repo.md`.
 
 ## Mudanças recentes
 
+- 2026-12-20: o CCIA não registra ensaio de mini-repo no `auditoria`. O ensaio do template foi no `mayte`.
+- 2026-12-20: specs 08 e 09 passaram para `specs/done/`. No `status.md` ficou só o pacote do template ainda pendente.
+- 2026-12-19: spec 11 de backup escrita em `specs/to-do/spec-11-backup.md`. Os textos da tela são proposta.
+- 2026-12-19: a nota de backup aceita `.git` como arquivo com `gitdir` válido e fecha os nomes GNU dos parâmetros. Ainda não é spec.
+- 2026-12-19: a nota de backup passou a manter no destino o arquivo sumido da fonte, salvo escolha do repo, e a varrer todo `.git` aninhado. Ainda não é spec.
+- 2026-12-19: a nota de backup recebeu as respostas da configuração, do `BK` no `list`, do `.bkpignore` e do modo quiet. Ainda não é spec.
+- 2026-12-19: no backup, filho novo ainda sem configuração faz o repols perguntar se registra esse filho.
+- 2026-12-19: repositório filho precisa de backup próprio. Ao registrar o pai, o repols sugere cada filho com o destino do pai mais o caminho relativo.
+- 2026-12-19: o backup, no primeiro uso, pergunta se agenda `backup --all` no bloqueio do Windows. Um comando auxiliar liga e desliga isso.
+- 2026-12-19: a conversa de backup de repositórios ficou em `ideas/backup-de-repositorios.md`. Ainda não é spec.
+- 2026-12-19: a pendência da spec 08 deixa de pedir o remoto real do mini-repo. O remoto já existe.
 - 2026-12-19: `notes` na ficha passou a `agent-note`. A nota do usuário entra por `repols note <repo> <texto>` e aparece em `user-notes`. Sem texto, o terminal pede a nota. Enter vazio pergunta se apaga a anterior. `--clear` apaga.
 - 2026-12-16: `repols browse` passa o caminho entre aspas em `explorer.exe /n,"<pasta>"`. Sem aspas, um espaço faz o Explorer abrir Documentos.
 - 2026-12-16: `repols browse <repo>` abre a pasta no Explorer. `open` continua no editor.
