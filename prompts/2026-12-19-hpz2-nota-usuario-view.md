@@ -443,3 +443,11 @@ também poderemos testar package.sh no WSL2 eventualmente
 
 ### Resposta
 Combinado. Quando formos refazer os testes, `package.sh` também pode rodar no WSL2.
+
+## Turno 22 — 2026-12-20 00:14 (hpz2)
+
+### Prompt
+faça commit
+
+### Resposta
+Commit `0ad462e` em `main`: specs 08 e 09 em done, spec 11 de backup, e o CCIA deste chat. A branch está 2 commits à frente de `origin/main`.

@@ -4,7 +4,7 @@ Pendências e estado deste repositório.
 
 ## Última atualização
 
-2026-12-20
+2026-12-22
 
 ## Resumo do estado atual
 
@@ -69,6 +69,7 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 ## Tarefas pendentes
 
 - Spec 11 em `specs/to-do/spec-11-backup.md`: backup de repositórios. A ideia está em `ideas/backup-de-repositorios.md`. Os textos da tela são proposta e o usuário corrige. A implementação ainda não começou.
+- Organização dos repositórios e espelho ReFS: nota em `ideas/organizacao-repos-refs.md`. A unidade será `R:`. Ainda não é spec. Falta confirmar quais são os dois discos do espelho.
 - 2026-12-16: pasta no template com opções de regras de boas práticas para mesclar no `AGENTS.md`, conforme a stack que o usuário escolher. O desenho fica para a explicação do usuário.
 - 2026-12-16: mudança de paradigma na montagem do CCIA para menor consumo de tokens. O desenho fica para a explicação do usuário.
 - Pacote do template: falta rodar `package.sh` e instalar o pacote numa máquina. A spec 08 está em `specs/done/`. O script que monta o mini-repo fica no repo do template original.
@@ -85,6 +86,7 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Mudanças recentes
 
+- 2026-12-22: nota `ideas/organizacao-repos-refs.md` com a proposta de pastas, categorias e espelho ReFS. A letra da unidade é `R:`. Ainda não é spec.
 - 2026-12-20: o CCIA não registra ensaio de mini-repo no `auditoria`. O ensaio do template foi no `mayte`.
 - 2026-12-20: specs 08 e 09 passaram para `specs/done/`. No `status.md` ficou só o pacote do template ainda pendente.
 - 2026-12-19: spec 11 de backup escrita em `specs/to-do/spec-11-backup.md`. Os textos da tela são proposta.

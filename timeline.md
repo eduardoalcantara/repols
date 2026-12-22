@@ -2,6 +2,10 @@
 
 Entrada nova no topo.
 
+## 2026-12-22 — ideia de organização e espelho ReFS
+
+A proposta de pastas, categorias e espelho ReFS ficou em `ideas/organizacao-repos-refs.md`. A unidade de repositórios será `R:`. O `repols` fica responsável por formatar os discos, ativar o Dev Drive, criar o espelhamento e criar o modelo de pastas. Ainda não é spec. O par de discos do espelho continua em aberto.
+
 ## 2026-12-20 — specs 08 e 09 em done
 
 As specs 08 e 09 foram para `specs/done/`. O código das duas já estava feito. O CCIA de 2026-12-13 registra o mini-repo real no `mayte` e `repols template path` apontando para `core/template`. O `auditoria` aparece no CCIA no `browse` e na regra do CCIA. Continua pendente rodar `package.sh` e instalar o pacote numa máquina.
