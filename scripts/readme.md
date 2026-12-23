@@ -19,6 +19,7 @@ Scripts essenciais do produto (build/run/pack/install) vivem em `core/scripts/`,
 | `validation/` | Checagens estruturais e auditoria (repo) |
 | `automation/` | Tarefas repetíveis do repositório |
 | `maintenance/` | Limpeza e reparo do repositório |
+| `infra/` | Scripts deste host, fora do produto. O volume `R:` está em `infra/repo-disks/` |
 
 ## Normas
 
