@@ -36,6 +36,26 @@ pub struct Config {
     /// Nota do usuário, por caminho do repositório.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub user_notes: BTreeMap<String, String>,
+    /// Backup de cada repositório, por caminho.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub backups: BTreeMap<String, BackupEntry>,
+    /// Pasta dos repositórios arquivados.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub archive_path: Option<PathBuf>,
+    /// Caminho de origem de cada repositório arquivado, chaveado pelo caminho atual.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub archives: BTreeMap<String, PathBuf>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BackupEntry {
+    pub dest: PathBuf,
+    #[serde(default)]
+    pub delete_missing: bool,
+    #[serde(default)]
+    pub paused: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_ok: Option<String>,
 }
 
 impl Default for Config {
@@ -49,6 +69,9 @@ impl Default for Config {
             opener_paths: BTreeMap::new(),
             lang: None,
             user_notes: BTreeMap::new(),
+            backups: BTreeMap::new(),
+            archive_path: None,
+            archives: BTreeMap::new(),
         }
     }
 }
@@ -100,6 +123,8 @@ impl Config {
         let removed = self.repos.len() != before;
         if removed {
             self.clear_user_note(path);
+            self.clear_backup(path);
+            self.clear_archive(path);
         }
         removed
     }
@@ -163,6 +188,93 @@ impl Config {
 
     pub fn clear_template(&mut self) {
         self.template = None;
+    }
+
+    pub fn backup(&self, path: &Path) -> Option<&BackupEntry> {
+        let wanted = plain_path(path.to_path_buf());
+        self.backups
+            .iter()
+            .find(|(key, _)| same_path(Path::new(key), &wanted))
+            .map(|(_, value)| value)
+    }
+
+    pub fn backup_mut(&mut self, path: &Path) -> Option<&mut BackupEntry> {
+        let wanted = plain_path(path.to_path_buf());
+        let key = self
+            .backups
+            .keys()
+            .find(|key| same_path(Path::new(key), &wanted))
+            .cloned()?;
+        self.backups.get_mut(&key)
+    }
+
+    pub fn set_backup(&mut self, path: &Path, entry: BackupEntry) {
+        self.clear_backup(path);
+        let key = plain_path(path.to_path_buf()).to_string_lossy().into_owned();
+        self.backups.insert(key, entry);
+    }
+
+    pub fn clear_backup(&mut self, path: &Path) {
+        let wanted = plain_path(path.to_path_buf());
+        self.backups.retain(|key, _| !same_path(Path::new(key), &wanted));
+    }
+
+    pub fn is_archived(&self, path: &Path) -> bool {
+        self.archive_origin(path).is_some()
+    }
+
+    pub fn archive_origin(&self, path: &Path) -> Option<&PathBuf> {
+        let wanted = plain_path(path.to_path_buf());
+        self.archives
+            .iter()
+            .find(|(key, _)| same_path(Path::new(key), &wanted))
+            .map(|(_, origin)| origin)
+    }
+
+    pub fn set_archived(&mut self, current: &Path, origin: &Path) {
+        self.clear_archive(current);
+        let key = plain_path(current.to_path_buf()).to_string_lossy().into_owned();
+        self.archives.insert(key, plain_path(origin.to_path_buf()));
+    }
+
+    pub fn clear_archive(&mut self, path: &Path) {
+        let wanted = plain_path(path.to_path_buf());
+        self.archives.retain(|key, _| !same_path(Path::new(key), &wanted));
+    }
+
+    pub fn relocate(&mut self, from: &Path, to: &Path) {
+        let from = plain_path(from.to_path_buf());
+        let to = plain_path(to.to_path_buf());
+        for repo in &mut self.repos {
+            if same_path(repo, &from) {
+                *repo = to.clone();
+            }
+        }
+        if let Some(note) = self.user_notes.iter().find(|(key, _)| same_path(Path::new(key), &from)).map(|(_, value)| value.clone()) {
+            self.clear_user_note(&from);
+            self.set_user_note(&to, &note);
+        }
+        if let Some(entry) = self.backup(&from).cloned() {
+            self.clear_backup(&from);
+            self.set_backup(&to, entry);
+        }
+        if let Some(origin) = self.archive_origin(&from).cloned() {
+            self.clear_archive(&from);
+            self.set_archived(&to, &origin);
+        }
+        for item in &mut self.template_declined {
+            if same_path(&item.path, &from) {
+                item.path = to.clone();
+            }
+        }
+    }
+
+    pub fn live_repos(&self) -> Vec<PathBuf> {
+        self.repos.iter().filter(|path| !self.is_archived(path)).cloned().collect()
+    }
+
+    pub fn archived_repos(&self) -> Vec<PathBuf> {
+        self.repos.iter().filter(|path| self.is_archived(path)).cloned().collect()
     }
 }
 
@@ -268,6 +380,9 @@ mod tests {
         assert!(loaded.opener_paths.is_empty());
         assert!(loaded.lang.is_none());
         assert!(loaded.user_notes.is_empty());
+        assert!(loaded.backups.is_empty());
+        assert!(loaded.archive_path.is_none());
+        assert!(loaded.archives.is_empty());
         assert_eq!(loaded.repos, vec![PathBuf::from("D:/proj/a")]);
     }
 

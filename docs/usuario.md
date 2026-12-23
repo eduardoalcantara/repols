@@ -14,7 +14,7 @@ No terminal fica uma linha em branco antes do prompt. Fora do terminal, o fim do
 
 `repols list` mostra os repositórios registrados, do mais recente para o mais antigo. Não consulta a rede. `repols list --fetch` consulta.
 
-A linha tem, nesta ordem: data e hora, letra do disco no Windows, nome, status, git, barras de tasks. Há um espaço a mais entre data+nome e status, e entre status e git. Entre o git e as barras fica um espaço.
+A linha tem, nesta ordem: data e hora, sigla `BK`, letra do disco no Windows, nome, status, git, barras de tasks. Há um espaço a mais entre data+nome e status, e entre status e git. Entre o git e as barras fica um espaço. `BK` cinza é sem backup, verde em dia, vermelho atrasado, amarelo pausado. A legenda inclui `BK backup`.
 
 A última linha da lista explica as siglas: `GH`, `GL`, `G2`, `GX`, `G!`, `R:!`, `R:`, `L:`, `-`, `*`. Quando o template está instalado, entra uma sigla depois do git: `T` em dia, `T^` atrasado ou entregue, `T?` sem versão, `T!` não usa. `T^` e `T?` ficam amarelos. A legenda diz `T template up to date, T^ outdated, T? no version, T! not used`.
 
@@ -69,6 +69,22 @@ Um editor que o repols não conhece entra do mesmo jeito: `repols open atom --pa
 `repols note <repo> <texto>` grava a nota do usuário daquele repositório. O texto novo substitui o anterior. A nota fica no `repols.json`, fora do `.managed-repo`. O alvo é o mesmo do `view`.
 
 Sem texto, o terminal pede a nota. Enter sem nada, se já existir nota, pergunta se apaga a anterior. O menu é `Exit`, `No`, `Yes`. `repols note <repo> --clear` apaga sem perguntar. `--quiet`, ou a falta de terminal, não pergunta: sem texto, imprime a nota atual.
+
+## archive
+
+`repols archive` lista os repositórios arquivados, com as mesmas colunas do `list`. `repols archive <repo>` move o repo para a pasta de arquivados e o tira do `list`. Sem pasta gravada, o terminal pede o caminho. A confirmação é `Do you confirm to send {repo} to the archive folder?`. `--force` arquiva sem perguntar. `--quiet` sem `--force` não move.
+
+`repols archive --path <pasta>` grava a pasta. `repols archive <repo> --unarchive` devolve o repo ao caminho de origem. Se esse caminho estiver ocupado, o comando para.
+
+Se houver arquivado, o `list` termina com `there are more {n} repo{s} archived not shown in this list.`
+
+## backup
+
+`repols backup <repo>` copia o repositório gerenciado para a pasta gravada. Sem configuração, o terminal pede o caminho, cria `.bkpignore` com `.venv/`, `target/`, `dist/` e `build/`, pergunta se apaga no destino o que saiu da fonte, e se configura os filhos. `.git` e `node_modules` não entram. O pai não copia a pasta de um filho.
+
+`repols backup <repo> --path <pasta>` grava o destino. `--unregister` tira a configuração e deixa a pasta. `--pause` e `--continue` pausam e retomam. `--all` atualiza os backups configurados que não estão pausados. `--quiet` não pergunta. Filho novo sem `--force` gera `WARN` e fica de fora.
+
+No Windows, `repols backup schedule on` agenda `repols backup --all` no bloqueio da estação. `schedule off` remove essa tarefa.
 
 ## template
 

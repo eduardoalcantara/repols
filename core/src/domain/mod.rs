@@ -86,6 +86,8 @@ pub struct ManagedRepo {
     pub updated_at: Option<String>,
     /// Sigla de template. Ausente quando o repols não achou o template, ou na linha `NOT FOUND`.
     pub template: Option<TemplateSigil>,
+    /// Estado do backup. Ausente na linha `NOT FOUND`.
+    pub backup: Option<crate::backup::BackupState>,
 }
 
 /// Sigla da coluna de template na lista.

@@ -244,6 +244,50 @@ s! {
     key_started => KEY_STARTED,
     key_finished => KEY_FINISHED,
     key_duration => KEY_DURATION,
+    key_backup => KEY_BACKUP,
+    backup_legend => BACKUP_LEGEND,
+    help_archive => HELP_ARCHIVE,
+    help_archive_path => HELP_ARCHIVE_PATH,
+    help_archive_unarchive => HELP_ARCHIVE_UNARCHIVE,
+    help_archive_quiet => HELP_ARCHIVE_QUIET,
+    help_archive_force => HELP_ARCHIVE_FORCE,
+    archive_path_prompt => ARCHIVE_PATH_PROMPT,
+    archive_path_missing => ARCHIVE_PATH_MISSING,
+    archive_path_saved => ARCHIVE_PATH_SAVED,
+    archive_empty => ARCHIVE_EMPTY,
+    archive_quiet_force => ARCHIVE_QUIET_FORCE,
+    archive_unarchive_path => ARCHIVE_UNARCHIVE_PATH,
+    help_backup => HELP_BACKUP,
+    help_backup_path => HELP_BACKUP_PATH,
+    help_backup_all => HELP_BACKUP_ALL,
+    help_backup_unregister => HELP_BACKUP_UNREGISTER,
+    help_backup_pause => HELP_BACKUP_PAUSE,
+    help_backup_continue => HELP_BACKUP_CONTINUE,
+    help_backup_include => HELP_BACKUP_INCLUDE,
+    help_backup_no_include => HELP_BACKUP_NO_INCLUDE,
+    help_backup_delete => HELP_BACKUP_DELETE,
+    help_backup_no_delete => HELP_BACKUP_NO_DELETE,
+    help_backup_quiet => HELP_BACKUP_QUIET,
+    help_backup_force => HELP_BACKUP_FORCE,
+    backup_path_prompt => BACKUP_PATH_PROMPT,
+    backup_created_ignore => BACKUP_CREATED_IGNORE,
+    backup_delete_missing => BACKUP_DELETE_MISSING,
+    backup_include_children => BACKUP_INCLUDE_CHILDREN,
+    backup_child_empty => BACKUP_CHILD_EMPTY,
+    backup_run_now => BACKUP_RUN_NOW,
+    backup_schedule_ask => BACKUP_SCHEDULE_ASK,
+    backup_schedule_on => BACKUP_SCHEDULE_ON,
+    backup_schedule_off => BACKUP_SCHEDULE_OFF,
+    backup_schedule_windows => BACKUP_SCHEDULE_WINDOWS,
+    backup_schedule_failed => BACKUP_SCHEDULE_FAILED,
+    backup_needs_repo => BACKUP_NEEDS_REPO,
+    backup_all_with_repo => BACKUP_ALL_WITH_REPO,
+    backup_pause_continue => BACKUP_PAUSE_CONTINUE,
+    backup_unregister_conflict => BACKUP_UNREGISTER_CONFLICT,
+    backup_children_conflict => BACKUP_CHILDREN_CONFLICT,
+    backup_delete_conflict => BACKUP_DELETE_CONFLICT,
+    backup_none => BACKUP_NONE,
+    backup_schedule_usage => BACKUP_SCHEDULE_USAGE,
     management_prompt => MANAGEMENT_PROMPT,
     template_prompt => TEMPLATE_PROMPT,
     no_status => NO_STATUS,
@@ -332,6 +376,31 @@ fwd!(copied_to(path: &str) -> String);
 fwd!(config_created(path: &str) -> String);
 fwd!(template_downloaded(path: &str) -> String);
 fwd!(template_download_failed(error: &str) -> String);
+fwd!(backup_child_path(path: &str) -> String);
+fwd!(backup_child_unmanaged(path: &str) -> String);
+fwd!(backup_child_run(path: &str) -> String);
+fwd!(backup_missing(path: &str) -> String);
+fwd!(backup_path_saved(path: &str) -> String);
+fwd!(backup_updated(path: &str) -> String);
+fwd!(backup_paused(path: &str) -> String);
+fwd!(backup_continued(path: &str) -> String);
+fwd!(backup_unregistered(path: &str) -> String);
+fwd!(backup_dest_changed(path: &str, file: &str) -> String);
+fwd!(backup_child_quiet(path: &str) -> String);
+fwd!(backup_dest_failed(path: &str, error: &str) -> String);
+fwd!(backup_active_view(dest: &str) -> String);
+fwd!(backup_outdated_view(dest: &str) -> String);
+fwd!(backup_paused_view(dest: &str) -> String);
+fwd!(archive_confirm(repo: &str) -> String);
+fwd!(archive_path_failed(path: &str, error: &str) -> String);
+fwd!(archive_already(repo: &str) -> String);
+fwd!(archive_done(repo: &str) -> String);
+fwd!(archive_restore_confirm(repo: &str) -> String);
+fwd!(archive_restored(repo: &str) -> String);
+fwd!(archive_not_archived(repo: &str) -> String);
+fwd!(archive_origin_busy(path: &str) -> String);
+fwd!(archive_move_failed(path: &str, error: &str) -> String);
+fwd!(archive_hidden(count: usize) -> String);
 fwd!(could_not_copy(error: &str) -> String);
 fwd!(terminal(error: &str) -> String);
 fwd!(read_answer(error: &str) -> String);

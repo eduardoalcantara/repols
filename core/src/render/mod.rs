@@ -60,6 +60,10 @@ pub fn render_marked(repos: &[ManagedRepo], layout: Layout, updates: &[PathBuf])
         out.push_str(", ");
         out.push_str(crate::text::template_legend());
     }
+    if repos.iter().any(|repo| repo.backup.is_some()) {
+        out.push_str(", ");
+        out.push_str(crate::text::backup_legend());
+    }
     out.push('\n');
     out
 }
@@ -210,11 +214,11 @@ fn render_row(
     mark_name: bool,
 ) -> String {
     let not_found = matches!(repo.status, RepoStatus::NotFound);
-    let plain_prefix = prefix(repo, name_width, layout.show_drive);
+    let plain_prefix = prefix(repo, name_width, layout.show_drive, false);
     let prefix = if mark_name && layout.color && !not_found {
         paint_name_suffix(&plain_prefix, &repo.name, name_width)
     } else {
-        plain_prefix.clone()
+        prefix(repo, name_width, layout.show_drive, layout.color)
     };
     let git = if not_found { String::new() } else { git_text(&repo.git) };
     let sigil = template_sigil(repo, not_found, layout.color);
@@ -273,15 +277,28 @@ fn paint_name_suffix(plain: &str, name: &str, name_width: usize) -> String {
     )
 }
 
-fn prefix(repo: &ManagedRepo, name_width: usize, show_drive: bool) -> String {
+fn prefix(repo: &ManagedRepo, name_width: usize, show_drive: bool, color: bool) -> String {
     let when = format_when(repo.updated_at.as_deref());
     let name = pad_right(&repo.name, name_width);
+    let backup = backup_sigil(repo, matches!(repo.status, RepoStatus::NotFound), color);
+    let stamp = if backup.is_empty() {
+        when
+    } else {
+        format!("{when} {backup}")
+    };
     if show_drive {
         let drive = drive_label(&repo.path).unwrap_or_else(|| "  ".to_string());
-        format!("{when} {drive} {name}")
+        format!("{stamp} {drive} {name}")
     } else {
-        format!("{when} {name}")
+        format!("{stamp} {name}")
     }
+}
+
+fn backup_sigil(repo: &ManagedRepo, not_found: bool, color: bool) -> String {
+    let Some(state) = repo.backup.filter(|_| !not_found) else {
+        return String::new();
+    };
+    paint(state.sigil(), state.color(), color)
 }
 
 pub(crate) fn format_when(raw: Option<&str>) -> String {
@@ -539,6 +556,7 @@ mod tests {
             status,
             updated_at: updated_at.map(str::to_string),
             template: None,
+            backup: None,
         }
     }
 

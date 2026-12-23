@@ -1,5 +1,7 @@
 //! Biblioteca do repols. O binário só chama [`cli::run`].
 
+pub mod archive;
+pub mod backup;
 pub mod bootstrap;
 pub mod browse;
 pub mod cli;

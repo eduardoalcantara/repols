@@ -153,6 +153,72 @@ pub enum Command {
         /// en or pt-br. Without it, asks.
         code: Option<String>,
     },
+    /// Lists archived repositories, or moves one to the archive folder.
+    Archive {
+        /// Name or path of the repository.
+        target: Option<String>,
+        /// Sets or changes the archive folder.
+        #[arg(long, value_name = "FOLDER", num_args = 0..=1, default_missing_value = "")]
+        path: Option<String>,
+        /// Restores the repository to its original path.
+        #[arg(long)]
+        unarchive: bool,
+        /// Does not ask.
+        #[arg(long)]
+        quiet: bool,
+        /// Archives or restores without asking.
+        #[arg(long)]
+        force: bool,
+    },
+    /// Copies a managed repository to a backup folder.
+    Backup {
+        /// Name or path of the repository.
+        target: Option<String>,
+        /// Sets or changes the backup folder.
+        #[arg(long, value_name = "FOLDER")]
+        path: Option<String>,
+        /// Updates every configured backup that is not paused.
+        #[arg(long)]
+        all: bool,
+        /// Removes the backup configuration.
+        #[arg(long)]
+        unregister: bool,
+        /// Pauses this backup.
+        #[arg(long)]
+        pause: bool,
+        /// Resumes this backup.
+        #[arg(long = "continue")]
+        resume: bool,
+        /// Configures backup for child repositories.
+        #[arg(long)]
+        include_children: bool,
+        /// Does not configure child repositories.
+        #[arg(long)]
+        no_include_children: bool,
+        /// Deletes destination files that left the source.
+        #[arg(long)]
+        delete_missing: bool,
+        /// Keeps destination files that left the source.
+        #[arg(long)]
+        no_delete_missing: bool,
+        /// Does not ask.
+        #[arg(long)]
+        quiet: bool,
+        /// With --quiet, registers a new child with the filled path.
+        #[arg(long)]
+        force: bool,
+        #[command(subcommand)]
+        action: Option<BackupCommand>,
+    },
+}
+
+#[derive(Debug, Subcommand)]
+pub enum BackupCommand {
+    /// Turns the Windows lock schedule on or off.
+    Schedule {
+        /// on or off.
+        state: String,
+    },
 }
 
 #[derive(Debug, Subcommand)]
@@ -248,12 +314,14 @@ pub fn run() -> Result<(), String> {
             let (mut repos, missing, outdated) = {
                 let _dots = render::Dots::start();
                 let config = Config::load()?;
-                let missing = config.missing();
-                let outdated = outdated_repos(&config.repos);
-                let present: Vec<_> = config.repos.iter().filter(|path| path.join(".managed-repo").is_file()).cloned().collect();
+                let live = config.live_repos();
+                let missing: Vec<_> = live.iter().filter(|path| !path.join(".managed-repo").is_file()).cloned().collect();
+                let outdated = outdated_repos(&live);
+                let present: Vec<_> = live.iter().filter(|path| path.join(".managed-repo").is_file()).cloned().collect();
                 let mut repos = load_all(&present, fetch);
                 repos.extend(missing.iter().map(|path| collect::not_found(path)));
                 attach_template(&mut repos)?;
+                attach_backup(&mut repos, &config);
                 (repos, missing, outdated)
             };
             render::sort_repos(&mut repos, &sort);
@@ -263,6 +331,10 @@ pub fn run() -> Result<(), String> {
                 show_drive: cfg!(windows),
             };
             print!("{}", render::render_marked(&repos, layout, &update_paths(&outdated)));
+            let archived = Config::load().map(|config| crate::archive::archived_count(&config)).unwrap_or(0);
+            if archived > 0 {
+                println!("{}", crate::text::archive_hidden(archived));
+            }
             let ask = io::stdout().is_terminal();
             if review_missing(&missing, color, ask)? {
                 let (_proceed, updated) = review_updates(&outdated, color, ask)?;
@@ -291,6 +363,39 @@ pub fn run() -> Result<(), String> {
         Some(Command::Note { target, text, clear, quiet }) => {
             crate::note::run(&target, &text, clear, quiet, color, &Config::path())
         }
+        Some(Command::Archive { target, path, unarchive, quiet, force }) => {
+            run_archive(target, path, unarchive, quiet, force, color)
+        }
+        Some(Command::Backup {
+            target,
+            path,
+            all,
+            unregister,
+            pause,
+            resume,
+            include_children,
+            no_include_children,
+            delete_missing,
+            no_delete_missing,
+            quiet,
+            force,
+            action,
+        }) => run_backup(
+            target,
+            path,
+            all,
+            unregister,
+            pause,
+            resume,
+            include_children,
+            no_include_children,
+            delete_missing,
+            no_delete_missing,
+            quiet,
+            force,
+            action,
+            color,
+        ),
     }
 }
 
@@ -391,6 +496,25 @@ fn localized_help() -> String {
     ]);
     cmd = help_sub(cmd, "lang", crate::text::help_lang(), &[
         ("code", crate::text::help_lang_code()),
+    ]);
+    cmd = help_sub(cmd, "archive", crate::text::help_archive(), &[
+        ("path", crate::text::help_archive_path()),
+        ("unarchive", crate::text::help_archive_unarchive()),
+        ("quiet", crate::text::help_archive_quiet()),
+        ("force", crate::text::help_archive_force()),
+    ]);
+    cmd = help_sub(cmd, "backup", crate::text::help_backup(), &[
+        ("path", crate::text::help_backup_path()),
+        ("all", crate::text::help_backup_all()),
+        ("unregister", crate::text::help_backup_unregister()),
+        ("pause", crate::text::help_backup_pause()),
+        ("resume", crate::text::help_backup_continue()),
+        ("include_children", crate::text::help_backup_include()),
+        ("no_include_children", crate::text::help_backup_no_include()),
+        ("delete_missing", crate::text::help_backup_delete()),
+        ("no_delete_missing", crate::text::help_backup_no_delete()),
+        ("quiet", crate::text::help_backup_quiet()),
+        ("force", crate::text::help_backup_force()),
     ]);
     cmd = cmd.mut_subcommand("template", |mut sub| {
         sub = sub.about(crate::text::help_template());
@@ -838,6 +962,7 @@ fn run_view(
                 width: render::terminal_width(),
                 template_in_use,
                 user_notes: config.user_note(&path).to_string(),
+                backup: crate::backup::view_line(&config, &path),
             },
         );
         (text, missing)
@@ -860,6 +985,152 @@ fn run_view(
         review_missing(std::slice::from_ref(&path), color, ask)?;
     }
     // A ficha termina na última linha de conteúdo. No terminal, esta quebra é a linha em branco antes do prompt.
+    if io::stdout().is_terminal() {
+        println!();
+    }
+    Ok(())
+}
+
+fn run_archive(
+    target: Option<String>,
+    path: Option<String>,
+    unarchive: bool,
+    quiet: bool,
+    force: bool,
+    color: bool,
+) -> Result<(), String> {
+    let path_flag = path.is_some();
+    if target.is_none() && !path_flag {
+        return list_archived(color);
+    }
+    crate::archive::run(crate::archive::Request {
+        target: target.as_deref(),
+        path: path.as_deref(),
+        path_flag,
+        unarchive,
+        force,
+        quiet,
+        color,
+        config_path: &Config::path(),
+    })?;
+    if io::stdout().is_terminal() {
+        println!();
+    }
+    Ok(())
+}
+
+fn list_archived(color: bool) -> Result<(), String> {
+    let config = Config::load()?;
+    let archived = config.archived_repos();
+    if archived.is_empty() {
+        println!("{}", crate::text::archive_empty());
+        if io::stdout().is_terminal() {
+            println!();
+        }
+        return Ok(());
+    }
+    let missing: Vec<_> = archived.iter().filter(|path| !path.join(".managed-repo").is_file()).cloned().collect();
+    let present: Vec<_> = archived.iter().filter(|path| path.join(".managed-repo").is_file()).cloned().collect();
+    let mut repos = load_all(&present, false);
+    repos.extend(missing.iter().map(|path| collect::not_found(path)));
+    attach_template(&mut repos)?;
+    attach_backup(&mut repos, &config);
+    render::sort_repos(&mut repos, "updated");
+    let layout = Layout {
+        width: render::terminal_width(),
+        color,
+        show_drive: cfg!(windows),
+    };
+    print!("{}", render::render_marked(&repos, layout, &[]));
+    if io::stdout().is_terminal() {
+        println!();
+    }
+    Ok(())
+}
+
+fn attach_backup(repos: &mut [crate::domain::ManagedRepo], config: &Config) {
+    for repo in repos {
+        if matches!(repo.status, crate::domain::RepoStatus::NotFound) {
+            continue;
+        }
+        repo.backup = Some(crate::backup::state_of(config, &repo.path));
+    }
+}
+
+fn run_backup(
+    target: Option<String>,
+    path: Option<String>,
+    all: bool,
+    unregister: bool,
+    pause: bool,
+    resume: bool,
+    include_children: bool,
+    no_include_children: bool,
+    delete_missing: bool,
+    no_delete_missing: bool,
+    quiet: bool,
+    force: bool,
+    action: Option<BackupCommand>,
+    color: bool,
+) -> Result<(), String> {
+    if include_children && no_include_children {
+        return Err(crate::text::backup_children_conflict().to_string());
+    }
+    if delete_missing && no_delete_missing {
+        return Err(crate::text::backup_delete_conflict().to_string());
+    }
+    let schedule = match action {
+        Some(BackupCommand::Schedule { state }) => {
+            if target.is_some()
+                || all
+                || path.is_some()
+                || unregister
+                || pause
+                || resume
+                || include_children
+                || no_include_children
+                || delete_missing
+                || no_delete_missing
+            {
+                return Err(crate::text::backup_schedule_usage().to_string());
+            }
+            match state.as_str() {
+                "on" => Some(true),
+                "off" => Some(false),
+                _ => return Err(crate::text::backup_schedule_usage().to_string()),
+            }
+        }
+        None => None,
+    };
+    let include = if include_children {
+        Some(true)
+    } else if no_include_children {
+        Some(false)
+    } else {
+        None
+    };
+    let delete = if delete_missing {
+        Some(true)
+    } else if no_delete_missing {
+        Some(false)
+    } else {
+        None
+    };
+    crate::backup::run(crate::backup::Request {
+        target: target.as_deref(),
+        dest: path.as_deref(),
+        all,
+        unregister,
+        pause,
+        resume,
+        include_children: include,
+        delete_missing: delete,
+        force,
+        quiet,
+        schedule,
+        color,
+        config_path: &Config::path(),
+    })?;
     if io::stdout().is_terminal() {
         println!();
     }
@@ -1342,6 +1613,8 @@ mod tests {
         assert!(help.contains("open"));
         assert!(help.contains("show"));
         assert!(help.contains("repo"));
+        assert!(help.contains("backup"));
+        assert!(help.contains("archive"));
         assert!(help.contains("--no-color"));
         assert!(help.ends_with('\n'));
         assert!(!help.ends_with("\n\n"));

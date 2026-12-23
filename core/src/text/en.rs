@@ -171,6 +171,50 @@ pub const KEY_LLM: &str = "llm";
 pub const KEY_STARTED: &str = "started";
 pub const KEY_FINISHED: &str = "finished";
 pub const KEY_DURATION: &str = "duration";
+pub const KEY_BACKUP: &str = "backup";
+pub const BACKUP_LEGEND: &str = "BK backup: none, current, outdated, paused";
+pub const HELP_ARCHIVE: &str = "Lists archived repositories, or moves one to the archive folder.";
+pub const HELP_ARCHIVE_PATH: &str = "Sets or changes the archive folder.";
+pub const HELP_ARCHIVE_UNARCHIVE: &str = "Restores the repository to its original path.";
+pub const HELP_ARCHIVE_QUIET: &str = "Does not ask.";
+pub const HELP_ARCHIVE_FORCE: &str = "Archives or restores without asking.";
+pub const ARCHIVE_PATH_PROMPT: &str = "Archive path: ";
+pub const ARCHIVE_PATH_MISSING: &str = "archive path is not set. Use --path.";
+pub const ARCHIVE_PATH_SAVED: &str = "Archive path saved.";
+pub const ARCHIVE_EMPTY: &str = "No archived repositories.";
+pub const ARCHIVE_QUIET_FORCE: &str = "--quiet requires --force.";
+pub const ARCHIVE_UNARCHIVE_PATH: &str = "--unarchive cannot be used with --path";
+pub const HELP_BACKUP: &str = "Copies a managed repository to a backup folder.";
+pub const HELP_BACKUP_PATH: &str = "Sets or changes the backup folder.";
+pub const HELP_BACKUP_ALL: &str = "Updates every configured backup that is not paused.";
+pub const HELP_BACKUP_UNREGISTER: &str = "Removes the backup configuration. The destination folder stays.";
+pub const HELP_BACKUP_PAUSE: &str = "Pauses this backup.";
+pub const HELP_BACKUP_CONTINUE: &str = "Resumes this backup.";
+pub const HELP_BACKUP_INCLUDE: &str = "Configures backup for child repositories.";
+pub const HELP_BACKUP_NO_INCLUDE: &str = "Does not configure child repositories.";
+pub const HELP_BACKUP_DELETE: &str = "Deletes destination files that left the source.";
+pub const HELP_BACKUP_NO_DELETE: &str = "Keeps destination files that left the source.";
+pub const HELP_BACKUP_QUIET: &str = "Does not ask.";
+pub const HELP_BACKUP_FORCE: &str = "With --quiet, registers a new child with the filled path.";
+pub const BACKUP_PATH_PROMPT: &str = "Backup path: ";
+pub const BACKUP_CREATED_IGNORE: &str = "Created .bkpignore. You can edit it with the same rules as .gitignore.";
+pub const BACKUP_DELETE_MISSING: &str = "Delete backup files that are no longer in the repository?";
+pub const BACKUP_INCLUDE_CHILDREN: &str = "Configure backup for child repositories?";
+pub const BACKUP_CHILD_EMPTY: &str = "Child backup path cannot be empty.";
+pub const BACKUP_RUN_NOW: &str = "Run backup now?";
+pub const BACKUP_SCHEDULE_ASK: &str = "Schedule backup --all when Windows locks?";
+pub const BACKUP_SCHEDULE_ON: &str = "Backup schedule on Windows lock is on.";
+pub const BACKUP_SCHEDULE_OFF: &str = "Backup schedule on Windows lock is off.";
+pub const BACKUP_SCHEDULE_WINDOWS: &str = "Backup schedule is available on Windows.";
+pub const BACKUP_SCHEDULE_FAILED: &str = "Could not change the Windows backup task.";
+pub const BACKUP_NEEDS_REPO: &str = "provide a repository or --all";
+pub const BACKUP_ALL_WITH_REPO: &str = "--all does not take a repository";
+pub const BACKUP_PAUSE_CONTINUE: &str = "--pause and --continue cannot be used together";
+pub const BACKUP_UNREGISTER_CONFLICT: &str = "--unregister cannot be used with --path, --pause or --continue";
+pub const BACKUP_CHILDREN_CONFLICT: &str = "--include-children and --no-include-children cannot be used together";
+pub const BACKUP_DELETE_CONFLICT: &str = "--delete-missing and --no-delete-missing cannot be used together";
+pub const BACKUP_NONE: &str = "none";
+pub const BACKUP_SCHEDULE_USAGE: &str = "schedule does not take a repository or another backup flag";
 pub const MANAGEMENT_PROMPT: &str = "\
 Copy this prompt into the AI of each updated repository:
 
@@ -512,3 +556,80 @@ pub fn read_answer(error: &str) -> String {
 }
 
 pub const NO_STATUS: &str = "no status";
+
+pub fn backup_child_path(path: &str) -> String {
+    format!("Backup path for {path}: ")
+}
+pub fn backup_child_unmanaged(path: &str) -> String {
+    format!("{path} is not managed. Backup only applies to managed repositories.")
+}
+pub fn backup_child_run(path: &str) -> String {
+    format!("Run backup for {path} now?")
+}
+pub fn backup_missing(path: &str) -> String {
+    format!("{path} has no backup path. Use --path.")
+}
+pub fn backup_path_saved(path: &str) -> String {
+    format!("{path}: backup path saved.")
+}
+pub fn backup_updated(path: &str) -> String {
+    format!("{path}: backup updated.")
+}
+pub fn backup_paused(path: &str) -> String {
+    format!("{path}: backup paused.")
+}
+pub fn backup_continued(path: &str) -> String {
+    format!("{path}: backup continued.")
+}
+pub fn backup_unregistered(path: &str) -> String {
+    format!("{path}: backup unregistered.")
+}
+pub fn backup_dest_changed(path: &str, file: &str) -> String {
+    format!("WARN {path}: {file} changed in the backup destination and was overwritten.")
+}
+pub fn backup_child_quiet(path: &str) -> String {
+    format!("WARN {path}: child repository has no backup configuration.")
+}
+pub fn backup_dest_failed(path: &str, error: &str) -> String {
+    format!("cannot create {path}: {error}")
+}
+pub fn backup_active_view(dest: &str) -> String {
+    format!("active {dest}")
+}
+pub fn backup_outdated_view(dest: &str) -> String {
+    format!("outdated {dest}")
+}
+pub fn backup_paused_view(dest: &str) -> String {
+    format!("paused {dest}")
+}
+pub fn archive_confirm(repo: &str) -> String {
+    format!("Do you confirm to send {repo} to the archive folder?")
+}
+pub fn archive_path_failed(path: &str, error: &str) -> String {
+    format!("cannot create {path}: {error}")
+}
+pub fn archive_already(repo: &str) -> String {
+    format!("{repo} is already archived.")
+}
+pub fn archive_done(repo: &str) -> String {
+    format!("{repo} archived.")
+}
+pub fn archive_restore_confirm(repo: &str) -> String {
+    format!("Restore {repo} from the archive?")
+}
+pub fn archive_restored(repo: &str) -> String {
+    format!("{repo} restored.")
+}
+pub fn archive_not_archived(repo: &str) -> String {
+    format!("{repo} is not archived.")
+}
+pub fn archive_origin_busy(path: &str) -> String {
+    format!("{path} already exists.")
+}
+pub fn archive_move_failed(path: &str, error: &str) -> String {
+    format!("cannot move {path}: {error}")
+}
+pub fn archive_hidden(count: usize) -> String {
+    let s = if count == 1 { "" } else { "s" };
+    format!("there are more {count} repo{s} archived not shown in this list.")
+}
