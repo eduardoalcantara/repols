@@ -2,6 +2,14 @@
 
 Entrada nova no topo.
 
+## 2026-12-23 — release do `repols` 0.4.0
+
+`core/scripts/build.ps1` gerou `core/target/release/repols.exe`. A ajuda lista `archive` e `backup`. `repols archive` no release respondeu que não há repositório arquivado.
+
+## 2026-12-23 — spec 12: árvore em `R:` e cache do pnpm
+
+`create-disk-folders.ps1` criou `R:\repos\` e `R:\resources\`. `configure-cache-folders.ps1` gravou `storeDir` e `cacheDir` do pnpm em `R:\resources\cache\`. O script saiu com `FAIL` na conferência: `pnpm store path` devolve `R:\resources\cache\pnpm-store\v11`. O release do `repols` em `core/target/release/repols.exe` continua o de 2026-12-16, sem `archive` e sem `backup`.
+
 ## 2026-12-22 — spec 12: scripts do volume, sem formatar
 
 Os scripts `create-disks.ps1`, `create-disk-folders.ps1` e `configure-cache-folders.ps1` estão em `scripts/infra/repo-disks/`. O ensaio listou os dois Samsung, recusou `--quiet` sem `--force` e parou pasta e cache sem `R:`. Os discos continuam RAW. A formatação espera confirmação nova.

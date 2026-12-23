@@ -570,3 +570,131 @@ O comando copia o repositório gerenciado, grava a configuração no `repols.jso
 Os três scripts estão em `scripts/infra/repo-disks/`. O ensaio listou os dois Samsung (`MZAMX512HCLV-00BL2` e `MZVL2512HCJQ-00BH1`), o Kingston ficou de fora, `--quiet` sem `--force` não formatou, e os scripts de pasta e de cache pararam porque `R:` não existe. Os dois Samsung continuam RAW. A formatação espera confirmação nova, porque apaga os discos.
 
 Nada foi commitado.
+
+## Turno 24 — 2026-12-23 00:11 (hpz2)
+
+### Prompt
+Houve erro na execução do script:
+```
+SAMSUNG MZAMX512HCLV-00BL2 0025_387A_51B0_544E. 512110190592 Healthy
+SAMSUNG MZVL2512HCJQ-00BH1 0025_38BA_41B0_DE6A. 512110190592 Healthy
+This will erase both repository disks and create R:.
+Create the repository volume? 0 = no, 1 = yes
+1
+Format-Volume: D:\proj\infra-local\core\tool\repols\scripts\infra\repo-disks\create-disks.ps1:263:1
+Line |
+ 263 |  Format-Volume -Partition $partition -FileSystem ReFS -NewFileSystemLa …
+     |  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | The specified file system is not supported Activity ID: {2366a834-9274-0011-11aa-66237492dd01}
+OK R: Repository created.
+OK letter=R label=Repository fs=ReFS
+```
+Vi no manual do Dev Drive que existem duas formas de fazer, direto no disco e como disco virtual - sendo que o disco virtual é menos performático. Qual dos dois você escolheu?
+
+### Resposta
+Escolhi o caminho da partição no disco, o mais direto. O script não cria arquivo `.vhd` nem `.vhdx`.
+
+O que existe agora é o espelho do Storage Spaces: o pool `Repository` junta os dois Samsung e apresenta o disco 3 `Repository`, `BusType Spaces`. Em cima desse disco há uma partição GPT com a letra `R:`. Isso é o volume do espelho, não o Dev Drive em disco virtual do manual. O disco virtual do Dev Drive seria um arquivo VHD hospedado em outra unidade, e esse caminho ficou de fora.
+
+O erro veio da primeira formatação:
+
+```263:265:scripts/infra/repo-disks/create-disks.ps1
+Format-Volume -Partition $partition -FileSystem ReFS -NewFileSystemLabel 'Repository' -SetIntegrityStreams $false -Confirm:$false | Out-Null
+try {
+    Format-Volume -DriveLetter R -FileSystem ReFS -NewFileSystemLabel 'Repository' -DevDrive -Confirm:$false | Out-Null
+```
+
+`Format-Volume -FileSystem ReFS` falhou com `The specified file system is not supported`. Neste Windows, ReFS comum não entra por esse comando; o manual do Dev Drive manda `Format-Volume -DriveLetter R -DevDrive`. A segunda passagem tentou isso. Depois o script imprimiu `OK` mesmo com o erro da primeira linha.
+
+Hoje `R:` existe, rótulo `Repository`, ReFS, saudável, cerca de 474 GiB. `fsutil devdrv query R:` devolveu acesso negado neste processo, então ainda não confirmei se a designação Dev Drive ficou gravada. A pasta `R:\` está vazia, só com `System Volume Information`.
+
+## Turno 25 — 2026-12-23 00:13 (hpz2)
+
+### Prompt
+Como faço no Windows para verificar se a designação está correta? Qual o caminho? Tem que reiniciar o host?
+
+### Resposta
+A verificação se faz agora, com o host já ligado. Reiniciar não é necessário para consultar a designação.
+
+O comando oficial, num PowerShell ou Prompt aberto **como administrador**:
+
+```powershell
+fsutil devdrv query R:
+```
+
+Sem elevação o Windows devolve acesso negado. Isso é permissão, não prova de que o volume esteja errado.
+
+Se a designação estiver correta, a saída diz que `R:` é um volume de desenvolvedor. O manual também usa essa consulta para ver se o volume está confiável (`trusted`). Sem a designação, o comando informa que o volume não é Dev Drive.
+
+No Windows, o caminho da tela é:
+
+**Configurações → Sistema → Armazenamento → Configurações avançadas de armazenamento → Discos e volumes**
+
+Abra as propriedades de `R:` (`Repository`). Um Dev Drive aparece identificado como tal nessa lista.
+
+`Get-Volume -DriveLetter R` só confirma ReFS e o rótulo. Isso não substitui o `fsutil devdrv query`.
+
+## Turno 26 — 2026-12-23 00:15 (hpz2)
+
+### Prompt
+Consegui essas informações
+
+### Resposta
+A designação está correta. O Windows marca `R:` como Dev Drive.
+
+Na página do volume aparece **Dev Drive**, rótulo `Repository`, letra `R`, ReFS, status íntegro, partição de dados básica, cerca de 473 GB. Na lista de discos, o mesmo volume aparece como **Unidade de Desenvolvimento**, no disco 3 `Msft Storage Space`.
+
+Esse disco 3 é o espelho do Storage Spaces: barramento **Espaços**, tipo **Espaço de armazenamento**, GPT, 474 GB. Os dois Samsung estão no pool e saudáveis. O botão **Desanexar VHD** é o rótulo que o Windows usa nesse disco virtual do Storage Spaces. Não é um arquivo `.vhdx` de Dev Drive. O único `.vhdx` encontrado neste host é o do Docker, em `C:\Program Files\Docker\Docker\resources\wsl\ext4.vhdx`. Não use **Desanexar VHD**, **Formatar** nem **Excluir** nesse disco.
+
+O texto “caminhos NTFS” nessa tela é o nome genérico dos pontos de montagem. O sistema de arquivos de `R:` continua ReFS.
+
+## Turno 27 — 2026-12-23 00:16 (hpz2)
+
+### Prompt
+Briefly inform the user about the task result and perform any follow-up actions (if needed). If there's no follow-ups needed, don't explicitly say that.
+
+### Resposta
+A checagem terminou: o disco 3 é o espelho do Storage Spaces, e o único `.vhdx` neste host é o do Docker. Isso confirma o que as telas já mostravam.
+
+## Turno 28 — 2026-12-23 00:17 (hpz2)
+
+### Prompt
+Outra coisa interessante é que no utilitário do Windows o disco 2 ficou escondido.
+
+### Resposta
+O Gerenciamento de Disco oculta os discos físicos que entram no pool do Storage Spaces. Neste host isso vale para os dois Samsung: o disco 1 (`MZAMX512HCLV-00BL2`) e o disco 2 (`MZVL2512HCJQ-00BH1`). Os dois estão saudáveis e fazem parte do pool `Repository`.
+
+A janela mostra o disco 0, o Kingston com Windows, e o disco 3, o disco virtual `Repository` do espelho, com a partição `R:`. O disco 1 também está fora dessa lista. O `Get-Disk` confirma o mesmo recorte: só os números 0 e 3. O `Get-PhysicalDisk` ainda lista os três discos físicos, 0, 1 e 2.
+
+Para ver os membros do pool, use Sistema → Armazenamento → Espaços de Armazenamento, ou `Get-PhysicalDisk`.
+
+## Turno 29 — 2026-12-23 00:18 (hpz2)
+
+### Prompt
+- Execute os dois outros scripts para continuarmos as configurações.
+- Depois em implementar as specs, você chegou a compilar o release do repols?
+
+### Resposta
+Os dois scripts rodaram. A árvore de `R:` está criada. O pnpm já aponta para `R:\resources\cache\`. O script de cache terminou com `FAIL` na conferência, embora a troca tenha sido gravada.
+
+`create-disk-folders.ps1` criou as oito categorias em `R:\repos\`, mais `R:\resources\active-directory` e `R:\resources\cache`. `_scratch` e pasta de arquivados não existem. `C:`, `D:` e `M:` continuam no Kingston.
+
+`configure-cache-folders.ps1` rodou com `--quiet --force`, porque este processo não tem terminal interativo. O store de origem ainda não existia em disco, então não houve cópia. Depois da execução:
+
+- `pnpm config get store-dir` = `R:\resources\cache\pnpm-store`
+- `pnpm store path` = `R:\resources\cache\pnpm-store\v11`
+- `pnpm config get cache-dir` = `R:\resources\cache\pnpm-cache`
+
+O script compara `pnpm store path` com `R:\resources\cache\pnpm-store`. O pnpm 12.29.0 acrescenta `\v11` no `store path`, e a conferência falha. A origem antiga não foi apagada. O caminho anterior ficou em `scripts/infra/repo-disks/pnpm-cache-state.json`.
+
+Não compilei o release depois de implementar as specs. O `core\target\release\repols.exe` é de 2026-12-16 12:32 e a ajuda dele não tem `archive` nem `backup`. O debug de 2026-12-22 23:55 tem os dois comandos. Os testes da implementação usaram `cargo test`, que gera o debug.
+
+## Turno 30 — 2026-12-23 00:20 (hpz2)
+
+### Prompt
+gere também o release
+
+### Resposta
+O release foi gerado. O binário está em `core\target\release\repols.exe`, versão `0.4.0`, gravado em 2026-12-23 00:21.
+
+`core\scripts\build.ps1` compilou com a toolchain MSVC padrão e terminou com `OK`. A ajuda do release lista `archive` e `backup`. `repols archive` nesse binário respondeu `Nenhum repositório arquivado.`

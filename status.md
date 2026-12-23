@@ -4,7 +4,7 @@ Pendências e estado deste repositório.
 
 ## Última atualização
 
-2026-12-22
+2026-12-23
 
 ## Resumo do estado atual
 
@@ -36,6 +36,8 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas concluídas
 
+- 2026-12-23: release do `repols` 0.4.0 gerado em `core/target/release/repols.exe`. A ajuda lista `archive` e `backup`. `repols archive` no release respondeu que não há repositório arquivado.
+- 2026-12-23: `R:` existe em ReFS, rótulo `Repository`, Dev Drive. `create-disk-folders.ps1` criou a árvore. O pnpm aponta store e cache para `R:\resources\cache\`. `configure-cache-folders.ps1` saiu com `FAIL` porque conferiu `pnpm store path` (`...\pnpm-store\v11`) contra `R:\resources\cache\pnpm-store`. A spec 12 continua em `specs/to-do/`.
 - 2026-12-22: spec 12 ganhou os três scripts em `scripts/infra/repo-disks/`. O ensaio não formatou os Samsung. `R:` ainda não existe.
 - 2026-12-22: spec 13 em `specs/done/`. `repols archive` lista, move e devolve o repo. `list` omite o arquivado e mostra a quantidade. Testes e ensaio manual em pasta temporária.
 - 2026-12-22: spec 11 implementada no crate. `cargo test` verde. Ensaio manual de `repols backup` em pasta temporária. A tarefa de bloqueio do Windows não foi criada: o Agendador recusou com acesso negado.
