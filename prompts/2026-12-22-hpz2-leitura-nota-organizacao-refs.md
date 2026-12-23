@@ -1,0 +1,572 @@
+# CCIA — leitura da nota de organização ReFS
+
+## Turno 1 — 2026-12-22 20:53 (hpz2)
+
+### Prompt
+Leia @ideas/organizacao-repos-refs.md 
+
+### Resposta
+Li `ideas/organizacao-repos-refs.md`. É uma nota de 2026-12-22. O conteúdo de `ideas/` **não é normativo**. Quando aprovada, vira spec em `specs/to-do/`.
+
+A nota trata do volume onde os repositórios vivos ficam. O `repols` formataria os dois discos, ativaria o Dev Drive, criaria o espelho e a árvore de pastas. A spec 11 de backup continua à parte.
+
+**Objetivo.** Os repositórios de trabalho voltam para `R:`, em ReFS, com espelho dos dois discos. O Google Drive guarda só backup. O Git remoto guarda o histórico. No HP Z2 Tower G9, o Windows passa para o Kingston de 2 TB.
+
+**Papéis.** Unidade de repositórios: trabalho vivo. Remoto Git: histórico. Pasta de backup no Google Drive: cópia local, inclusive o que o `.gitignore` deixa de fora. Espelho: sobrevive à falha de um disco, e não substitui backup. No Storage Spaces de duas vias, os dois discos têm o mesmo papel.
+
+**Discos medidos em 2026-12-22 às 13:33**, com o Windows ainda no Samsung HP:
+
+| Peça | Modelo | Serial visto pelo Windows | Capacidade | Papel previsto |
+|---|---|---|---|---|
+| Samsung HP, hoje `C:` | `MZVL2512HCJQ-00BH1` | `0025_38BA_41B0_DE6A` | 512.110.190.592 bytes | A confirmar |
+| Kingston | `SNV3SM32T0` | `0000_0000_0000_0000_0026_B728_3B2D_B015` | 2.000.398.934.016 bytes | Windows, depois do clone Macrium |
+| WDC no USB, hoje disco 2 | `WD50 00LPLX-66ZNT` | `000000123AD9` | 500.107.862.016 bytes | A confirmar |
+
+O pedido fala em dois HDs de 500 GB. A conversa anterior previa dois SSD Samsung de 512 GB. Nesta medição o Samsung Lenovo não aparece. O par do espelho fica em aberto. O `repols` só formata depois que os dois membros estiverem nomeados por modelo e serial, com a mesma capacidade.
+
+**Ordem no host.** Copiar e conferir o Kingston; clonar o Windows com o Macrium; confirmar o boot; instalar os dois discos de repositório; medir de novo; só então o `repols` formata, espelha, ativa o Dev Drive, atribui `R:` e cria as pastas.
+
+**Categorias.** `os`, `software`, `device`, `object`, `document`, `tre-pa`, `other`, `infra-local`. A letra proposta é `R:`. `infra-local` fica em `R:\infra-local`. Pastas auxiliares ainda só proposta: `_scratch`, `_archive`, `_cache`.
+
+**O que o `repols` faria**, ainda sem comando: localizar os discos pelo serial; recusar se um for boot/sistema, se as capacidades diferirem ou se a saúde não estiver `Healthy`; criar pool e espelho; formatar ReFS, designar Dev Drive, atribuir `R:`; criar a árvore; relatar o resultado. Ação destrutiva pede confirmação.
+
+**Em aberto.** Quais são os dois discos do espelho; rótulo de `R:`; se `spec-root.md` do `infra-local` passa de `D:\proj\infra-local` para `R:\infra-local`; comprimento físico do `MZAMX512HCLV-00BL2`; integrity streams do ReFS; se as pastas auxiliares entram; nome do comando e texto da confirmação; destino padrão do backup; Linux fora desta nota.
+
+**Fora desta nota.** Implementar o comando, clonar o Windows, mover os repositórios, alterar `spec-root.md`, fechar a spec 11.
+
+Não executei ação. Diga o próximo passo.
+
+## Turno 2 — 2026-12-22 21:03 (hpz2)
+
+### Prompt
+Como o arquivo ainda é uma proposta, vamos trabalhar ainda em dois pontos:
+
+1. Atualizat status dos discos: 
+- Disco 0: kingston 2TB com Windows;
+- Disco 1: Samsung 500GB limpo e não inicializado;
+- Disco 2: Samsung 500GB limpo e não inicializado;
+
+2. Árvore de repositórios:
+- Devemos mesmo colocar as categorias primárias direto na raiz do disco ou devemos colocar uma pasta antes, chamada `repos`?
+- Devemos usar "_" ou "." nas pastas auxiliares?
+
+### Resposta
+Atualizei o status dos discos em `ideas/organizacao-repos-refs.md`. A árvore continua proposta: não mudei categorias nem pastas auxiliares.
+
+**Discos, medidos em 2026-12-22 às 21:03**
+
+| Disco | Peça | Modelo | Serial NVMe | Capacidade | Estado |
+|---|---|---|---|---|---|
+| 0 | Kingston, NVMe interno, boot e sistema | `SNV3SM32T0` | `50026B7283B2DB01` | 2.000.398.934.016 bytes | GPT, Windows, `Healthy` |
+| 1 | Samsung Lenovo, NVMe interno | `MZAMX512HCLV-00BL2` | `S7H3NF0YA02861` | 512.110.190.592 bytes | RAW, sem partição, `Healthy` |
+| 2 | Samsung HP, USB Realtek `RTL9210C` | `MZVL2512HCJQ-00BH1` | `S63ZNX0XA27571` | 512.110.190.592 bytes | RAW, sem partição, `Healthy` |
+
+Os dois membros do espelho são esses Samsung de 512 GB. A capacidade medida é a mesma. Os dois estão limpos e não inicializados. O Windows chama os dois de 512 GB; vale a capacidade medida.
+
+O disco 1 já está no slot NVMe. O disco 2 ainda está no USB. No disco 2 o Windows só mostra o gabinete (`012345678934`); o modelo e o serial do SSD saíram do Identify NVMe pelo Realtek.
+
+No Kingston ainda estão `D:` (`Content`), `M:` (`Music`) e volumes sem letra. O `repols` ainda não formata: falta instalar o Samsung HP no host e medir de novo.
+
+**Raiz de `R:` ou `R:\repos\`**
+
+Hoje o Windows usa `D:\proj` e o Linux usa `/proj`: já existe uma pasta antes das casas dos repositórios. `D:\` também guarda outras pastas (`ad`, `lab`, `vm` e o resto).
+
+Recomendo `R:\repos\`. A árvore viva fica num só lugar. A raiz de `R:` fica para o que não é repositório vivo: pastas auxiliares, e qualquer outra coisa que o volume venha a ter. Backup, scan e sincronização apontam para `R:\repos` sem misturar scratch, arquivo e cache. `infra-local` ficaria em `R:\repos\infra-local`.
+
+Categorias direto em `R:\` encurtam o caminho. Faz sentido se `R:` for só repositório e as auxiliares, se existirem, puderem ficar ao lado das categorias.
+
+**`_` ou `.` nas pastas auxiliares**
+
+Recomendo `_scratch`, `_archive` e `_cache`. No Windows o Explorer mostra as duas formas. O prefixo `_` separa essas pastas das categorias e continua visível. O prefixo `.` é a convenção Unix de pasta oculta e a de cache de ferramenta (`.cache`, `.git`). Neste volume de trabalho, scratch e arquivo são pastas que a pessoa abre.
+
+Se `_cache` for só para ferramenta, `.cache` também serve. Uma regra só para as três fica mais simples com `_`.
+
+A nota registra essas duas decisões como em aberto. Qual caminho você confirma: `R:\repos\` ou categorias em `R:\`, e `_` ou `.`?
+
+## Turno 3 — 2026-12-22 21:08 (hpz2)
+
+### Prompt
+- Atualmente o disco 2 está numa interface de M2 externa, que usei para limpar a cópia do Windows dela. Na próxima reinicialização vou colocá-lo direto na placa mãe do host, slot 3. A capacidade real é por volta de 475GB
+- O HD kingston não deve ter suas partições alteradas por enquanto.
+- Uma pasta chamada repos ajudaria no sentido de criar links na lista de acesso rápido do Windows, que me daria acesso a todas as categorias. Sem isso eu tenho que criar link para cada categoria principa.
+- Nosso cache é só para libs de ferramentas como maven, npm etc.
+- Também pretendo colocar uma pasta chamada active-directory contendo uma VM com o Windows Server rodando o AD que é necessário para alguns dos projetos. Onde você recomenda colocar essa pasta?
+
+### Resposta
+Atualizei `ideas/organizacao-repos-refs.md` com o que você confirmou. A nota continua proposta.
+
+**Discos.** O disco 2 fica registrado na interface M.2 externa, com ida ao slot 3 na próxima reinicialização. A capacidade medida continua 512.110.190.592 bytes, cerca de 477 GiB. Os cerca de 475 GB da conversa batem com essa ordem de grandeza. O espelho de duas vias entrega cerca dessa capacidade útil, não a soma dos dois. As partições do Kingston ficam como estão. `D:` e `M:` continuam lá.
+
+**`repos`.** As categorias passam para `R:\repos\`. Um atalho dessa pasta no acesso rápido abre todas as categorias. `infra-local` fica em `R:\repos\infra-local`. O `spec-root.md` do `infra-local` ainda diz `D:\proj\infra-local`; esta nota não troca esse caminho.
+
+**Cache.** Fica só para libs de ferramenta, como Maven e npm. O prefixo `_` ou `.` continua em aberto. Com esse uso, `.cache` combina com o que Maven e npm já usam. `_scratch` e `_archive`, se entrarem, continuam melhores com `_`, porque a pessoa abre essas pastas.
+
+**`active-directory`.** Recomendo `R:\active-directory`, na raiz de `R:`, ao lado de `repos`. A VM não é repositório Git. Dentro de `repos` ela misturaria disco de VM com clone e build, e o atalho do acesso rápido deixaria de ser só categoria. No Kingston a pasta até caberia, mas as partições dele ficam paradas por enquanto. Hoje a VM está em `D:\vm\wins19` e ocupa cerca de 43 GiB. `D:\ad` é outra coisa: CSV e script de levantamento. No espelho de cerca de 477 GiB, esses 43 GiB cabem e crescem junto com os repositórios.
+
+Confirma `R:\active-directory`? E o cache fica `.cache`, com `_scratch` e `_archive` se essas duas pastas entrarem?
+
+## Turno 4 — 2026-12-22 21:37 (hpz2)
+
+### Prompt
+- host reiniciado, agora os dois HDs de 500GB estão direto na placa mãe do host.
+- vamos ignorar para fins dessa tarefa, os repositórios em D:
+- também não quero colocar active-directory/ direto no root, pensei em resources/active-directory, resources/npm, pnpm/, maven/, nvm etc.o que achas?
+- teremos um comando `archive` no repols para mover um repositório para a pasta de repositórios arquivados e mantém o gerenciamento mas sai de `list` e vai para a lista de arquivados, que pode um dia ser desarquivado., usando `archive --path <path> se define a pasta de repositórios arquivados, então não precisamos definir a pasta de arquivados ainda.
+- para que serve _scratch?
+
+### Resposta
+Atualizei `ideas/organizacao-repos-refs.md`. A nota continua proposta. Os repositórios de `D:` ficam de fora desta tarefa.
+
+**Discos, medidos em 2026-12-22 às 21:37**
+
+| Disco | Peça | Modelo | Serial visto pelo Windows | Capacidade | Estado |
+|---|---|---|---|---|---|
+| 0 | Kingston, boot e sistema | `SNV3SM32T0` | `0000_0000_0000_0000_0026_B728_3B2D_B015` | 2.000.398.934.016 bytes | GPT, Windows, `Healthy` |
+| 1 | Samsung Lenovo, NVMe interno | `MZAMX512HCLV-00BL2` | `0025_387A_51B0_544E` | 512.110.190.592 bytes | RAW, sem partição, `Healthy` |
+| 2 | Samsung HP, NVMe interno | `MZVL2512HCJQ-00BH1` | `0025_38BA_41B0_DE6A` | 512.110.190.592 bytes | RAW, sem partição, `Healthy` |
+
+Os dois Samsung estão na placa-mãe, limpos e não inicializados. São SSD, não HD. O Windows os chama de 512 GB; a capacidade útil fica perto dos 475 GB da conversa. As partições do Kingston continuam como estão.
+
+**`resources/`.** A pasta na raiz de `R:` faz sentido: tira do root o que não é repositório vivo e deixa `repos` só com as categorias. Eu separaria a VM das libs. A VM é estado persistente, cerca de 43 GiB, e pede backup próprio. npm, pnpm, Maven e nvm são cache reconstruível. A árvore que eu usaria:
+
+```text
+R:\
+  repos\
+  resources\
+    active-directory\
+    cache\
+      npm\
+      pnpm\
+      maven\
+      nvm\
+```
+
+`resources\npm` no mesmo nível de `resources\active-directory` também funciona. Só mistura duas vidas úteis diferentes na mesma pasta.
+
+**`archive`.** Anotado. O comando move o repo, mantém o gerenciamento, tira de `list` e põe na lista de arquivados. Dá para desarquivar. `archive --path <path>` define a pasta. Esta nota não fixa esse caminho. A spec do `archive` fica para depois.
+
+**`_scratch`.** Na proposta original era pasta de clone temporário: baixar um repo para olhar, testar ou comparar, sem colocá-lo numa categoria. Não há uso confirmado. Sem esse hábito, a pasta pode sair da árvore.
+
+Confirma `R:\resources\active-directory` e `R:\resources\cache\` para as libs? E `_scratch` entra ou sai?
+
+## Turno 5 — 2026-12-22 21:47 (hpz2)
+
+### Prompt
+- ok, sem _scratch.
+- o que combina mais `cache` ou `code-library` ou `library`?
+
+### Resposta
+`_scratch` saiu da nota `ideas/organizacao-repos-refs.md`.
+
+O nome que combina mais é `cache`. Essa pasta guarda artefato baixado de ferramenta: Maven, npm, pnpm, nvm. Dá para apagar e reconstruir. Backup e limpeza tratam isso como cache.
+
+`library` e `code-library` puxam para biblioteca de código, pacote que o projeto publica ou fonte vendida no repositório. nvm nem é biblioteca: guarda versões do Node. `code-library` ainda alonga o caminho sem ganhar precisão.
+
+Se a pasta ficar dentro de `resources`, o caminho fica `R:\resources\cache\npm`, `...\maven` e o resto.
+
+Confirma `cache`?
+
+## Turno 6 — 2026-12-22 21:50 (hpz2)
+
+### Prompt
+Sim, confirmo cache.
+Podemos passar para a mudança de ideia para especificação?
+
+### Resposta
+`cache` ficou confirmado na nota `ideas/organizacao-repos-refs.md`. Ainda não escrevi a spec.
+
+A ideia já tem o bastante para virar spec: discos, espelho, `R:`, `R:\repos\` e as categorias, `cache`, sem `_scratch`, Kingston intacto, `D:` fora desta tarefa, `archive` para outra spec, backup na spec 11. A spec 11 já está em `specs/to-do/`; a nova seria outra spec ativa, no mesmo diretório.
+
+Faltam três decisões que a spec precisaria gravar:
+
+1. Caminho de `cache` e da VM. A proposta em conversa é `R:\resources\active-directory` e `R:\resources\cache\npm` (e `pnpm`, `maven`, `nvm`). Confirma essa árvore?
+2. Rótulo da unidade `R:`.
+3. Integrity streams do ReFS: ligados ou desligados neste volume.
+
+O nome do comando, as flags e o texto da confirmação podem nascer na spec, como proposta, no mesmo espírito da spec 11. A troca de `D:\proj\infra-local` no `spec-root.md` do `infra-local` pode ficar fora desta spec.
+
+Quando esses três pontos estiverem fechados, eu escrevo a spec em `specs/to-do/`.
+
+## Turno 7 — 2026-12-22 21:57 (hpz2)
+
+### Prompt
+1. Arvore confirmada: R:\resources\active-directory e R:\resources\cache\npm (e pnpm, maven, nvm);
+2. label R: = Code_Repository, Repository ou Code?;
+3. Explique o que é Integrity streams do ReFS.
+
+### Resposta
+A árvore ficou confirmada em `ideas/organizacao-repos-refs.md`:
+
+```text
+R:\
+  repos\
+  resources\
+    active-directory\
+    cache\
+      npm\
+      pnpm\
+      maven\
+      nvm\
+```
+
+**Rótulo.** Dos três, eu usaria `Repository`. A letra já é `R:`. O volume guarda repositório de `os`, `document`, `object` e `tre-pa`, não só código. `Code` fica estreito. `Code_Repository` também serve e deixa o nome mais explícito no Explorer. Qual você confirma?
+
+**Integrity streams.** O ReFS sempre soma checksum nos metadados: nome, pasta, estrutura. Por padrão ele não soma checksum no conteúdo do arquivo. Integrity streams ligam esse checksum de dados. Na leitura, o ReFS recalcula o checksum e compara. Se bater, entrega o arquivo. Se não bater, o dado está corrompido.
+
+Neste volume o efeito muda por causa do espelho. Sem integrity streams, o espelho ainda sobrevive à falha de um disco, mas o ReFS não percebe corrupção silenciosa no conteúdo. Com integrity streams e espelho, o ReFS tenta corrigir com a cópia do outro disco e devolve o dado válido. Um scrubber em segundo plano, a cada quatro semanas por padrão, varre arquivo pouco lido.
+
+O custo é desempenho. Toda escrita vira allocate-on-write, o arquivo fragmenta mais, e o cálculo do checksum aumenta a latência. A Microsoft recomenda deixar desligado em sistema sensível a desempenho. No Dev Drive o padrão é desligado, porque o volume é para repositório, cache e build.
+
+Dá para ligar no volume inteiro, numa pasta ou num arquivo, e mudar depois. Fonte: [ReFS integrity streams](https://learn.microsoft.com/en-us/windows-server/storage/refs/integrity-streams).
+
+Para este volume de trabalho, eu deixaria desligado, no padrão do Dev Drive. O espelho continua cobrindo a falha de um disco. Integrity streams cobririam corrupção silenciosa, com custo em git, cache e build.
+
+Confirma o rótulo e se os integrity streams ficam desligados?
+
+## Turno 8 — 2026-12-22 22:11 (hpz2)
+
+### Prompt
+Vale a pena ligar Integrity Streams no acetive-directory onde tem os arquivos da VM?
+
+### Resposta
+Não vale a pena ligar integrity streams em `R:\resources\active-directory`.
+
+A VM de hoje é VMware: cerca de 25 GiB em `.vmdk` e cerca de 18 GiB em `.vmem`. Disco de VM escreve o tempo todo, em bloco pequeno e aleatório. Com integrity streams, cada escrita vira allocate-on-write, o arquivo fragmenta e o checksum entra em cada leitura e escrita. A Microsoft recomenda deixar isso desligado em carga sensível a desempenho. Disco de VM é exatamente essa carga.
+
+O ganho seria detectar corrupção silenciosa no arquivo da VM e, com o espelho, tentar reparar pela outra cópia. O Active Directory já protege o próprio banco dentro do Windows Server. O espelho continua cobrindo a falha de um disco mesmo com integrity streams desligados.
+
+Se a VM um dia for Hyper-V, o limite é mais duro: no ReFS, arquivo de disco virtual não pode ter o bit de integridade ligado. O Windows devolve `ERROR_VIRTUAL_DISK_LIMITATION`: `On ReFS, virtual hard disk files must not have the integrity bit set.`
+
+Eu deixaria integrity streams desligados no volume inteiro, inclusive em `active-directory`. A proteção da VM fica no espelho e no backup próprio da pasta, fora da spec 11 dos repositórios.
+
+O rótulo de `R:` e o estado dos integrity streams no volume ainda precisam da sua confirmação para a spec.
+
+## Turno 9 — 2026-12-22 22:17 (hpz2)
+
+### Prompt
+ok, Label Repository e Integrity Streams desligado. Qual o risco real de uma corrupção silenciosa num arquivos de código-fonte?
+
+### Resposta
+Anotei na ideia: rótulo `Repository` e integrity streams desligados.
+
+O risco existe e é baixo para um arquivo de código neste host. Não tenho uma taxa medida para estes dois Samsung. Estudos grandes mostram que corrupção silenciosa acontece em frota: no NetApp, 1,53 milhão de discos em 41 meses, 3.855 discos tiveram checksum mismatch; no CERN, a ordem de grandeza ficou em 10⁻⁷. Disco de datacenter antigo não é este NVMe. O SSD corrige muito erro interno com ECC. O que passa mesmo assim chega ao Windows como dado “válido”.
+
+Corrupção silenciosa é o disco devolver bytes errados sem erro de leitura. O arquivo abre. O conteúdo mudou.
+
+Neste espelho, com integrity streams desligados, o ReFS não confere o conteúdo do arquivo. O Storage Spaces recupera a outra cópia quando a leitura falha. Se o disco devolve bytes errados sem falhar, o espelho não compara as duas cópias. Metadado continua com checksum.
+
+Para código-fonte o estrago costuma aparecer cedo: o compilador quebra, o teste falha, o diff fica estranho. Um bit em comentário, string ou número pode passar. O Git protege o que já está commitado: `git fsck` confere o hash do objeto em `.git`. A árvore de trabalho é outra história: `git status` olha data e tamanho. Um bit virado sem mudar tamanho nem data pode passar limpo até alguém reler o conteúdo. O remoto recupera o que já foi enviado. Edição ainda não commitada não tem essa rede.
+
+O risco real, então, é raro e recuperável quando o arquivo já está no Git e no remoto. O caso ruim é edição local ainda não commitada, ou arquivo que o Git ignora. Backup da spec 11 cobre parte disso. Integrity streams cobririam o furo do espelho, com custo de desempenho que você já recusou.
+
+A ideia já pode virar spec. O nome do comando e o texto da confirmação podem nascer nela como proposta.
+
+## Turno 10 — 2026-12-22 22:26 (hpz2)
+
+### Prompt
+qual a porcentagem de performance seria perdida?
+
+### Resposta
+Não há um percentual único. A Microsoft não publica esse número. O custo muda com o tipo de acesso, o tamanho do arquivo e a versão do ReFS. Neste host o volume ainda não existe, então não medi o espelho destes dois Samsung.
+
+O que há são medições de outras máquinas:
+
+- Cópia de arquivo no Windows 11 23H2, ReFS 3.10: cerca de 2% a menos em pasta grande e cerca de 4% a menos em pasta de arquivos pequenos. Fonte: [teste ReFS 3.10 vs NTFS](https://www.npbeta.com/2024/03/refs-3-10-vs-ntfs-3-1/).
+- CrystalDiskMark no Windows 11 22H2, ReFS 3.9, integrity ligado contra desligado: de quase 0% a cerca de 69%, conforme o padrão. Escrita sequencial de 1 MiB em fila alta ficou igual. Escrita aleatória 4K caiu cerca de 12% a 38%. Mistura 128K caiu cerca de 69%. Fonte: [teste ReFS 3.9](https://www.npbeta.com/2023/11/ntfs-vs-refs/).
+- IOMeter 4K, 75% leitura e 25% escrita, Windows Server 2016: 116.540 IOPS com integrity desligado e 45.503 com integrity ligado, cerca de 61% a menos. Fonte: [FrankysWeb](https://www.frankysweb.de/server-2016-geschwindigkeitsvergleich-zwischen-refs-und-ntfs-teil-1/).
+
+Para este volume o trabalho pesado é git, cache de npm/Maven e build: muito arquivo pequeno e escrita aleatória. Aí a perda tende a ficar mais perto dos testes de 4K do que dos 2% da cópia grande. O espelho de duas vias ainda escreve nos dois discos, o que já limita a escrita em relação a um disco só. Integrity streams somariam o custo do checksum e do allocate-on-write em cima disso.
+
+O número deste host só sai com medição depois que `R:` existir, uma vez com integrity desligado e outra com ligado. Sem essa medição, qualquer percentual daqui seria chute.
+
+## Turno 11 — 2026-12-22 22:29 (hpz2)
+
+### Prompt
+pode fazer a SPEC
+
+### Resposta
+A spec está em `specs/to-do/spec-12-volume-refs.md`. A ideia em `ideas/organizacao-repos-refs.md` agora aponta para ela. A spec manda. A implementação ainda não começou. Nenhum disco foi formatado.
+
+A spec 12 cria no Windows a unidade `R:`, rótulo `Repository`, ReFS, Dev Drive, integrity streams desligados, com espelho de duas vias dos dois Samsung. O Kingston fica de fora. A árvore é `R:\repos\` com as oito categorias e `R:\resources\active-directory` mais `R:\resources\cache\` com `npm`, `pnpm`, `maven` e `nvm`.
+
+O comando proposto é `repols volume` para só ler e `repols volume create` para criar. Os textos da tela são proposta, no mesmo espírito da spec 11. `--quiet` sem `--force` não formata.
+
+Ficam de fora: implementar o comando, clonar o Windows, mexer no Kingston, mover repositórios ou a VM, `archive`, mudar `spec-root.md` e fechar a spec 11.
+
+Os textos e o nome do comando podem ser corrigidos. A criação real só roda quando você pedir.
+
+## Turno 12 — 2026-12-22 22:30 (hpz2)
+
+### Prompt
+com o integrity desligado, quais as reais vantagens de se usar ReFS ao invés de NTFS?
+
+### Resposta
+Com integrity streams desligados, o ReFS não protege o conteúdo do arquivo de código. A vantagem real, neste volume, está em outro lugar.
+
+**O que continua valendo**
+
+1. **Dev Drive.** O Dev Drive usa ReFS. A Microsoft o indica para repositório, cache de pacote e saída de build. No Dev Drive confiável, o Defender entra em modo de desempenho: varre com menos impacto do que no NTFS padrão. O blog do Dev Drive fala em até 30% a menos no tempo de build frente ao Windows 11 22H2 com Defender padrão. Esse número mistura ReFS, otimização do Dev Drive e o modo do Defender. Não é ganho só do sistema de arquivos. Neste host o Dev Drive está habilitado.
+
+2. **Checksum de metadado.** O ReFS sempre confere metadado: nome, pasta, estrutura. Com o espelho, metadado corrompido pode ser reparado pela outra cópia, sem desmontar o volume. O NTFS registra no journal; não usa esse mesmo par checksum de metadado + reparo pelo espelho.
+
+3. **Block clone.** Cópia no mesmo volume ReFS pode virar operação de metadado, sem reler e regravar o arquivo inteiro. No Windows 11 24H2 isso entra em cópias suportadas do próprio Windows. Ajuda ao duplicar árvore grande ou disco de VM no mesmo `R:`. Clone git pela rede continua gravando dado novo.
+
+4. **Arquivo grande.** Sparse VDL acelera zerar arquivo grande, útil em VHDX. Limite de volume e de arquivo no ReFS é bem maior que no NTFS. Neste espelho de cerca de 477 GiB isso quase não pesa.
+
+**O que o NTFS ainda faz melhor**
+
+Compatibilidade, ferramentas de recuperação, cotas, encolher volume, nomes curtos. Alguns filtros e o `metadata` do WSL não valem no ReFS. O ReFS também usa um pouco mais de memória.
+
+**Neste desenho**
+
+Integrity desligado tira a defesa contra corrupção silenciosa no conteúdo. O espelho ainda troca de cópia quando a leitura falha. Git, remoto e backup cobrem o código commitado.
+
+A razão forte para ReFS aqui é o Dev Drive com cache e build, mais o checksum de metadado no espelho. Se o volume fosse só pasta de dados, sem Dev Drive, o NTFS seria a escolha mais compatível.
+
+Fontes: [visão do ReFS](https://learn.microsoft.com/en-us/windows-server/storage/refs/refs-overview), [Dev Drive](https://learn.microsoft.com/en-us/windows/dev-drive/), [block cloning](https://learn.microsoft.com/en-us/windows-server/storage/refs/block-cloning).
+
+## Turno 13 — 2026-12-22 22:33 (hpz2)
+
+### Prompt
+Entendi. Windows é compatível com ZFS?
+
+### Resposta
+O Windows da Microsoft não traz ZFS. Não há driver nativo nem suporte oficial.
+
+Existe o porte da comunidade [OpenZFS on Windows](https://github.com/openzfsonwindows/openzfs). Ele instala um driver de sistema de arquivos e monta pool ZFS com letra de unidade. Os instaladores publicados são assinados. A wiki do projeto, atualizada em 20 de dezembro de 2026, ainda marca o estado como beta release candidate. O README pede teste com dado não crítico, porque ainda há crash e bug. A versão estável mais recente nas releases é a 2.4.4p1, de 11 de dezembro de 2026. A 2.4.5rc2 é pré-lançamento.
+
+Para este volume de trabalho, ZFS no Windows fica fora do desenho atual: a spec 12 usa ReFS e Dev Drive, que são do próprio Windows. ZFS no Linux é outro caso; esta nota descreve o host Windows.
+
+## Turno 14 — 2026-12-22 22:34 (hpz2)
+
+### Prompt
+terminou a SPEC?
+
+### Resposta
+A escrita da spec 12 terminou. O arquivo está em `specs/to-do/spec-12-volume-refs.md`, e a ideia aponta para ele.
+
+A spec ainda está em `to-do`. Os critérios de aceite estão todos desmarcados. O comando `repols volume` ainda não existe no código. O volume `R:` não foi criado. Os textos e o nome do comando continuam como proposta.
+
+A implementação começa quando você pedir. A spec 11 de backup continua à parte, também em `to-do`.
+
+## Turno 15 — 2026-12-22 22:37 (hpz2)
+
+### Prompt
+a proposta não para ser um `repols volume` - era apenas uma tarefa sua, via scripts, para criar os discos e configurá-los, depois criar as pastas e depois mudar as configurações das ferramentas para que seus caches apontassem para as novas pastas de cache. o que "repols volume" faria?
+
+### Resposta
+Na spec 12, `repols volume` seria um comando permanente do programa, no mesmo estilo de `repols list` ou `repols backup`. Ele ainda não existe no código.
+
+`repols volume`, sozinho, só leria o host e relataria o estado: os dois Samsung pelo serial, o pool, a letra `R:`, o rótulo, ReFS, Dev Drive, integrity streams e se a árvore existe. Não formataria nada.
+
+`repols volume create` faria a criação: localizar os dois discos, recusar boot, sistema, capacidade diferente, saúde ruim, membro ausente ou letra ocupada, pedir confirmação, criar o espelho, formatar `R:` em ReFS, Dev Drive, rótulo `Repository`, integrity streams desligados, e criar `R:\repos\` e `R:\resources\`. `--force` pularia a pergunta. `--quiet` sem `--force` pararia.
+
+A spec deixou de fora apontar Maven, npm, pnpm e nvm para `R:\resources\cache\`.
+
+Isso não é a tarefa que você descreveu. A tarefa que você descreveu é minha, neste host, via scripts: criar e configurar os discos, criar as pastas e depois apontar os caches das ferramentas para as pastas novas. A spec 12 transformou isso num comando do `repols`. A ideia em `ideas/organizacao-repos-refs.md` hoje também atribui a formatação ao `repols`.
+
+Parei aqui. Não reescrevi a spec, não formatei disco e não alterei cache. Confirma o recorte: spec 12 passa a descrever essa tarefa de host, sem comando `repols volume`, incluindo o apontamento dos caches?
+
+## Turno 16 — 2026-12-22 22:41 (hpz2)
+
+### Prompt
+Não vale à pena criar uma função na ferramenta que seja específica à minha realidade e que farei uma só vez. Para isso a gente usa scripts, um para configurar os discos, outro para criar a estrutura de pastas, outro para ajustar a configuração das ferramentas que gravam cache, como nodejs, npm, pnpm, go, rust, java, maven etc. Ajuste e SPEC. o único comando que tem haver com o repols é o `archive` - passe o comando `archive` para uma nova SPEC 13 separada.
+
+### Resposta
+Parei antes de reescrever a spec. O recorte dos scripts está claro; faltam nomes, pastas de cache e o desenho do `archive`.
+
+Confirmado neste pedido:
+- Spec 12 deixa de ser comando do `repols`.
+- Três scripts: discos, pastas, caches das ferramentas.
+- `archive` vai para a spec 13.
+
+Ainda indefinido:
+
+1. **Onde ficam os scripts e como se chamam.** Este trabalho é deste host, não do produto. `scripts/` na raiz é apoio ao repositório. `core/scripts/` é build, teste e instalação do `repols`. Não escolhi pasta nem nome de arquivo.
+
+2. **Árvore de `R:\resources\cache\`.** A árvore confirmada tem `npm`, `pnpm`, `maven` e `nvm`. Agora a lista cita `nodejs`, `npm`, `pnpm`, `go`, `rust`, `java`, `maven` e “etc.”. Não sei se `nvm` permanece, se `nodejs` ganha pasta própria, nem quais pastas entram para `go`, `rust` e `java`.
+
+3. **Quais arquivos de configuração o terceiro script altera.** Sem a lista de ferramentas e os caminhos atuais neste host, eu inventaria o ajuste.
+
+4. **Spec 13 do `archive`.** A ideia só diz: move o repo, mantém o gerenciamento, sai de `list`, entra na lista de arquivados, pode desarquivar, e `archive --path` define a pasta. Faltam o nome do desarquivar, o texto da tela e o que o `list` mostra.
+
+Nada foi formatado. A spec 12 continua como está até essas respostas.
+
+## Turno 17 — 2026-12-22 23:00 (hpz2)
+
+### Prompt
+1. scripts em @scripts/infra - repo-disks/create-disks.ps1, create-disk-folders.ps1, configure-cache-folders.ps1 que devem seguir as regras de @rules-scripts.md na medida do possível (--uninstall só é preciso em configure-cache-folders.ps1).
+2. você deve pesquisar na internet quais ferramentas de programação usam pasta de cache de bibliotecas, colocar em uma tabela no script ou num arquivo de manifesto. o script deve verificar quais dessas ferramentas existem no disco, e trabalhar nas que foram encontradas, entendeu?
+3. imagino que por exemplo, no caso do maven, deve haver um arquivo de configuração ou comando cli que defina o local de instalação das bibliotecas, e o mesmo vale para as versões do nodejs no NVM, e para o NPM e PNPM, caso esses dois últimos não usem o mesmo diretório. É um trabalho de pesquisa que você vai ter que fazer na Internet atrás de cada uma dessas informações para montar o arquivos de manifesto, para que tudo saia corretamente e o script não quebra essa distro.
+4. `repols archive` mostra a lista de de repositórios arquivados, com as mesmas colunas de informação que `repols list` mostra; Para desarquivar podemos usar o padrão que no caso seria --no-archive, ou então --unarchive, analise e veja qual a opção de boa prática; no comando list pode mostrar num linha depois de mostrar a lista de repos não arquivados, como `there are more {n} repo{s} archived not shown in this list.`; no comando arquivar, uma pergunta de confirmação `Do you confirm to send {repo} to the archive folder`? e caso ainda não tenha setado a pasta de arquivamento, ele deve rotear para a função --path, que sem o parâmetro, pergunta com um input para o usuário definir uma pasta de arquivamento de repositórios. Outros textos, inclusive em pt-br devem ser elaborados por você em conformidade com o que é necessário.
+
+### Resposta
+A spec 12 agora descreve três scripts deste host. A spec 13 descreve o `repols archive`. Os três `.ps1` ainda não existem. Nenhum disco foi formatado e nenhum cache foi alterado.
+
+**Spec 12** — `specs/to-do/spec-12-volume-refs.md`
+
+- `scripts/infra/repo-disks/create-disks.ps1` cria o espelho e o `R:`
+- `scripts/infra/repo-disks/create-disk-folders.ps1` cria a árvore
+- `scripts/infra/repo-disks/configure-cache-folders.ps1` aponta os caches
+- `--uninstall` só no script de cache
+- Sem comando `repols volume`
+
+O manifesto está em `scripts/infra/repo-disks/cache-manifest.md`. Ele cobre npm, pnpm (store e cache separados), nvm-windows, Yarn, Bun, Deno, Maven, Gradle, Go, Cargo, rustup, NuGet, pip, uv, Poetry, conda, Composer e vcpkg. O script lê o caminho atual pela própria ferramenta, age só na que existir e confere de novo antes de considerar a troca feita.
+
+Neste host encontrei pnpm, nvm 1.2.2, Go, Cargo, rustup, Java, Maven, dotnet, Python e pip. O store do pnpm já está em `D:\.pnpm-store\v11`. O nvm está em `C:\Users\ed0\AppData\Local\nvm`, com Node `26.15.1`, e agora não há versão ativa (`nvm current` disse que não há). Yarn, Bun, Deno, Gradle, Composer, conda, uv e vcpkg não estão no PATH.
+
+**Spec 13** — `specs/to-do/spec-13-archive.md`
+
+A flag de volta é `--unarchive`. Neste CLI, `--no-archive` leria como “não arquivar”, no mesmo feitio de `--no-color`. `--unarchive` nomeia a ação inversa.
+
+`repols archive` lista os arquivados. `repols archive <repo>` pede confirmação e move o repo. Sem pasta gravada, chama `--path`. `list` mostra a linha dos arquivados. Os demais textos, inclusive `pt-br`, estão na spec como proposta.
+
+A implementação começa quando você pedir.
+
+## Turno 18 — 2026-12-22 23:09 (hpz2)
+
+### Prompt
+- este distro 26h2 é extremamente nova, instalada recentemente, já instalei as ferramentas de desenvolvimento, mas ainda não inicializei nenhuma com exceção do Grok Build. Você pode checar o que eu uso em D:\proj\infra-local\core\os\windows-workstation\core\manifests.
+- daí temos duas opções, rodamos cada um já especificando o local novo desde o início, ou então rodamos cada uma das ferramentas para ver onde cada uma vai salvar o cache.
+
+### Resposta
+A primeira opção é a que serve neste host: apontar cada ferramenta para o local novo antes do primeiro uso real. `R:` ainda não existe, então essa troca só pode acontecer depois do volume e das pastas.
+
+## O que os manifests usam
+
+Os caches de biblioteca vêm de `packages-dev.json` e `packages-user.json`. Os outros manifests (`common`, `design`, `baremetal`, `vm`) não trazem ferramenta desse tipo.
+
+| Ferramenta | Origem no manifesto | Cache de biblioteca |
+|---|---|---|
+| nvm / Node / npm | `packages-dev.json` (`nvm`) | versões do Node em `NVM_HOME`; npm cache |
+| pnpm | `packages-user.json` | store e cache de metadados |
+| Python / pip | `packages-dev.json` | cache do pip |
+| Go | `packages-dev.json` | `GOMODCACHE` |
+| Maven | `packages-dev.json` | repositório local `.m2` |
+| .NET / NuGet | `packages-dev.json` | pasta global de pacotes |
+| rustup / Cargo | `packages-dev.json` | toolchains e registry |
+
+Git, CMake, Ninja, kubectl, JDK, WiX, VS Build Tools e Docker estão nos manifests e não entram nessa lista de cache de biblioteca. Yarn, Bun, Deno, Gradle, uv, Poetry, conda, Composer e vcpkg não estão nos manifests.
+
+## Estado medido agora
+
+A distro é nova, e a instalação já deixou dado em disco. Medi de novo neste turno.
+
+- nvm 1.2.2 em `C:\Users\ed0\AppData\Local\nvm`, cerca de 126 MB, com Node `26.15.1` (npm já está dentro dessa pasta). `nvm current` diz que não há versão ativa, por isso `node` e `npm` não estão no PATH deste shell.
+- rustup já instalou `stable-x86_64-pc-windows-gnu` (~1,6 GB) e `stable-x86_64-pc-windows-msvc` (~1,3 GB). Home: `C:\Users\ed0\.rustup`, cerca de 2,95 GB.
+- Cargo já tem registry em `C:\Users\ed0\.cargo\registry`, cerca de 108 MB. `.cargo` inteiro cerca de 121 MB.
+- Maven criou `C:\Users\ed0\.m2` vazio. `repository` ainda não existe.
+- NuGet já tem `NuGet.Config` só com a fonte `nuget.org`. A pasta `%USERPROFILE%\.nuget\packages` ainda não existe.
+- npm cache, `.npmrc`, store/cache do pnpm, `%USERPROFILE%\go` e cache do pip ainda não existem.
+- `R:\` não existe.
+
+O pnpm 12.29.0 está no PATH. `pnpm store path` muda com o disco do diretório corrente: em `C:\` aponta `C:\Users\ed0\AppData\Local\pnpm\store\v11`; em `D:\` aponta `D:\.pnpm-store\v11`. Nenhuma das duas pastas existe. Corrigi essa leitura no manifesto e na spec 12; o turno anterior tinha tratado o caminho de `D:` como o store deste host.
+
+## As duas opções
+
+**Rodar cada ferramenta só para ver onde o cache vai.** Isso cria pasta e, em vários casos, baixa índice ou pacote no local padrão (`C:` ou `D:`). Depois seria preciso copiar e reapontar. No pnpm, o caminho descoberto ainda dependeria do disco em que o comando rodasse. Neste shell do agente, `go env GOMODCACHE`, `pip cache dir` e `npm config get cache` já saem redirecionados para o cache temporário do sandbox, então essa descoberta também mentiria o caminho real do host.
+
+**Apontar o local novo desde o início.** Depois que `R:` e `R:\resources\cache\` existirem, cada ferramenta encontrada recebe o destino oficial do manifesto antes do primeiro `npm install`, `pnpm install`, `go get`, `mvn`, `dotnet restore` ou `pip install`. Consultas só de leitura continuam válidas: `nvm root`, `pnpm store path` a partir de `C:\`, `go env` fora do sandbox, `pip cache dir` fora do sandbox, `dotnet nuget locals`.
+
+Para o que a instalação já gravou, a troca copia e depois aponta: árvore do nvm, toolchains do rustup e registry do Cargo. Para o que ainda não existe, basta criar a pasta em `R:` e gravar a configuração. O `.m2` vazio e o `NuGet.Config` atual entram nesse segundo grupo.
+
+Nada foi formatado e nenhum cache foi alterado. Quando você confirmar essa ordem, o próximo passo continua sendo criar `R:` e só então apontar os caches.
+## Turno 19 — 2026-12-22 23:17 (hpz2)
+
+### Prompt
+1. por que você está repetindo a resposta 2 vezes no chat? vem duas respostas, duas tabelas... isso somado ao CCIA gasta 3x mais tokens.
+2. adicione o Gradle no manifesto do repo windows-workstation;
+3. instale o Gradle com o winget, pois onde trabalho ainda existem repositórios que usam Gradle. quero deixar preparado se um dia precisar trabalhar nesses repos.
+4. quero te fazer uma pergunta honesta? é melhor mover esses chaches para o R: e ter um controle mais alto ou manter a compatibilidade e não mexer nos caminhos padrão desses caches? entendo que ficar deixando os caches no C: aumentaria o custo de performance na cópia, no build etc. correto? Enquanto que customizar isso gera um alto custo quando precisar restaurar a distro e/ou replicar o formato em outras PCs e notebooks.
+
+### Resposta
+A repetição foi erro meu: fechei o turno anterior gravando a mesma resposta de novo depois do CCIA. Daqui para frente a resposta sai uma vez só.
+
+O Gradle **não entrou** no manifesto e **não foi instalado**. Neste host o winget não tem o pacote:
+
+- `winget show --id Gradle.Gradle --exact` → `No package found matching input criteria.`
+- `winget search gradle` só devolve pacotes com a tag `gradle` (`AndVl1.gw`, `Japplis.M2RepoCleaner`, `linsmod.proxied`, `Deezer.Caupain`)
+- `winget list gradle` → nenhum pacote instalado
+- `gradle` não está no PATH
+- O Chocolatey tem `gradle` **9.9.4**
+- O JDK 21 já está instalado, então o pré-requisito de Java está coberto
+
+A documentação atual do Gradle ainda mostra `winget install Gradle.Gradle`, mas o repositório comunitário do winget nunca publicou esse ID: o instalador oficial é um zip com `gradle.bat`, e o winget recusa esse tipo de arquivo. O Maven deste workstation já usa Chocolatey pelo mesmo motivo: sem ID winget estável.
+
+Não gravei `Gradle.Gradle` no manifesto. Isso quebraria o `install-packages` em qualquer máquina.
+
+Sobre os caches: **para o seu caso, manter os caminhos padrão é a escolha melhor.**
+
+O ganho de performance de levar tudo para `R:` é menor do que parece. O custo real de cache em `C:` com repositório em `R:` aparece sobretudo no **pnpm**, que faz hardlink quando o store e o projeto estão no mesmo volume; em volumes diferentes ele copia. npm já copia. Maven, Gradle, Go, NuGet, pip e Cargo, depois do primeiro download, só leem o cache. Build pesado gasta tempo compilando `target`, `node_modules` e `.gradle` do projeto, e isso já fica junto do repositório. Encher o `C:` é problema de espaço, não de cada build ficar lento.
+
+O custo que você descreveu na restauração e na réplica é o maior. O `windows-workstation` existe para repetir o mesmo formato em outros PCs e notebooks. Caminho padrão sobrevive a reinstalar o Windows e as ferramentas: o cache se reconstrói sozinho. Caminho em `R:` exige volume, letra, pastas e configuração em cada máquina. Notebook sem esse volume quebraria se o setup apontasse cache para `R:`.
+
+A spec 12, como está, move o cache de cada ferramenta encontrada neste host. Isso cabe no HP Z2. Não cabe como regra do workstation.
+
+Se um dia o `R:` existir e os repositórios Node forem para lá, o único ajuste com motivo técnico forte é o store do pnpm. O restante pode ficar no padrão.
+
+Pergunta: instalo o Gradle **9.9.4** pelo Chocolatey e gravo no overlay Dev do mesmo jeito que o Maven (`source: choco`, `chocoId: gradle`)?
+## Turno 20 — 2026-12-22 23:26 (hpz2)
+
+### Prompt
+1. VOCÊ REPETIU A RESPOSTA NOVAMENTE, MESMO DIZENDO QUE NÃO IRIA. ISSO É CAUSADO POR ALGUM CONFLITO NAS REGRAS DO REPOSITÓRIO?
+2. Instale o Gradle pelo Chocolatey e pode gravar assim no overlay dev, sim.
+3. Minha maior dor sempre foi aquele node_modules/ gigante do NPM em cada repo. Depois que descobri o PNPM fiquei mais feliz, e não gostaria de voltar ao passado. Mas pelo menos agora teremos o `repols backup` que vai copiar meus repos desviando do node_modules/ então acho que não preciso mais me preocupar com isso por enquanto.
+
+### Resposta
+Não. A repetição não vem de conflito nas regras do repositório. A regra do CCIA manda gravar o prompt e a resposta **no arquivo** `prompts/`, uma vez. Eu é que colei a mesma resposta duas vezes no chat: uma antes de gravar o CCIA e outra depois. Isso não se repete neste turno.
+
+O Gradle **9.9.4** está instalado pelo Chocolatey. `gradle -v` responde com o JDK 21. O overlay Dev em `windows-workstation` agora tem o item `gradle` (`source: choco`, `chocoId: gradle`), no mesmo feitio do Maven. Também atualizei o checklist, o `readme` dos manifests, `status.md` e `timeline.md`. O `release/` não foi recompilado e não houve commit.
+
+A primeira tentativa de `choco install gradle -y` falhou porque este shell não estava elevado. A instalação elevada concluiu com exit 0.
+
+Sobre o `node_modules/`: o pnpm continua sendo o caminho certo para não voltar à cópia gigante em cada repo. A spec 11 já diz que o `repols backup` nunca copia `node_modules/`. Essa spec ainda não está implementada. Enquanto isso, o store do pnpm e o backup futuro cobrem essa dor; não mexi nos caminhos de cache.
+## Turno 21 — 2026-12-22 23:35 (hpz2)
+
+### Prompt
+perfeito, o pnpm muda de localização e o npm continua na mesma localização e eu decido qual usar em cada repo.
+
+### Resposta
+Fica registrado: o pnpm muda de localização; o npm permanece no caminho padrão; você escolhe npm ou pnpm em cada repo.
+
+Ainda não alterei spec, manifesto nem configuração. `R:` não existe, então o store do pnpm também não foi movido.
+
+A spec 12, como está, ainda manda o script apontar o cache de cada ferramenta encontrada, inclusive o npm. Isso contradiz o que você acabou de confirmar.
+
+Pergunta: no `configure-cache-folders.ps1`, o pnpm vai para `R:\resources\cache\` (store e cache de metadados), o npm fica de fora, e as outras ferramentas (nvm, Maven, Gradle, Go, Cargo, rustup, NuGet, pip) também ficam no caminho padrão?
+## Turno 22 — 2026-12-22 23:42 (hpz2)
+
+### Prompt
+- PODE CORRIGIR A SPEC.
+- Se você diz que a performe não baixa tanto com o cache dessas outras ferramentas estando no C:\ então pode mantê-las nos seus locais de origem. 
+
+### Resposta
+A spec 12 está corrigida. Só o pnpm muda de pasta. O npm e as outras ferramentas ficam no caminho de origem.
+
+O `configure-cache-folders.ps1`, quando existir, aponta o store para `R:\resources\cache\pnpm-store` e o cache de metadados para `R:\resources\cache\pnpm-cache`. Sem pnpm, `SKIP`. Não mexe no npm, nvm, Maven, Gradle, Go, Cargo, rustup, NuGet nem pip.
+
+Também alinhei `scripts/infra/repo-disks/cache-manifest.md`, `ideas/organizacao-repos-refs.md`, `status.md` e `timeline.md`.
+
+Nada foi formatado, nenhum cache foi alterado e os três `.ps1` ainda não existem. `R:` continua inexistente, então o pnpm ainda não foi apontado.
+## Turno 23 — 2026-12-22 23:57 (hpz2)
+
+### Prompt
+Implementação das specs 11, 13 e 12
+
+Implement the plan as specified, it is attached for your reference. Do NOT edit the plan file itself.
+
+To-do's from the plan have already been created. Do not create them again. Mark them as in_progress as you work, starting with the first one. Don't stop until you have completed all the to-dos.
+
+### Resposta
+As três specs foram implementadas na ordem 11, 13 e 12.
+
+**Spec 11 — `repols backup`**  
+O comando copia o repositório gerenciado, grava a configuração no `repols.json` e cria `.bkpignore` com `.venv/`, `target/`, `dist/` e `build/`. `.git` e `node_modules` ficam de fora. O `list` mostra `BK` e o `view` mostra a linha `backup`. `cargo test` passou. No ensaio em pasta temporária, a cópia levou o arquivo do repo, pulou `.git` e `node_modules`, e `--unregister` deixou o destino. `repols backup schedule on` e `schedule off` falharam neste processo: o Agendador de Tarefas devolveu acesso negado. A spec continua em `specs/to-do/`.
+
+**Spec 13 — `repols archive`**  
+`repols archive` lista os arquivados, `repols archive <repo>` move o repo e `--unarchive` devolve. `--path` grava a pasta. O `list` omite o arquivado e mostrou `há mais 1 repo arquivado fora desta lista.` Testes e ensaio manual passaram. A spec foi para `specs/done/`.
+
+**Spec 12 — volume `R:`**  
+Os três scripts estão em `scripts/infra/repo-disks/`. O ensaio listou os dois Samsung (`MZAMX512HCLV-00BL2` e `MZVL2512HCJQ-00BH1`), o Kingston ficou de fora, `--quiet` sem `--force` não formatou, e os scripts de pasta e de cache pararam porque `R:` não existe. Os dois Samsung continuam RAW. A formatação espera confirmação nova, porque apaga os discos.
+
+Nada foi commitado.

@@ -36,6 +36,9 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas concluídas
 
+- 2026-12-22: spec 12 ganhou os três scripts em `scripts/infra/repo-disks/`. O ensaio não formatou os Samsung. `R:` ainda não existe.
+- 2026-12-22: spec 13 em `specs/done/`. `repols archive` lista, move e devolve o repo. `list` omite o arquivado e mostra a quantidade. Testes e ensaio manual em pasta temporária.
+- 2026-12-22: spec 11 implementada no crate. `cargo test` verde. Ensaio manual de `repols backup` em pasta temporária. A tarefa de bloqueio do Windows não foi criada: o Agendador recusou com acesso negado.
 - 2026-12-20: specs 08 e 09 foram para `specs/done/`. O CCIA registra o mini-repo real no `mayte` e o `template path` apontando para `core/template`. O `auditoria` aparece no `browse` e na regra do CCIA.
 - 2026-12-19: a ficha mostra `agent-note` no lugar de `notes`. `repols note <repo>` grava a nota do usuário no `repols.json`, e o `view` mostra essa nota em `user-notes`.
 - 2026-12-16: `repols browse <repo>` abre a pasta numa janela nova do Explorer.
@@ -68,8 +71,8 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas pendentes
 
-- Spec 11 em `specs/to-do/spec-11-backup.md`: backup de repositórios. A ideia está em `ideas/backup-de-repositorios.md`. Os textos da tela são proposta e o usuário corrige. A implementação ainda não começou.
-- Organização dos repositórios e espelho ReFS: nota em `ideas/organizacao-repos-refs.md`. A unidade será `R:`. Ainda não é spec. Falta confirmar quais são os dois discos do espelho.
+- Spec 11 em `specs/to-do/spec-11-backup.md`: `repols backup` implementado. Cópia, `.bkpignore`, `BK` no `list` e linha `backup` no `view` conferidos em pasta temporária. `schedule on` e `schedule off` falharam neste processo com acesso negado do Agendador de Tarefas. A spec permanece em `to-do` até esse ensaio passar. Os textos da tela continuam proposta.
+- Spec 12 em `specs/to-do/spec-12-volume-refs.md`: os três scripts estão em `scripts/infra/repo-disks/`. O ensaio listou os dois Samsung, `--quiet` sem `--force` não formatou, e os scripts de pasta e cache pararam sem `R:`. Os discos continuam RAW. A criação de `R:` espera confirmação nova. Os textos são proposta.
 - 2026-12-16: pasta no template com opções de regras de boas práticas para mesclar no `AGENTS.md`, conforme a stack que o usuário escolher. O desenho fica para a explicação do usuário.
 - 2026-12-16: mudança de paradigma na montagem do CCIA para menor consumo de tokens. O desenho fica para a explicação do usuário.
 - Pacote do template: falta rodar `package.sh` e instalar o pacote numa máquina. A spec 08 está em `specs/done/`. O script que monta o mini-repo fica no repo do template original.
@@ -86,6 +89,16 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Mudanças recentes
 
+- 2026-12-22: spec 12 corrigida. Só o pnpm muda para `R:\resources\cache\`. npm, nvm, Maven, Gradle, Go, Cargo, rustup, NuGet, pip e as outras ferramentas ficam no caminho de origem. A implementação ainda não começou.
+- 2026-12-22: spec 12 reescrita. O volume `R:` sai por três scripts em `scripts/infra/repo-disks/`. O manifesto de cache está em `scripts/infra/repo-disks/cache-manifest.md`. Spec 13 do `archive` escrita. A implementação ainda não começou.
+- 2026-12-22: spec 12 escrita em `specs/to-do/spec-12-volume-refs.md`. Comando proposto `repols volume create`. Os textos são proposta. A implementação ainda não começou.
+- 2026-12-22: rótulo `Repository`. Integrity streams desligados. Ainda não é spec.
+- 2026-12-22: árvore confirmada com `R:\resources\active-directory` e `R:\resources\cache\npm`, `pnpm`, `maven`, `nvm`. Ainda não é spec. Faltam o rótulo de `R:` e os integrity streams.
+- 2026-12-22: a pasta das libs chama-se `cache`. A ideia ainda não virou spec: faltam o caminho de `resources`/`cache`, o rótulo de `R:` e os integrity streams.
+- 2026-12-22: `_scratch` sai da árvore. O nome da pasta das libs (`cache`, `code-library` ou `library`) e `R:\resources\` continuam em aberto.
+- 2026-12-22: os dois Samsung estão na placa-mãe, limpos. Repositórios de `D:` ficam de fora desta tarefa. `archive --path` define a pasta de arquivados depois. `resources/` e `_scratch` continuam em aberto.
+- 2026-12-22: categorias em `R:\repos\`. Samsung HP no M.2 externo até a próxima reinicialização, depois slot 3. Partições do Kingston ficam. Cache só de libs. `active-directory` e o prefixo das auxiliares continuam em aberto.
+- 2026-12-22: nota `ideas/organizacao-repos-refs.md` atualizada com o Windows no Kingston e os dois Samsung de 512 GB limpos. A árvore (`repos`, `_` ou `.`) continua em aberto. Ainda não é spec.
 - 2026-12-22: nota `ideas/organizacao-repos-refs.md` com a proposta de pastas, categorias e espelho ReFS. A letra da unidade é `R:`. Ainda não é spec.
 - 2026-12-20: o CCIA não registra ensaio de mini-repo no `auditoria`. O ensaio do template foi no `mayte`.
 - 2026-12-20: specs 08 e 09 passaram para `specs/done/`. No `status.md` ficou só o pacote do template ainda pendente.

@@ -2,6 +2,58 @@
 
 Entrada nova no topo.
 
+## 2026-12-22 — spec 12: scripts do volume, sem formatar
+
+Os scripts `create-disks.ps1`, `create-disk-folders.ps1` e `configure-cache-folders.ps1` estão em `scripts/infra/repo-disks/`. O ensaio listou os dois Samsung, recusou `--quiet` sem `--force` e parou pasta e cache sem `R:`. Os discos continuam RAW. A formatação espera confirmação nova.
+
+## 2026-12-22 — spec 13: `repols archive`
+
+`repols archive` lista os arquivados, `repols archive <repo>` move o repo e `--unarchive` devolve. `--path` grava a pasta. O `list` omite o arquivado e informa a quantidade. Testes e ensaio manual em pasta temporária.
+
+## 2026-12-22 — spec 11: `repols backup`
+
+O comando `repols backup` copia o repo gerenciado, grava a configuração no `repols.json` e cria `.bkpignore`. O `list` mostra `BK` e o `view` mostra a linha `backup`. Testes em pasta temporária e ensaio manual da cópia. `schedule on` e `schedule off` existem, mas neste processo o Agendador de Tarefas recusou a criação com acesso negado. A spec continua em `specs/to-do/`.
+
+## 2026-12-22 — spec 12: só o pnpm muda de cache
+
+A spec `specs/to-do/spec-12-volume-refs.md` e `scripts/infra/repo-disks/cache-manifest.md` passam a mover só o store e o cache do pnpm para `R:\resources\cache\`. O npm permanece no caminho padrão. nvm, Maven, Gradle, Go, Cargo, rustup, NuGet, pip e as outras ferramentas ficam no caminho de origem. A implementação ainda não começou.
+
+## 2026-12-22 — spec 12 em scripts e spec 13 do archive
+
+A spec `specs/to-do/spec-12-volume-refs.md` passa o volume `R:` para três scripts em `scripts/infra/repo-disks/`: discos, pastas e caches. O manifesto das ferramentas está em `scripts/infra/repo-disks/cache-manifest.md`. A spec `specs/to-do/spec-13-archive.md` formaliza `repols archive`, `--unarchive` e `--path`. Os textos são proposta. A implementação ainda não começou.
+
+## 2026-12-22 — spec 12 do volume ReFS
+
+A spec `specs/to-do/spec-12-volume-refs.md` formaliza `repols volume` e `repols volume create`. A unidade é `R:`, rótulo `Repository`, ReFS, Dev Drive, integrity streams desligados, espelho dos dois Samsung. A árvore é `R:\repos\` e `R:\resources\`. Os textos são proposta. A implementação ainda não começou.
+
+## 2026-12-22 — rótulo Repository e integrity streams desligados
+
+A nota `ideas/organizacao-repos-refs.md` fecha o rótulo `Repository` e deixa integrity streams desligados. Ainda não é spec.
+
+## 2026-12-22 — árvore de resources confirmada
+
+A nota `ideas/organizacao-repos-refs.md` fecha `R:\resources\active-directory` e `R:\resources\cache\` com `npm`, `pnpm`, `maven` e `nvm`. Ainda não é spec. Faltam o rótulo de `R:` e os integrity streams do ReFS.
+
+## 2026-12-22 — pasta das libs chama-se `cache`
+
+A nota `ideas/organizacao-repos-refs.md` confirma o nome `cache`. Ainda não é spec. Faltam o caminho de `resources`/`cache`, o rótulo de `R:` e os integrity streams do ReFS.
+
+## 2026-12-22 — `_scratch` fora da árvore
+
+A nota `ideas/organizacao-repos-refs.md` tira `_scratch`. Ainda não é spec. Falta o nome da pasta das libs e o fechamento de `R:\resources\`.
+
+## 2026-12-22 — os dois Samsung na placa-mãe
+
+A nota `ideas/organizacao-repos-refs.md` registra os dois Samsung na placa-mãe, limpos e não inicializados. Os repositórios de `D:` ficam de fora desta tarefa. A pasta de arquivados fica para `archive --path`. Ainda não é spec. `R:\resources\` e `_scratch` continuam em aberto.
+
+## 2026-12-22 — árvore em R:\repos e disco 2 no slot 3
+
+A nota `ideas/organizacao-repos-refs.md` passa as categorias para `R:\repos\`, para um atalho no acesso rápido do Windows. O Samsung HP está no M.2 externo e, na próxima reinicialização, vai ao slot 3. As partições do Kingston ficam. O cache é só de libs de ferramenta. Ainda não é spec. O prefixo das auxiliares e o lugar de `active-directory` continuam em aberto.
+
+## 2026-12-22 — discos do espelho ReFS medidos de novo
+
+A nota `ideas/organizacao-repos-refs.md` registra o Windows no Kingston de 2 TB e os dois Samsung de 512 GB limpos e não inicializados: o Lenovo no NVMe interno e o HP no USB. Ainda não é spec. A árvore (`R:\` ou `R:\repos\`, `_` ou `.`) continua em aberto.
+
 ## 2026-12-22 — ideia de organização e espelho ReFS
 
 A proposta de pastas, categorias e espelho ReFS ficou em `ideas/organizacao-repos-refs.md`. A unidade de repositórios será `R:`. O `repols` fica responsável por formatar os discos, ativar o Dev Drive, criar o espelhamento e criar o modelo de pastas. Ainda não é spec. O par de discos do espelho continua em aberto.
