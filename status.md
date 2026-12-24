@@ -36,6 +36,7 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas concluídas
 
+- 2026-12-24: o cabeçalho da tabela dos scripts passa a ser `Script` e o nome do arquivo. `Campo` e `Valor` saem. A linha `Função` continua abaixo. O template passa a `1.4.0`.
 - 2026-12-24: spec 15 em `specs/to-do/spec-15-repo-da-pasta-atual.md`. Sem `<repo>`, dentro da pasta registrada, o comando cabível usa esse repo. A implementação ainda não começou, salvo o `release` da spec 14.
 - 2026-12-24: `repols release` sem alvo. Dentro da pasta registrada, usa esse repo. Fora dela, lista os repos cujo script já rodou; se nenhum rodou, configura o caminho; se o caminho já está gravado, mostra a ajuda.
 - 2026-12-24: `core/scripts/release.ps1` compila o `repols` em release e copia o executável para `--local-dest`.

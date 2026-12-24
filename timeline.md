@@ -2,6 +2,10 @@
 
 Entrada nova no topo.
 
+## 2026-12-24 — cabeçalho da tabela dos scripts
+
+O cabeçalho da tabela dos scripts passa a ser `Script` e o nome do arquivo. `Campo` e `Valor` saem. A linha `Função` continua abaixo. A regra muda em `rules-scripts.md` e no template. O template passa a `1.4.0`.
+
 ## 2026-12-24 — release sem alvo e spec 15
 
 `repols release` sem repositório, dentro da pasta registrada, usa esse repo. Fora dela, lista os repos cujo script já rodou; se nenhum rodou, configura o caminho; se o caminho já está gravado, mostra a ajuda. A spec 15 descreve o mesmo substituto de `<repo>` para os outros comandos cabíveis e ainda não foi implementada.

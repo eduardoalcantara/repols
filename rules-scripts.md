@@ -22,7 +22,7 @@ No início da execução interativa, o script pode limpar a tela (`clear` no bas
 O cabeçalho do script é uma tabela desenhada pelo `table-cli`, não por código do próprio script. Nenhum script monta borda, linha ou célula com caracteres de caixa (`┌`, `─`, `│` e equivalentes).
 
 - Windows chama `table-cli.exe`. Linux chama `table-cli`.
-- A entrada é Markdown com as colunas `Campo` e `Valor` e as linhas `Script` e `Função`.
+- A entrada é Markdown com o cabeçalho `Script` e o nome do arquivo, e a linha `Função` abaixo.
 - A chamada usa `--format md --style single --no-color --align left --width auto`.
 - Procura o binário nesta ordem: `PATH`, pasta de instalação do usuário (`%LOCALAPPDATA%\table-cli\bin` ou `~/.local/bin`) e, por último, `core/target`.
 - Se o binário não existir ou a chamada falhar, o script termina com `FAIL` e não desenha um substituto.

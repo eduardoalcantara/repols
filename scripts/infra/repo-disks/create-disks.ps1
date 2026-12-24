@@ -92,7 +92,7 @@ function Show-ScriptHeader {
         Write-Fail 'FAIL table-cli.exe was not found to draw the header'
         exit 1
     }
-    $payload = "| Campo | Valor |`n| --- | --- |`n| Script | $ScriptName |`n| Função | $Purpose |"
+    $payload = "| Script | $ScriptName |`n| --- | --- |`n| Função | $Purpose |"
     $previous = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
     $lines = @(& $exe -i $payload --format md --style single --no-color --align left --width auto 2>&1)

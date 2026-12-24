@@ -118,7 +118,7 @@ show_header() {
         fail 'FAIL: table-cli was not found to draw the header'
         exit 1
     fi
-    payload="$(printf '| Field | Value |\n| --- | --- |\n| Script | %s |\n| Purpose | %s |' "$name" "$purpose")"
+    payload="$(printf '| Script | %s |\n| --- | --- |\n| Função | %s |' "$name" "$purpose")"
     if ! rendered="$(env -u NO_COLOR "$exe" -i "$payload" --format md --style single --no-color --align left --width auto)"; then
         fail 'FAIL: table-cli did not draw the header'
         exit 1
