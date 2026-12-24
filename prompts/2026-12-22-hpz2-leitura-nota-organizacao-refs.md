@@ -826,3 +826,30 @@ No fim, em azul claro:
 No terminal, se passar mais de um segundo sem linha, a espera abre uma linha nova e imprime um ponto a cada segundo. A mensagem seguinte fecha essa linha e sai numa linha nova. Sem terminal, não há pontos. Os testes rodaram sem terminal, então os pontos não foram vistos nesta execução.
 
 A spec 11, `docs/backup_flow.md`, `docs/usuario.md` e `docs/tecnica.md` acompanham. O release não foi recompilado.
+
+## Turno 37 — 2026-12-24 17:40 (hpz2)
+
+### Prompt
+preciso de um comando no repols para copiar o release (geralmente um exe) de um repo para uma pasta comum que esteja no path do windows.
+
+spec-first
+o repo deve perguntar, dar uma sugestão de acordo com o que ele encontrar no repo entre build/, release/ etc. pois nem todo projeto ou stack joga o exe no mesmo lugar.
+ask-path
+add-path
+repols cli-release <repo>
+global
+replace
+both
+
+### Resposta
+A spec está em `specs/to-do/spec-14-cli-release.md`. O comando ainda não foi implementado.
+
+Confirmado:
+
+- `repols cli-release <repo>`
+- a origem é perguntada, com sugestão do que o repo tiver em pastas de release
+- a pasta de destino é uma só, escolhida por você e gravada no `repols.json`
+- se o arquivo já existe no destino, substitui
+- se a pasta ainda não está no PATH do usuário, o comando acrescenta, no Windows e no Linux
+
+A spec também propõe, para você corrigir: busca em `release/`, `build/`, `dist/`, `target/release/` e `core/target/release/`; `--path` para gravar a pasta; `--from` para indicar o arquivo; `--quiet` sem pergunta. Os textos da tela são proposta.

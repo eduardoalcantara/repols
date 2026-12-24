@@ -36,6 +36,7 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas concluídas
 
+- 2026-12-24: spec 14 em `specs/to-do/spec-14-cli-release.md`. `repols cli-release <repo>` copia o release para uma pasta comum e acrescenta essa pasta ao PATH do usuário. A implementação ainda não começou.
 - 2026-12-24: a cópia do backup lista arquivo atualizado em verde, zumbi ou excluído em amarelo, falha em vermelho e totais em azul claro. No terminal, a espera imprime pontos. A spec 11 continua em `specs/to-do/`.
 - 2026-12-23: categorias de `R:\repos\` passam a `devices`, `documents`, `objects` e `others`. Spec 12, ideia e `create-disk-folders.ps1` acompanham. `R:` já estava com esses nomes. A taxonomia interna de `infra-local` fica para decisão posterior.
 - 2026-12-23: release do `repols` 0.4.0 gerado em `core/target/release/repols.exe`. A ajuda lista `archive` e `backup`. `repols archive` no release respondeu que não há repositório arquivado.

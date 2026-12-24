@@ -2,6 +2,10 @@
 
 Entrada nova no topo.
 
+## 2026-12-24 — spec 14 do cli-release
+
+A spec `specs/to-do/spec-14-cli-release.md` formaliza `repols cli-release <repo>`. O comando pergunta o arquivo de release, sugere o que achar no repo, copia para uma pasta comum gravada no `repols.json` e acrescenta essa pasta ao PATH do usuário. Os textos são proposta. A implementação ainda não começou.
+
 ## 2026-12-24 — tela da cópia do backup
 
 A cópia lista o arquivo atualizado em verde, o arquivo sem gêmeo na origem em amarelo e a falha em vermelho. Os totais saem em azul claro. No terminal, mais de um segundo sem linha abre os pontos.
