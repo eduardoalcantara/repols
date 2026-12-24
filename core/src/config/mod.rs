@@ -48,6 +48,9 @@ pub struct Config {
     /// Pasta comum do release local.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub release_path: Option<PathBuf>,
+    /// Repositórios cujo script de `repols release` já foi executado.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub released: Vec<PathBuf>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -76,6 +79,7 @@ impl Default for Config {
             archive_path: None,
             archives: BTreeMap::new(),
             release_path: None,
+            released: Vec::new(),
         }
     }
 }
@@ -129,6 +133,7 @@ impl Config {
             self.clear_user_note(path);
             self.clear_backup(path);
             self.clear_archive(path);
+            self.clear_released(path);
         }
         removed
     }
@@ -271,6 +276,32 @@ impl Config {
                 item.path = to.clone();
             }
         }
+        for repo in &mut self.released {
+            if same_path(repo, &from) {
+                *repo = to.clone();
+            }
+        }
+    }
+
+    pub fn mark_released(&mut self, path: &Path) {
+        let path = plain_path(path.to_path_buf());
+        if self.released.iter().any(|repo| same_path(repo, &path)) {
+            return;
+        }
+        self.released.push(path);
+    }
+
+    pub fn clear_released(&mut self, path: &Path) {
+        let wanted = plain_path(path.to_path_buf());
+        self.released.retain(|repo| !same_path(repo, &wanted));
+    }
+
+    pub fn released_repos(&self) -> Vec<PathBuf> {
+        self.released
+            .iter()
+            .filter(|path| self.repos.iter().any(|repo| same_path(repo, path)))
+            .cloned()
+            .collect()
     }
 
     pub fn live_repos(&self) -> Vec<PathBuf> {
@@ -387,6 +418,8 @@ mod tests {
         assert!(loaded.backups.is_empty());
         assert!(loaded.archive_path.is_none());
         assert!(loaded.archives.is_empty());
+        assert!(loaded.release_path.is_none());
+        assert!(loaded.released.is_empty());
         assert_eq!(loaded.repos, vec![PathBuf::from("D:/proj/a")]);
     }
 

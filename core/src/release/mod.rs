@@ -15,6 +15,15 @@ pub struct Request<'a> {
     pub quiet: bool,
     pub color: bool,
     pub config_path: &'a Path,
+    /// Pasta de trabalho. `None` usa o diretório atual do processo.
+    pub cwd: Option<&'a Path>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Outcome {
+    Done,
+    Help,
+    List(Vec<PathBuf>),
 }
 
 pub(crate) trait UserPath {
@@ -34,22 +43,28 @@ impl UserPath for LivePath {
     }
 }
 
-pub fn run(req: Request<'_>) -> Result<(), String> {
+pub fn run(req: Request<'_>) -> Result<Outcome, String> {
     run_with(req, &LivePath)
 }
 
-pub(crate) fn run_with(req: Request<'_>, path_ctl: &dyn UserPath) -> Result<(), String> {
+pub(crate) fn run_with(req: Request<'_>, path_ctl: &dyn UserPath) -> Result<Outcome, String> {
     let mut config = Config::load_from(req.config_path)?;
     if req.path_flag && req.target.is_none() {
         set_path(&mut config, &req, path_ctl, true)?;
-        return Ok(());
+        return Ok(Outcome::Done);
     }
-    let Some(target) = req.target else {
-        return Err(crate::text::release_needs_repo().to_string());
+    let repo = if let Some(target) = req.target {
+        plain_path(crate::view::resolve(target, &config.repos)?)
+    } else if let Some(repo) = repo_from_cwd(&cwd_of(&req)?, &config.repos) {
+        plain_path(repo)
+    } else {
+        return outside_without_repo(&config, &req, path_ctl);
     };
-    let repo = crate::view::resolve(target, &config.repos)?;
-    let repo = plain_path(repo);
-    let shown = repo.file_name().and_then(|name| name.to_str()).unwrap_or(target).to_string();
+    let shown = repo
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("")
+        .to_string();
     require_template(&repo, &shown)?;
     let script = script_path(&repo);
     if !script.is_file() {
@@ -69,6 +84,9 @@ pub(crate) fn run_with(req: Request<'_>, path_ctl: &dyn UserPath) -> Result<(), 
     let dest = plain_path(dest);
     let path_denied = ensure_ready(&dest, path_ctl)?;
     let code = run_script(&repo, &script, &dest, req.quiet)?;
+    config = Config::load_from(req.config_path)?;
+    config.mark_released(&repo);
+    config.save_to(req.config_path)?;
     if code != 0 {
         if path_denied {
             println!("{}", crate::text::release_path_denied(&dest.display().to_string()));
@@ -79,7 +97,39 @@ pub(crate) fn run_with(req: Request<'_>, path_ctl: &dyn UserPath) -> Result<(), 
     if path_denied {
         println!("{}", crate::text::release_path_denied(&dest.display().to_string()));
     }
-    Ok(())
+    Ok(Outcome::Done)
+}
+
+fn cwd_of(req: &Request<'_>) -> Result<PathBuf, String> {
+    if let Some(cwd) = req.cwd {
+        return Ok(cwd.to_path_buf());
+    }
+    std::env::current_dir().map_err(|e| e.to_string())
+}
+
+fn repo_from_cwd(cwd: &Path, repos: &[PathBuf]) -> Option<PathBuf> {
+    let mut dir = plain_path(cwd.canonicalize().unwrap_or_else(|_| cwd.to_path_buf()));
+    loop {
+        if let Some(found) = repos.iter().find(|repo| crate::config::same_path(repo, &dir)) {
+            return Some(found.clone());
+        }
+        if !dir.pop() {
+            return None;
+        }
+    }
+}
+
+fn outside_without_repo(config: &Config, req: &Request<'_>, path_ctl: &dyn UserPath) -> Result<Outcome, String> {
+    let released = config.released_repos();
+    if !released.is_empty() {
+        return Ok(Outcome::List(released));
+    }
+    if config.release_path.is_none() {
+        let mut config = config.clone();
+        set_path(&mut config, req, path_ctl, true)?;
+        return Ok(Outcome::Done);
+    }
+    Ok(Outcome::Help)
 }
 
 fn set_path(config: &mut Config, req: &Request<'_>, path_ctl: &dyn UserPath, announce_saved: bool) -> Result<(), String> {
@@ -261,7 +311,18 @@ mod tests {
     }
 
     fn req<'a>(config_path: &'a Path, target: Option<&'a str>, path: Option<&'a str>, path_flag: bool, quiet: bool) -> Request<'a> {
-        Request { target, path, path_flag, quiet, color: false, config_path }
+        Request { target, path, path_flag, quiet, color: false, config_path, cwd: None }
+    }
+
+    fn req_cwd<'a>(
+        config_path: &'a Path,
+        target: Option<&'a str>,
+        path: Option<&'a str>,
+        path_flag: bool,
+        quiet: bool,
+        cwd: &'a Path,
+    ) -> Request<'a> {
+        Request { target, path, path_flag, quiet, color: false, config_path, cwd: Some(cwd) }
     }
 
     fn setup() -> (tempfile::TempDir, PathBuf, PathBuf, PathBuf) {
@@ -282,7 +343,10 @@ mod tests {
     fn path_is_saved_without_running_the_script() {
         let (_root, repo, dest, config_path) = setup();
         let dest_text = dest.to_str().unwrap();
-        run_with(req(&config_path, None, Some(dest_text), true, true), &FakePath::missing()).unwrap();
+        assert_eq!(
+            run_with(req(&config_path, None, Some(dest_text), true, true), &FakePath::missing()).unwrap(),
+            Outcome::Done
+        );
         let loaded = Config::load_from(&config_path).unwrap();
         assert_eq!(loaded.release_path.as_deref(), Some(dest.as_path()));
         assert!(dest.is_dir());
@@ -337,6 +401,8 @@ mod tests {
         config.release_path = Some(dest.clone());
         config.save_to(&config_path).unwrap();
         run_with(req(&config_path, Some("repo"), None, false, true), &FakePath::ready()).unwrap();
+        let loaded = Config::load_from(&config_path).unwrap();
+        assert_eq!(loaded.released_repos().len(), 1);
         let got = fs::read_to_string(repo.join("got.txt")).unwrap();
         assert!(got.contains(dest.to_str().unwrap()) || plain_path(PathBuf::from(got.trim())) == plain_path(dest));
     }
@@ -374,5 +440,59 @@ mod tests {
         config.save_to(&config_path).unwrap();
         run_with(req(&config_path, Some("repo"), None, false, true), &FakePath::denied()).unwrap();
         assert!(repo.join("got.txt").is_file());
+    }
+
+    #[test]
+    fn omitted_target_inside_the_repo_runs_the_script() {
+        let (root, repo, dest, config_path) = setup();
+        fs::create_dir_all(&dest).unwrap();
+        let mut config = Config::load_from(&config_path).unwrap();
+        config.release_path = Some(dest);
+        config.save_to(&config_path).unwrap();
+        let nested = repo.join("core");
+        run_with(req_cwd(&config_path, None, None, false, true, &nested), &FakePath::ready()).unwrap();
+        assert!(repo.join("got.txt").is_file());
+        let _ = root;
+    }
+
+    #[test]
+    fn omitted_target_outside_lists_repos_that_already_released() {
+        let (root, repo, dest, config_path) = setup();
+        fs::create_dir_all(&dest).unwrap();
+        let mut config = Config::load_from(&config_path).unwrap();
+        config.release_path = Some(dest);
+        config.save_to(&config_path).unwrap();
+        run_with(req(&config_path, Some("repo"), None, false, true), &FakePath::ready()).unwrap();
+        let outside = root.path().join("outside");
+        fs::create_dir_all(&outside).unwrap();
+        let outcome = run_with(req_cwd(&config_path, None, None, false, true, &outside), &FakePath::ready()).unwrap();
+        match outcome {
+            Outcome::List(paths) => {
+                assert_eq!(paths.len(), 1);
+                assert!(crate::config::same_path(&paths[0], &repo));
+            }
+            other => panic!("lista esperada, veio {other:?}"),
+        }
+    }
+
+    #[test]
+    fn omitted_target_outside_without_release_asks_for_path_when_quiet() {
+        let (root, _repo, _dest, config_path) = setup();
+        let outside = root.path().join("outside");
+        fs::create_dir_all(&outside).unwrap();
+        let err = run_with(req_cwd(&config_path, None, None, false, true, &outside), &FakePath::ready()).unwrap_err();
+        assert!(err.contains("--path"));
+    }
+
+    #[test]
+    fn omitted_target_outside_with_path_and_no_release_shows_help() {
+        let (root, _repo, dest, config_path) = setup();
+        let mut config = Config::load_from(&config_path).unwrap();
+        config.release_path = Some(dest);
+        config.save_to(&config_path).unwrap();
+        let outside = root.path().join("outside");
+        fs::create_dir_all(&outside).unwrap();
+        let outcome = run_with(req_cwd(&config_path, None, None, false, true, &outside), &FakePath::ready()).unwrap();
+        assert_eq!(outcome, Outcome::Help);
     }
 }

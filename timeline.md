@@ -2,6 +2,14 @@
 
 Entrada nova no topo.
 
+## 2026-12-24 — release sem alvo e spec 15
+
+`repols release` sem repositório, dentro da pasta registrada, usa esse repo. Fora dela, lista os repos cujo script já rodou; se nenhum rodou, configura o caminho; se o caminho já está gravado, mostra a ajuda. A spec 15 descreve o mesmo substituto de `<repo>` para os outros comandos cabíveis e ainda não foi implementada.
+
+## 2026-12-24 — release.ps1 do repols
+
+`core/scripts/release.ps1` compila o `repols` em release e copia o executável para `--local-dest`.
+
 ## 2026-12-24 — `repols release`
 
 `repols release --path` grava a pasta comum. `repols release <repo>` exige repo gerenciado com template, confere disco e PATH, e executa `core/scripts/release.ps1` ou `release.sh` com `--local-dest`. O CLI e o `.managed-repo` passam a `0.5.0`. O template passa a `1.3.0` e entrega o esqueleto dos dois scripts. A spec 14 continua em `specs/to-do/` até o ensaio manual.

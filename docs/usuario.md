@@ -100,6 +100,8 @@ No Windows, `repols backup schedule on` agenda `repols backup --all` no bloqueio
 
 `repols release <repo>` vale para repo gerenciado que já tem `template_version`. Sem pasta gravada, o terminal pede o caminho pela mesma função de `--path`. `--quiet` sem pasta para e pede `--path`. O comando confere se a pasta ainda existe e se ainda está no PATH, chama `core/scripts/release.ps1` no Windows ou `core/scripts/release.sh` no Linux com `--local-dest`, e considera sucesso o código `0`. Sem o template ou sem o script, para.
 
+`repols release` sem repositório, dentro da pasta de um repo registrado ou de uma subpasta, usa esse repo. Fora dessa pasta, mostra o `list` só com os repos cujo script de release já rodou. Se nenhum script ainda rodou, configura o caminho. Se o caminho já está gravado, mostra a ajuda de `repols release`.
+
 ## remove
 
 `repols remove` lista os registrados. Depois da seleção, as opções são `cancel`, `remove from this list only` e `remove from this list and the config from the repo folder`. A segunda troca o `.managed-repo` por uma regra de saída. Não apaga a pasta do repo.

@@ -36,6 +36,9 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas concluídas
 
+- 2026-12-24: spec 15 em `specs/to-do/spec-15-repo-da-pasta-atual.md`. Sem `<repo>`, dentro da pasta registrada, o comando cabível usa esse repo. A implementação ainda não começou, salvo o `release` da spec 14.
+- 2026-12-24: `repols release` sem alvo. Dentro da pasta registrada, usa esse repo. Fora dela, lista os repos cujo script já rodou; se nenhum rodou, configura o caminho; se o caminho já está gravado, mostra a ajuda.
+- 2026-12-24: `core/scripts/release.ps1` compila o `repols` em release e copia o executável para `--local-dest`.
 - 2026-12-24: `repols release` no crate. `--path` grava a pasta comum. O comando exige template e o script da plataforma, passa `--local-dest` e trata código `0` como sucesso. CLI e `.managed-repo` em `0.5.0`. Template em `1.3.0` com o esqueleto dos dois scripts. A spec 14 continua em `specs/to-do/` até o ensaio manual.
 - 2026-12-24: spec 14 reescrita em `specs/to-do/spec-14-cli-release.md`. `repols release <repo>` executa `core/scripts/release.ps1` ou `release.sh` do repo que aderiu ao template, com `--local-dest` igual ao `--path` gravado. A implementação ainda não começou.
 - 2026-12-24: spec 14 em `specs/to-do/spec-14-cli-release.md`. `repols cli-release <repo>` copia o release para uma pasta comum e acrescenta essa pasta ao PATH do usuário. A implementação ainda não começou.

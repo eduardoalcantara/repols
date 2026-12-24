@@ -458,7 +458,7 @@ fn ask_and_save_lang(config: &mut Config, color: bool) -> Result<Option<crate::t
     Ok(Some(lang))
 }
 
-fn localized_help() -> String {
+fn localized_command() -> clap::Command {
     let mut cmd = Cli::command().about(crate::text::about());
     cmd = cmd.mut_arg("no_color", |arg| arg.help(crate::text::help_no_color()));
     cmd = help_sub(cmd, "list", crate::text::help_list(), &[
@@ -550,7 +550,19 @@ fn localized_help() -> String {
             ("quiet", crate::text::help_quiet_path()),
         ])
     });
-    cmd.render_help().to_string()
+    cmd
+}
+
+fn localized_help() -> String {
+    localized_command().render_help().to_string()
+}
+
+fn release_help() -> String {
+    let mut cmd = localized_command();
+    cmd.find_subcommand_mut("release")
+        .expect("release")
+        .render_help()
+        .to_string()
 }
 
 fn help_sub(cmd: clap::Command, name: &str, about: &'static str, args: &[(&str, &'static str)]) -> clap::Command {
@@ -1009,17 +1021,42 @@ fn run_view(
 }
 
 fn run_release(target: Option<String>, path: Option<String>, quiet: bool, color: bool) -> Result<(), String> {
-    crate::release::run(crate::release::Request {
+    match crate::release::run(crate::release::Request {
         target: target.as_deref(),
         path: path.as_deref(),
         path_flag: path.is_some(),
         quiet,
         color,
         config_path: &Config::path(),
-    })?;
+        cwd: None,
+    })? {
+        crate::release::Outcome::Done => {}
+        crate::release::Outcome::Help => {
+            print!("{}", release_help());
+        }
+        crate::release::Outcome::List(paths) => print_release_list(&paths, color)?,
+    }
     if io::stdout().is_terminal() {
         println!();
     }
+    Ok(())
+}
+
+fn print_release_list(paths: &[std::path::PathBuf], color: bool) -> Result<(), String> {
+    let config = Config::load()?;
+    let missing: Vec<_> = paths.iter().filter(|path| !path.join(".managed-repo").is_file()).cloned().collect();
+    let present: Vec<_> = paths.iter().filter(|path| path.join(".managed-repo").is_file()).cloned().collect();
+    let mut repos = load_all(&present, false);
+    repos.extend(missing.iter().map(|path| collect::not_found(path)));
+    attach_template(&mut repos)?;
+    attach_backup(&mut repos, &config);
+    render::sort_repos(&mut repos, "updated");
+    let layout = Layout {
+        width: render::terminal_width(),
+        color,
+        show_drive: cfg!(windows),
+    };
+    print!("{}", render::render_marked(&repos, layout, &[]));
     Ok(())
 }
 

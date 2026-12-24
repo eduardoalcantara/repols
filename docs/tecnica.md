@@ -19,10 +19,10 @@ Não há `chrono`. Data local no Windows usa `GetLocalTime` ou `FileTime`. Git �
 | `note` | [`note_flow.md`](note_flow.md) | Grava, mostra e apaga a nota do usuário no `repols.json` |
 | `backup` | [`backup_flow.md`](backup_flow.md) | Copia o repo gerenciado, lista atualizados, zumbis e erros, lê `.bkpignore` e agenda o bloqueio no Windows |
 | `archive` | [`archive_flow.md`](archive_flow.md) | Move o repo gerenciado para a pasta de arquivados e devolve com `--unarchive` |
-| `release` | [`release_flow.md`](release_flow.md) | Garante a pasta comum e executa o script de release do repo com `--local-dest` |
+| `release` | [`release_flow.md`](release_flow.md) | Garante a pasta comum, executa o script de release do repo com `--local-dest` e registra o repo em `released` |
 | `template` | [`template_flow.md`](template_flow.md) | Template em uso, detecção, entrega, recusa, pull e `path` |
 | `collect` | [`list_flow.md`](list_flow.md) | Monta `ManagedRepo`; `not_found` para pasta ausente |
-| `config` | [`missing_flow.md`](missing_flow.md) | `repols.json`, `missing()`, a nota do usuário, o backup e o arquivo |
+| `config` | [`missing_flow.md`](missing_flow.md) | `repols.json`, `missing()`, a nota do usuário, o backup, o arquivo e `released` |
 | `managed` | [`managed_repo_flow.md`](managed_repo_flow.md) | Leitura, criação, `replace_rules`, `update_note` |
 | `update` | [`update_flow.md`](update_flow.md) | Plano e `apply` do comando `update` |
 | `init` | [`init_flow.md`](init_flow.md) | Cria o arquivo, data inicial, registro |

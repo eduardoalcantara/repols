@@ -23,6 +23,7 @@
 - Cada `repols release <repo>` passa o `--path` gravado ao script como `--local-dest`.
 - A regra entra na seção 1 do `.managed-repo`. A versão do arquivo e a do CLI sobem a partir de `0.4.0`. A versão do template sobe a partir de `1.2.0`, porque o mini-repo ganha os dois scripts.
 - A implementação espera a spec. Esta escrita não implementa.
+- `repols release` sem repositório e sem `--path`: dentro da pasta de um repo registrado, vale como `repols release <esse repo>`. Fora dessa pasta, mostra um `list` só com os repos que já tiveram o script de `repols release <repo>` executado. Se nenhum repo ainda teve esse script, configura o caminho. Se o caminho já estiver gravado, mostra a ajuda de `repols release`.
 
 ## Escopo
 
@@ -35,6 +36,9 @@
 - Repo fora do registro para com a mesma frase do `view`.
 - Repo gerenciado sem `template_version` para. O comando não roda em repo que não aderiu ao template.
 - Sem `core/scripts/release.ps1` no Windows, ou sem `core/scripts/release.sh` no Linux, o comando para.
+- `repols release` sem repositório e sem `--path`, dentro da pasta de um repo registrado ou de uma subpasta dessa raiz, usa esse repo.
+- `repols release` sem repositório e sem `--path`, fora dessa pasta: se algum repo já teve o script executado, mostra o `list` só com esses repos. Se nenhum teve, chama a mesma função de `--path`. Se nenhum teve e o caminho já está gravado, mostra a ajuda de `repols release`.
+- O repo entra na lista depois que `repols release <repo>` executa o script, com código `0` ou outro.
 
 ### Configuração da pasta
 
@@ -72,6 +76,7 @@ Com a pasta já gravada:
 - Ativo: `--path` grava a pasta sem executar script.
 - `--quiet` nunca pergunta. Sem pasta gravada, para e pede `--path`. Com pasta gravada, confere, executa o script e informa.
 - Sem terminal, vale o mesmo que `--quiet`.
+- `repols release` sem alvo, fora de um repo, sem nenhum script ainda executado e sem pasta gravada: no terminal pergunta o caminho. `--quiet` para e pede `--path`.
 
 ## Textos propostos
 
@@ -125,6 +130,7 @@ Inglês:
 6. O script recebe `--local-dest` com a pasta gravada. Código `0` é sucesso.
 7. `--quiet` não pergunta. Sem pasta, pede `--path`.
 8. A seção 1 do `.managed-repo` ganha a regra do release. A versão do arquivo, a do CLI e a do template sobem. O template entrega o esqueleto dos dois scripts.
+9. `repols release` sem alvo, dentro da pasta de um repo registrado, usa esse repo. Fora dela, lista os repos que já tiveram o script executado; se nenhum teve, configura o caminho; se o caminho já está gravado, mostra a ajuda de `repols release`.
 
 ## Resultado esperado
 
@@ -142,6 +148,7 @@ Inglês:
 - [ ] O script recebe `--local-dest`. Código `0` é sucesso, mesmo sem cópia para essa pasta.
 - [ ] `.managed-repo`, CLI e template sobem de versão. O mini-repo traz o esqueleto dos dois scripts.
 - [ ] `--quiet` não pergunta.
+- [ ] `repols release` sem alvo, dentro da pasta registrada, executa o script desse repo. Fora dela, lista os repos que já tiveram o script; sem nenhum, configura o caminho; com caminho já gravado, mostra a ajuda.
 - [ ] Testes do crate passam em pasta temporária.
 - [ ] Documentação atualizada (`status.md`, `timeline.md` quando aplicável)
 
@@ -173,5 +180,6 @@ Inglês:
 
 ## Próxima spec
 
+- Spec 15 do repositório da pasta atual, em `specs/to-do/spec-15-repo-da-pasta-atual.md`.
 - Spec 11 de backup, em `specs/to-do/spec-11-backup.md`.
 - Spec 12 do volume, em `specs/to-do/spec-12-volume-refs.md`.
