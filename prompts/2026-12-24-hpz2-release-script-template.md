@@ -248,3 +248,69 @@ A spec 15 está em `specs/to-do/spec-15-repo-da-pasta-atual.md`. Sem `<repo>`, d
 O commit `bac0ed8` foi para `origin/main`.
 
 A spec 14 e a spec 15 continuam em `specs/to-do/`. O teste do `init` continua parado.
+
+## Turno 14 — 2026-12-24 20:32 (hpz2)
+
+### Prompt
+Leia o arquivo specs/to-do/spec-15-repo-da-pasta-atual.md no repositório repols (R:\repos\infra-local\core\tools\repols) e liste exatamente quais comandos do repols a spec 15 prevê que passarão a aceitar o repositório da pasta atual quando executados sem o parâmetro <repo>. Traga a lista dos comandos nomeados na spec, com uma frase do que cada um faz nesse contexto, sem implementar nada.
+
+### Resposta
+A spec 15, na seção **Comandos cabíveis**, prevê estes comandos sem o parâmetro `<repo>`, quando o `repols` roda dentro da pasta de um repositório:
+
+- `repols init` — usa a pasta atual, mesmo que ela ainda não esteja registrada.
+- `repols update` — atualiza o repo da pasta atual. `--all` continua sendo o lote.
+- `repols remove` — remove o repo da pasta atual, no mesmo efeito de `repols remove <alvo>`.
+- `repols view` — mostra a ficha do repo da pasta atual.
+- `repols show` — faz o mesmo que `view` no repo da pasta atual.
+- `repols repo` — faz o mesmo que `view` no repo da pasta atual.
+- `repols template install` — entrega o template ao repo da pasta atual.
+- `repols template update` — atualiza o template do repo da pasta atual, quando não há `--all`.
+- `repols open` — abre o repo da pasta atual com a ferramenta gravada. `repols open <ferramenta>` sem repo, dentro da pasta, abre esse repo nessa ferramenta.
+- `repols browse` — abre a pasta do repo atual numa janela nova do Explorer.
+- `repols note` — grava ou pede a nota do usuário do repo da pasta atual.
+- `repols archive` — move o repo da pasta atual para a pasta de arquivados.
+- `repols archive --unarchive` — devolve o repo da pasta atual ao caminho de origem.
+- `repols backup` — copia o repo da pasta atual, inclusive com as flags que hoje exigem o repo.
+- `repols release` — executa o script de release do repo da pasta atual.
+
+Nada foi implementado neste turno.
+
+## Turno 15 — 2026-12-24 20:37 (hpz2)
+
+### Prompt
+Os títulos `Field` e `Value` no header dos scripts, é regra deste repo e do template/ ?
+
+### Resposta
+Não. A regra escrita deste repo e do template pede as colunas `Campo` e `Valor`, com as linhas `Script` e `Função`.
+
+Em `rules-scripts.md` do `repols`, a entrada do `table-cli` é Markdown com `Campo` e `Valor` e as linhas `Script` e `Função`. No template, `_rules-scripts.md` e `_AGENTS.md` dizem o mesmo: tabela `Campo`/`Valor` e `Script`/`Função`.
+
+`Field` e `Value` aparecem nos scripts de produto em `core/scripts/`, inclusive `release.ps1`, `build.ps1`, `test.ps1`, `install` e `package`. Esses arquivos também usam a linha `Purpose`, não `Função`. Os scripts de repositório em `scripts/infra/repo-disks/` seguem a regra escrita: `Campo`, `Valor` e `Função`.
+
+## Turno 16 — 2026-12-24 20:39 (hpz2)
+
+### Prompt
+Estou falando especificamente do texto "Campo" e do texto "Valor". Acho que o título de cada tabela de script deveria ser `Script` e o nome do arquivo, que já é a primeira linha da tabela, entendeu?
+
+### Resposta
+Entendi. Você fala dos textos `Campo` e `Valor` no topo da tabela, não de `Field` e `Value`.
+
+Hoje a regra manda essa primeira linha: `Campo` | `Valor`. A linha seguinte já é `Script` | nome do arquivo. O `table-cli` trata a primeira linha do Markdown como cabeçalho da tabela. Por isso `Campo` e `Valor` aparecem como título, e `Script` com o nome do arquivo desce para o corpo.
+
+A sua proposta é o cabeçalho passar a ser `Script` | nome do arquivo. `Campo` e `Valor` saem. A linha `Função` continua abaixo.
+
+Isso muda a regra em `rules-scripts.md` deste repo e no template. Nada foi alterado neste turno. Confirme se é essa a regra nova.
+
+## Turno 17 — 2026-12-24 20:40 (hpz2)
+
+### Prompt
+Altere então a regra neste repo e no template, depois mude a versão de template. Depois commit e push.
+
+### Resposta
+A regra do cabeçalho dos scripts agora é `Script` e o nome do arquivo. `Campo` e `Valor` saíram. A linha `Função` continua abaixo.
+
+A mudança está em `rules-scripts.md` do `repols` e em `_rules-scripts.md` e `_AGENTS.md` do template. Os scripts deste repo que desenham a tabela seguem o cabeçalho novo. O template passou de `1.3.0` para `1.4.0`.
+
+O `table-cli` desenhou o cabeçalho novo de `release.ps1` com `Script` | `release.ps1` e `Função` abaixo.
+
+O template foi para `origin/main` no commit `02a3660`. O `repols` foi para `origin/main` no commit `eb276d2`.
