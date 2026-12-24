@@ -198,3 +198,53 @@ To-do's from the plan have already been created. Do not create them again. Mark 
 `cargo test` passou: 165 testes. A toolchain GNU desta máquina falhou porque `dlltool.exe` não está no PATH; o teste rodou com a toolchain MSVC padrão, que neste ambiente compilou.
 
 A spec 14 continua em `specs/to-do/` até o ensaio manual de `--path`, do script de prova e do PATH com terminal novo. Os textos da tela continuam proposta.
+
+## Turno 11 — 2026-12-24 19:59 (hpz2)
+
+### Prompt
+antes de testar o novo comando, quero testar o comportamento do init quando um repo já está aderente, e testar o init no próprio repols, para ele gerenciar seu próprio repo, espera-se que na primeira execução ele pergunte se vai ficar na mesma pasta ou se vai pra pasta de apps do usuário, então comece criando o arquivo release.ps1 do repols que copia seu executável;
+
+### Resposta
+`core/scripts/release.ps1` copia o executável release do `repols` para `--local-dest`.
+
+O script aceita `--local-dest` e `--quiet`, procura o `repols.exe` mais recente em `core/target/**/release` e copia para a pasta de destino. Sem o binário, termina em `FAIL` e pede `build.ps1`. Não compila.
+
+O ensaio em pasta temporária copiou `repols.exe` e saiu `0`. Esse binário ainda é o de 2026-12-23, sem o comando `release`.
+
+O teste do `init` ainda não começou. A pergunta da primeira execução, entre ficar na mesma pasta ou ir para a pasta de apps do usuário, não está no `init` atual. O `init` cria o `.managed-repo` e registra o caminho. A cópia para a pasta de apps é do executável solto, quando não há `repols.json` ao lado.
+
+O `repols` ainda não tem `.managed-repo`. Para seguir o teste do `init` com o comportamento atual, confirme. Se a pergunta da primeira execução precisa existir antes desse teste, isso é outro trabalho.
+
+## Turno 12 — 2026-12-24 20:00 (hpz2)
+
+### Prompt
+o release do repols também precisa compilar o exe
+
+### Resposta
+`core/scripts/release.ps1` agora compila o `repols` em release e depois copia o executável para `--local-dest`.
+
+O script chama `cargo build --release`, usa o binário que o cargo produziu e copia `repols.exe` para a pasta de destino. Se a compilação falhar, termina em `FAIL` e não copia.
+
+O ensaio em pasta temporária compilou `repols` 0.5.0, copiou `repols.exe` e saiu `0`. A ajuda desse binário já lista o comando `release`.
+
+O teste do `init` continua parado, no mesmo ponto do turno anterior.
+
+## Turno 13 — 2026-12-24 20:26 (hpz2)
+
+### Prompt
+- A opção F me lembrou que não programamos esse comportamento em nenhum comando do repols, sendo que deveríamos ter um substitutivo de `repols <acao> <repo>` para o <repo> toda vez que o programa for executado dentro da pasta de um repo... Faça uma SPEC para adicionar essa funcionalidade em todos os comando cabíveis.
+- `repols release` se executado fora de um repo, deve mostrar um `list` com somente os repos que já usaram o comando release. se nenhum repo já teve o comando `repols release <repo>` então configura o path; se o path já estiver configurado, mostra o help.
+- faça tudo isso depois commit e push
+
+### Resposta
+A spec 15 está em `specs/to-do/spec-15-repo-da-pasta-atual.md`. Sem `<repo>`, dentro da pasta de um repo registrado, o comando cabível usa esse repo. Essa spec ainda não foi implementada, salvo o `release`.
+
+`repols release` sem repositório e sem `--path` agora faz o seguinte. Dentro da pasta registrada, ou de uma subpasta, usa esse repo. Fora dela, mostra o `list` só com os repos cujo script de release já rodou. Se nenhum script ainda rodou, configura o caminho. Se o caminho já está gravado, mostra a ajuda de `repols release`.
+
+`core/scripts/release.ps1` compila o `repols` e copia o executável para `--local-dest`.
+
+`cargo test` passou: 169 testes.
+
+O commit `bac0ed8` foi para `origin/main`.
+
+A spec 14 e a spec 15 continuam em `specs/to-do/`. O teste do `init` continua parado.
