@@ -196,6 +196,13 @@ pub const HELP_BACKUP_DELETE: &str = "Apaga no destino o arquivo que saiu da fon
 pub const HELP_BACKUP_NO_DELETE: &str = "Mantém no destino o arquivo que saiu da fonte.";
 pub const HELP_BACKUP_QUIET: &str = "Não pergunta.";
 pub const HELP_BACKUP_FORCE: &str = "Com --quiet, registra filho novo com o caminho preenchido.";
+pub const HELP_RELEASE: &str = "Executa o script de release local de um repositório gerenciado.";
+pub const HELP_RELEASE_PATH: &str = "Grava ou troca a pasta comum de release.";
+pub const HELP_RELEASE_QUIET: &str = "Não pergunta.";
+pub const RELEASE_PATH_PROMPT: &str = "Caminho do release: ";
+pub const RELEASE_PATH_SAVED: &str = "Caminho do release gravado.";
+pub const RELEASE_PATH_MISSING: &str = "Não há caminho de release. Use --path.";
+pub const RELEASE_NEEDS_REPO: &str = "informe um repositório ou --path";
 pub const BACKUP_PATH_PROMPT: &str = "Caminho do backup: ";
 pub const BACKUP_CREATED_IGNORE: &str = ".bkpignore criado. Você pode editá-lo com as mesmas regras do .gitignore.";
 pub const BACKUP_DELETE_MISSING: &str = "Apagar no backup os arquivos que não estão mais no repositório?";
@@ -661,4 +668,34 @@ pub fn archive_move_failed(path: &str, error: &str) -> String {
 pub fn archive_hidden(count: usize) -> String {
     let s = if count == 1 { "" } else { "s" };
     format!("há mais {count} repo{s} arquivado{s} fora desta lista.")
+}
+pub fn release_path_failed(path: &str, error: &str) -> String {
+    format!("não foi possível criar {path}: {error}")
+}
+pub fn release_no_template(repo: &str) -> String {
+    format!("{repo} ainda não implementou o template do repols.")
+}
+pub fn release_script_missing(path: &str) -> String {
+    format!("{path} não foi encontrado.")
+}
+pub fn release_path_off_path(path: &str) -> String {
+    format!("{path} não está no PATH do usuário. Acrescentando.")
+}
+pub fn release_path_missing_disk(path: &str) -> String {
+    format!("{path} não foi encontrado. Criando.")
+}
+pub fn release_path_added(path: &str) -> String {
+    format!("{path} entrou no PATH do usuário. Abra um terminal novo para usar.")
+}
+pub fn release_path_already(path: &str) -> String {
+    format!("{path} já está no PATH do usuário.")
+}
+pub fn release_path_denied(path: &str) -> String {
+    format!("{path} não está no PATH do sistema. Colocá-lo pede elevação, ou você pode acrescentar o caminho no PATH à mão.")
+}
+pub fn release_ok(repo: &str) -> String {
+    format!("Release de {repo} concluído.")
+}
+pub fn release_failed(repo: &str, code: i32) -> String {
+    format!("Release de {repo} falhou com código {code}.")
 }

@@ -36,6 +36,8 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas concluídas
 
+- 2026-12-24: `repols release` no crate. `--path` grava a pasta comum. O comando exige template e o script da plataforma, passa `--local-dest` e trata código `0` como sucesso. CLI e `.managed-repo` em `0.5.0`. Template em `1.3.0` com o esqueleto dos dois scripts. A spec 14 continua em `specs/to-do/` até o ensaio manual.
+- 2026-12-24: spec 14 reescrita em `specs/to-do/spec-14-cli-release.md`. `repols release <repo>` executa `core/scripts/release.ps1` ou `release.sh` do repo que aderiu ao template, com `--local-dest` igual ao `--path` gravado. A implementação ainda não começou.
 - 2026-12-24: spec 14 em `specs/to-do/spec-14-cli-release.md`. `repols cli-release <repo>` copia o release para uma pasta comum e acrescenta essa pasta ao PATH do usuário. A implementação ainda não começou.
 - 2026-12-24: a cópia do backup lista arquivo atualizado em verde, zumbi ou excluído em amarelo, falha em vermelho e totais em azul claro. No terminal, a espera imprime pontos. A spec 11 continua em `specs/to-do/`.
 - 2026-12-23: categorias de `R:\repos\` passam a `devices`, `documents`, `objects` e `others`. Spec 12, ideia e `create-disk-folders.ps1` acompanham. `R:` já estava com esses nomes. A taxonomia interna de `infra-local` fica para decisão posterior.
@@ -76,6 +78,7 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas pendentes
 
+- Spec 14 em `specs/to-do/spec-14-cli-release.md`: `repols release` implementado no crate. Falta o ensaio manual de `--path`, do script de prova e do PATH com terminal novo. Os textos da tela continuam proposta.
 - Spec 11 em `specs/to-do/spec-11-backup.md`: `repols backup` implementado. Cópia, `.bkpignore`, `BK` no `list` e linha `backup` no `view` conferidos em pasta temporária. `schedule on` e `schedule off` falharam neste processo com acesso negado do Agendador de Tarefas. A spec permanece em `to-do` até esse ensaio passar. Os textos da tela continuam proposta.
 - Spec 12 em `specs/to-do/spec-12-volume-refs.md`: os três scripts estão em `scripts/infra/repo-disks/`. O ensaio listou os dois Samsung, `--quiet` sem `--force` não formatou, e os scripts de pasta e cache pararam sem `R:`. Os discos continuam RAW. A criação de `R:` espera confirmação nova. Os textos são proposta.
 - 2026-12-16: pasta no template com opções de regras de boas práticas para mesclar no `AGENTS.md`, conforme a stack que o usuário escolher. O desenho fica para a explicação do usuário.

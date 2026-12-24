@@ -1,0 +1,23 @@
+# RELEASE_FLOW — release local
+
+## Relação
+
+| Documento | Papel |
+|---|---|
+| [`view_flow.md`](view_flow.md) | Resolução do alvo |
+| [`archive_flow.md`](archive_flow.md) | `--path` grava uma pasta comum |
+| [`bootstrap_flow.md`](bootstrap_flow.md) | PATH do usuário |
+| [`managed_repo_flow.md`](managed_repo_flow.md) | A regra do script e de `--local-dest` |
+| [`template_flow.md`](template_flow.md) | O esqueleto `release.ps1` e `release.sh` |
+
+## Visão geral
+
+1. `repols release --path <pasta>` cria a pasta se faltar, grava `release_path` no `repols.json`, tenta acrescentar a pasta no fim do PATH do usuário e não executa script.
+2. `repols release <repo>` resolve o alvo como o `view`. Repo fora do registro para com a mesma frase. Sem `template_version` no `.managed-repo`, para. Sem `core/scripts/release.ps1` no Windows, ou sem `release.sh` no Linux, para.
+3. Sem pasta gravada, chama a mesma função de `--path`. `--quiet`, ou a falta de terminal, para e pede `--path`.
+4. Com pasta gravada, confere o disco e o PATH do usuário. Pasta ausente no disco: avisa e cria. Pasta fora do PATH: avisa e acrescenta. Falha de elevação não impede o script. O fim avisa que `{path}` não está no PATH do sistema.
+5. Executa o script da plataforma com cwd na raiz do repo, `--local-dest` igual à pasta gravada, e `--quiet` quando o comando veio com `--quiet`. Código `0` é sucesso.
+
+## Textos
+
+Os textos da spec 14. Em `pt-br`, as mesmas frases saem de `core/src/text/pt_br.rs`.

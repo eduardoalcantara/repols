@@ -20,7 +20,7 @@ A última linha da lista explica as siglas: `GH`, `GL`, `G2`, `GX`, `G!`, `R:!`,
 
 Um caminho que não é mais pasta, ou que não contém mais `.managed-repo`, continua na lista, em vermelho, com status `NOT FOUND`, sem data, sem git e sem barras. A pergunta de tirá-lo do registro vem depois da lista. O destaque começa em `Exit`.
 
-Um `.managed-repo` de versão antiga aparece com o nome amarelo na lista e na lista `Managed` do `scan`. A pergunta, em branco claro, diz de qual versão para qual: `needs a management update from 0.3.0 to 0.4.0`. O menu é `Exit`, `Skip`, `Update`, `All (x)`, com o botão selecionado em fundo vermelho claro com texto branco claro, e as opções não selecionadas em texto vermelho claro. O destaque começa em `Exit`. `x` é quantos ainda faltam, contando o atual. `Update` grava só esse arquivo: troca o arquivo inteiro quando `implemented_version` está vazio; nos outros, troca as regras e mantém o que já estava preenchido. `All (x)` faz o mesmo com o atual e com os que ainda faltam, e não pergunta de novo. `Skip` deixa o arquivo. Se algum arquivo foi gravado, o fim da execução imprime uma vez o prompt para a IA.
+Um `.managed-repo` de versão antiga aparece com o nome amarelo na lista e na lista `Managed` do `scan`. A pergunta, em branco claro, diz de qual versão para qual: `needs a management update from 0.4.0 to 0.5.0`. O menu é `Exit`, `Skip`, `Update`, `All (x)`, com o botão selecionado em fundo vermelho claro com texto branco claro, e as opções não selecionadas em texto vermelho claro. O destaque começa em `Exit`. `x` é quantos ainda faltam, contando o atual. `Update` grava só esse arquivo: troca o arquivo inteiro quando `implemented_version` está vazio; nos outros, troca as regras e mantém o que já estava preenchido. `All (x)` faz o mesmo com o atual e com os que ainda faltam, e não pergunta de novo. `Skip` deixa o arquivo. Se algum arquivo foi gravado, o fim da execução imprime uma vez o prompt para a IA.
 
 ## init
 
@@ -93,6 +93,12 @@ No Windows, `repols backup schedule on` agenda `repols backup --all` no bloqueio
 `repols template install <repo>` entrega o template a um repo que ainda não tem versão. `repols template update <repo>` entrega a um repo atrasado. `repols template update --all` passa pelos atrasados. O menu é `Exit`, `Skip`, `Update`, `All (x)`. `All (x)` entrega aos que ainda faltam e não pergunta de novo. `--quiet` nesse lote exige `--force`. Um repo que recusou a versão atual aparece como `SKIP` e fica fora dessa conta. Se algum repo recebeu o template, o fim imprime uma vez o prompt para a IA. Ao entregar o template, o repols grava no `.managed-repo` a regra que pede à IA do repo dizer se o repo é novo ou se já tem conteúdo fim, o que disso vai para `core/`, e atualizar as referências nos objetos movidos e nos que ficam.
 
 `repols template path <dir>` passa a usar essa pasta como template. Se ela não existir, o repols copia o template atual, com o git. Se ela já tiver a estrutura do template, só muda a referência. Se tiver outra estrutura, pergunta `Exit` ou `Replace`. `Replace` troca o conteúdo. `--copy` troca sem perguntar. `--reference` só aponta para uma pasta que já é o template. `repols template path --default` volta à pasta da instalação e procura atualização nela. `--quiet` não pergunta.
+
+## release
+
+`repols release --path <pasta>` grava a pasta comum do release local, cria a pasta se faltar e tenta colocá-la no PATH do usuário. Não executa script.
+
+`repols release <repo>` vale para repo gerenciado que já tem `template_version`. Sem pasta gravada, o terminal pede o caminho pela mesma função de `--path`. `--quiet` sem pasta para e pede `--path`. O comando confere se a pasta ainda existe e se ainda está no PATH, chama `core/scripts/release.ps1` no Windows ou `core/scripts/release.sh` no Linux com `--local-dest`, e considera sucesso o código `0`. Sem o template ou sem o script, para.
 
 ## remove
 

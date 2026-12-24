@@ -34,3 +34,4 @@ A obrigação de manter estes arquivos no mesmo trabalho que muda o comportament
 | [`template_flow.md`](template_flow.md) | Template governado |
 | [`backup_flow.md`](backup_flow.md) | `backup`, `.bkpignore` e agenda no bloqueio |
 | [`archive_flow.md`](archive_flow.md) | `archive`, `--unarchive` e `--path` |
+| [`release_flow.md`](release_flow.md) | `release`, `--path` e `--local-dest` |

@@ -269,6 +269,13 @@ s! {
     help_backup_no_delete => HELP_BACKUP_NO_DELETE,
     help_backup_quiet => HELP_BACKUP_QUIET,
     help_backup_force => HELP_BACKUP_FORCE,
+    help_release => HELP_RELEASE,
+    help_release_path => HELP_RELEASE_PATH,
+    help_release_quiet => HELP_RELEASE_QUIET,
+    release_path_prompt => RELEASE_PATH_PROMPT,
+    release_path_saved => RELEASE_PATH_SAVED,
+    release_path_missing => RELEASE_PATH_MISSING,
+    release_needs_repo => RELEASE_NEEDS_REPO,
     backup_path_prompt => BACKUP_PATH_PROMPT,
     backup_created_ignore => BACKUP_CREATED_IGNORE,
     backup_delete_missing => BACKUP_DELETE_MISSING,
@@ -404,6 +411,16 @@ fwd!(archive_not_archived(repo: &str) -> String);
 fwd!(archive_origin_busy(path: &str) -> String);
 fwd!(archive_move_failed(path: &str, error: &str) -> String);
 fwd!(archive_hidden(count: usize) -> String);
+fwd!(release_path_failed(path: &str, error: &str) -> String);
+fwd!(release_no_template(repo: &str) -> String);
+fwd!(release_script_missing(path: &str) -> String);
+fwd!(release_path_off_path(path: &str) -> String);
+fwd!(release_path_missing_disk(path: &str) -> String);
+fwd!(release_path_added(path: &str) -> String);
+fwd!(release_path_already(path: &str) -> String);
+fwd!(release_path_denied(path: &str) -> String);
+fwd!(release_ok(repo: &str) -> String);
+fwd!(release_failed(repo: &str, code: i32) -> String);
 fwd!(could_not_copy(error: &str) -> String);
 fwd!(terminal(error: &str) -> String);
 fwd!(read_answer(error: &str) -> String);

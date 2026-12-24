@@ -15,6 +15,7 @@ pub mod managed;
 pub mod menu;
 pub mod note;
 pub mod open;
+pub mod release;
 pub mod remove;
 pub mod render;
 pub mod scan;

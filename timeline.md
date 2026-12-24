@@ -2,6 +2,14 @@
 
 Entrada nova no topo.
 
+## 2026-12-24 — `repols release`
+
+`repols release --path` grava a pasta comum. `repols release <repo>` exige repo gerenciado com template, confere disco e PATH, e executa `core/scripts/release.ps1` ou `release.sh` com `--local-dest`. O CLI e o `.managed-repo` passam a `0.5.0`. O template passa a `1.3.0` e entrega o esqueleto dos dois scripts. A spec 14 continua em `specs/to-do/` até o ensaio manual.
+
+## 2026-12-24 — spec 14 do release pelo script do repo
+
+A spec `specs/to-do/spec-14-cli-release.md` passa a descrever `repols release <repo>`. O comando vale para repo gerenciado que aderiu ao template, garante a pasta comum gravada com `--path`, confere disco e PATH, e executa `core/scripts/release.ps1` ou `release.sh` com `--local-dest`. Sucesso é código `0`. A regra entra no `.managed-repo`. Os textos são proposta. A implementação ainda não começou.
+
 ## 2026-12-24 — spec 14 do cli-release
 
 A spec `specs/to-do/spec-14-cli-release.md` formaliza `repols cli-release <repo>`. O comando pergunta o arquivo de release, sugere o que achar no repo, copia para uma pasta comum gravada no `repols.json` e acrescenta essa pasta ao PATH do usuário. Os textos são proposta. A implementação ainda não começou.

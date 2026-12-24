@@ -210,6 +210,17 @@ pub enum Command {
         #[command(subcommand)]
         action: Option<BackupCommand>,
     },
+    /// Runs the local release script of a managed repository.
+    Release {
+        /// Name or path of the repository.
+        target: Option<String>,
+        /// Sets or changes the common release folder.
+        #[arg(long, value_name = "FOLDER")]
+        path: Option<String>,
+        /// Does not ask.
+        #[arg(long)]
+        quiet: bool,
+    },
 }
 
 #[derive(Debug, Subcommand)]
@@ -396,6 +407,7 @@ pub fn run() -> Result<(), String> {
             action,
             color,
         ),
+        Some(Command::Release { target, path, quiet }) => run_release(target, path, quiet, color),
     }
 }
 
@@ -515,6 +527,11 @@ fn localized_help() -> String {
         ("no_delete_missing", crate::text::help_backup_no_delete()),
         ("quiet", crate::text::help_backup_quiet()),
         ("force", crate::text::help_backup_force()),
+    ]);
+    cmd = help_sub(cmd, "release", crate::text::help_release(), &[
+        ("target", crate::text::help_target()),
+        ("path", crate::text::help_release_path()),
+        ("quiet", crate::text::help_release_quiet()),
     ]);
     cmd = cmd.mut_subcommand("template", |mut sub| {
         sub = sub.about(crate::text::help_template());
@@ -985,6 +1002,21 @@ fn run_view(
         review_missing(std::slice::from_ref(&path), color, ask)?;
     }
     // A ficha termina na última linha de conteúdo. No terminal, esta quebra é a linha em branco antes do prompt.
+    if io::stdout().is_terminal() {
+        println!();
+    }
+    Ok(())
+}
+
+fn run_release(target: Option<String>, path: Option<String>, quiet: bool, color: bool) -> Result<(), String> {
+    crate::release::run(crate::release::Request {
+        target: target.as_deref(),
+        path: path.as_deref(),
+        path_flag: path.is_some(),
+        quiet,
+        color,
+        config_path: &Config::path(),
+    })?;
     if io::stdout().is_terminal() {
         println!();
     }
@@ -1615,6 +1647,7 @@ mod tests {
         assert!(help.contains("repo"));
         assert!(help.contains("backup"));
         assert!(help.contains("archive"));
+        assert!(help.contains("release"));
         assert!(help.contains("--no-color"));
         assert!(help.ends_with('\n'));
         assert!(!help.ends_with("\n\n"));
@@ -1890,6 +1923,24 @@ mod tests {
 
     #[test]
     fn template_commands_parse() {
+        let cli = Cli::try_parse_from(["repols", "release", "table-cli", "--quiet"]).unwrap();
+        match cli.command {
+            Some(Command::Release { target, path, quiet }) => {
+                assert_eq!(target.as_deref(), Some("table-cli"));
+                assert!(path.is_none());
+                assert!(quiet);
+            }
+            other => panic!("release esperado, veio {other:?}"),
+        }
+        let cli = Cli::try_parse_from(["repols", "release", "--path", r"R:\cli"]).unwrap();
+        match cli.command {
+            Some(Command::Release { target, path, quiet }) => {
+                assert!(target.is_none());
+                assert_eq!(path.as_deref(), Some(r"R:\cli"));
+                assert!(!quiet);
+            }
+            other => panic!("release esperado, veio {other:?}"),
+        }
         let cli = Cli::try_parse_from(["repols", "template", "--pull", "--quiet"]).unwrap();
         match cli.command {
             Some(Command::Template { pull, quiet, action }) => {

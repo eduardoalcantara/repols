@@ -596,7 +596,7 @@ mod tests {
         fs::write(template.join("docs").join("_readme.md"), "a").unwrap();
         fs::create_dir_all(&repo).unwrap();
         let marker = repo.join(".managed-repo");
-        let mut file = ManagedFile::create(&marker, "0.4.0").unwrap();
+        let mut file = ManagedFile::create(&marker, "0.5.0").unwrap();
         file.rules = "Compatibility rules for repols.\n".to_string();
         file.data.description = "kept".to_string();
         fs::write(&marker, toml::to_string_pretty(&file).unwrap()).unwrap();
@@ -605,7 +605,7 @@ mod tests {
         let written = ManagedFile::read(&marker).unwrap();
         assert_eq!(written.rules.matches("end product you created").count(), 1);
         assert_eq!(written.data.description, "kept");
-        assert_eq!(written.version, "0.4.0");
+        assert_eq!(written.version, "0.5.0");
         assert_eq!(version, "1.2.0");
         let dest = repo.join(".repols").join("template");
         assert!(dest.join("docs").join("_readme.md").is_file());

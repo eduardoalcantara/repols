@@ -207,7 +207,7 @@ mod tests {
     use std::fs;
 
     fn managed(dir: &Path) {
-        fs::write(dir.join(".managed-repo"), "version = \"0.4.0\"\n").unwrap();
+        fs::write(dir.join(".managed-repo"), "version = \"0.5.0\"\n").unwrap();
     }
 
     fn req<'a>(config_path: &'a Path, target: Option<&'a str>, path: Option<&'a str>, path_flag: bool, unarchive: bool, force: bool) -> Request<'a> {

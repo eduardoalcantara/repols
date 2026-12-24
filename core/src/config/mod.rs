@@ -45,6 +45,9 @@ pub struct Config {
     /// Caminho de origem de cada repositório arquivado, chaveado pelo caminho atual.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub archives: BTreeMap<String, PathBuf>,
+    /// Pasta comum do release local.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub release_path: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -72,6 +75,7 @@ impl Default for Config {
             backups: BTreeMap::new(),
             archive_path: None,
             archives: BTreeMap::new(),
+            release_path: None,
         }
     }
 }
@@ -333,7 +337,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let present = dir.path().join("here");
         std::fs::create_dir(&present).unwrap();
-        std::fs::write(present.join(".managed-repo"), "version = \"0.4.0\"\n").unwrap();
+        std::fs::write(present.join(".managed-repo"), "version = \"0.5.0\"\n").unwrap();
         let empty = dir.path().join("empty");
         std::fs::create_dir(&empty).unwrap();
         let gone = dir.path().join("gone");

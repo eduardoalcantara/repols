@@ -39,6 +39,7 @@ Compatibility rules for repols.
 - When you finish implementing this file, set `implemented` to true. Do not set it back to false.
 - When you finish, set `implemented_version` to the same value as `version`.
 - Do not run scripts that came with the template unless the user asks, except `scripts/validation/validate-structure.ps1` and `scripts/validation/validate-structure.sh`: run those after you implement the template and after each template update.
+- `repols release` runs `core/scripts/release.ps1` on Windows and `core/scripts/release.sh` on Linux, with `--local-dest` set to the folder saved by `repols release --path`. Fill those scripts with this repository's release rules. The script may ignore `--local-dest` when this product does not copy files there. Exit 0 on success.
 ";
 
 /// Seção 2. Campos vazios são informação ausente, não erro.
@@ -450,7 +451,7 @@ mod tests {
     fn product_rule_is_appended_once_and_keeps_section_2() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join(".managed-repo");
-        let mut file = ManagedFile::create(&path, "0.4.0").unwrap();
+        let mut file = ManagedFile::create(&path, "0.5.0").unwrap();
         let without = file.rules.replacen(PRODUCT_RULE, "", 1);
         file.rules = without;
         file.data.prompt = "12".to_string();
@@ -460,7 +461,7 @@ mod tests {
         ManagedFile::ensure_product_rule(&path).unwrap();
         let once = ManagedFile::read(&path).unwrap();
         assert_eq!(once.rules.matches("end product you created").count(), 1);
-        assert_eq!(once.version, "0.4.0");
+        assert_eq!(once.version, "0.5.0");
         assert_eq!(once.data.prompt, "12");
         assert_eq!(once.data.stack, "rust");
 

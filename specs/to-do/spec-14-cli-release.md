@@ -1,138 +1,154 @@
-# Spec 14 — Copiar o release para uma pasta do PATH
+# Spec 14 — Release local pelo script do repositório
 
 ## Objetivo
 
-`repols cli-release <repo>` copia o arquivo de release de um repositório gerenciado para uma pasta comum e, se essa pasta ainda não estiver no PATH do usuário, acrescenta. No Windows o release costuma ser um `.exe`. No Linux costuma ser o binário sem extensão.
+`repols release <repo>` dispara o release local de um repositório gerenciado que já aderiu ao template. O `repols` não escolhe arquivo. Ele garante a pasta comum, passa essa pasta ao script do repo como `--local-dest` e considera sucesso o código de saída `0`.
 
 ## Dependências
 
-- Relação com `spec-root.md`: o `repols` passa a publicar o release local de um repo gerenciado numa pasta que o terminal já encontra.
-- Specs anteriores: `spec-07` (`view` e resolução do alvo), `spec-01` (config).
+- Relação com `spec-root.md`: o `repols` passa a automatizar o release local de um repo gerenciado, no contrato do template.
+- Specs anteriores: `spec-07` (`view` e resolução do alvo), `spec-01` (config), `spec-02` (`.managed-repo`), `spec-08` (template).
 - Norma de comando: `rules.md`, modos passivo e ativo.
-- Pré-requisitos técnicos: o destino é uma pasta local. O PATH alterado é o do usuário.
+- Norma de script: `rules-scripts.md`. Script de produto vive em `core/scripts/`.
+- Pré-requisitos técnicos: a pasta comum é local. O PATH alterado é o do usuário. No Windows o script é `core/scripts/release.ps1`. No Linux é `core/scripts/release.sh`.
 
 ## Decisões confirmadas (2026-12-24)
 
-- Comando: `repols cli-release <repo>`.
-- Só repo gerenciado. O alvo resolve como no `view`.
-- A origem não é fixa. Cada stack grava o release num lugar diferente. O comando procura no repo, sugere o que achar e pergunta.
-- A pasta de destino é uma só, comum a todos os repositórios. O usuário escolhe. O `repols` grava no `repols.json`.
-- Se o arquivo já existe no destino, substitui.
-- Se a pasta ainda não está no PATH do usuário, o comando acrescenta. Vale no Windows e no Linux.
+- Comando: `repols release <repo>`.
+- Só repo gerenciado que aderiu ao template: `template_version` preenchido no `.managed-repo`.
+- O trabalho de release é do repo. Os scripts obrigatórios são `core/scripts/release.ps1` e `core/scripts/release.sh`.
+- O script pode compilar, gerar container, gravar branch, copiar arquivo, ou o que o produto pedir. Sucesso é código de saída `0`, mesmo quando nada vai para a pasta de executáveis.
+- Cada repo decide se usa `--local-dest`.
+- A pasta comum é uma só. `repols release --path <pasta>` grava no `repols.json`. A flag de configuração é `--path`, como em `archive` e `backup`.
+- Cada `repols release <repo>` passa o `--path` gravado ao script como `--local-dest`.
+- A regra entra na seção 1 do `.managed-repo`. A versão do arquivo e a do CLI sobem a partir de `0.4.0`. A versão do template sobe a partir de `1.2.0`, porque o mini-repo ganha os dois scripts.
 - A implementação espera a spec. Esta escrita não implementa.
 
 ## Escopo
 
 ### Comando
 
-- `repols cli-release <repo>` copia o release daquele repo para a pasta comum.
-- Sem pasta gravada, no terminal e sem `--quiet`, pergunta o caminho, cria a pasta se faltar e grava.
-- `repols cli-release --path <pasta>` grava ou troca a pasta comum e não copia.
+- `repols release <repo>` resolve o alvo como o `view`, confere o registro, o template e os scripts, inicializa a pasta comum se ainda não houver, confere disco e PATH, e executa o script da plataforma.
+- `repols release --path <pasta>` grava ou troca a pasta comum, cria a pasta se faltar, tenta colocá-la no PATH do usuário e não executa script.
+- Sem pasta gravada, `repols release <repo>` chama a mesma função interna de `repols release --path` e só então executa o script.
 - O alvo resolve como no `view`: nome, caminho ou pedaço final. Mais de um resultado lista os caminhos e para.
 - Repo fora do registro para com a mesma frase do `view`.
+- Repo gerenciado sem `template_version` para. O comando não roda em repo que não aderiu ao template.
+- Sem `core/scripts/release.ps1` no Windows, ou sem `core/scripts/release.sh` no Linux, o comando para.
 
-### Origem
+### Configuração da pasta
 
-- O comando procura arquivos de release no repositório. Pastas candidatas, quando existem: `release/`, `build/`, `dist/`, `target/release/`, `core/target/release/`.
-- No Windows, candidato é arquivo `.exe`. No Linux, candidato é arquivo com permissão de execução, fora de pasta oculta.
-- `.git`, `node_modules`, `target/debug` e `core/target/debug` ficam de fora.
-- Um candidato: a pergunta já vem com esse caminho. Enter aceita. Outro caminho digitado vale.
-- Vários candidatos: lista numerada. `0` cancela.
-- Nenhum candidato: pede o caminho do arquivo.
-- O caminho escolhido precisa ser um arquivo dentro do repositório. Fora disso, para.
-- `--from <arquivo>` usa esse arquivo e não pergunta a origem.
-
-### Destino e PATH
-
-- O nome no destino é o nome do arquivo de origem.
-- Arquivo já existente no destino é substituído.
-- Depois da cópia, se a pasta comum não está no PATH do usuário, o comando acrescenta.
+- A pasta comum fica no `repols.json`. Neste host o usuário pode escolher `R:\cli\`. O comando não grava esse caminho fixo.
+- Sem pasta gravada, no terminal e sem `--quiet`, a função interna pergunta o caminho, cria a pasta se faltar, grava e tenta acrescentar a pasta no fim do PATH do usuário.
+- `--quiet` sem pasta gravada para e pede `--path`. Sem terminal, vale o mesmo.
 - No Windows, o PATH alterado é o do usuário, como na instalação do próprio `repols`.
 - No Linux, a pasta entra no `~/.profile`, no mesmo feitio da instalação do próprio `repols`.
-- Se o PATH não puder ser alterado, a cópia fica e a tela diz que o PATH não mudou.
 - Um terminal já aberto não vê a alteração do PATH.
+
+### Conferência a cada `repols release <repo>`
+
+Com a pasta já gravada:
+
+- Pasta no disco e no PATH: segue sem aviso de correção.
+- Pasta no disco e fora do PATH: avisa o que vai tentar e acrescenta a pasta no fim do PATH do usuário.
+- Pasta no PATH e ausente no disco: avisa o que vai tentar e cria a pasta da config.
+- Pasta gravada, ausente no disco e fora do PATH: avisa, cria a pasta e tenta acrescentá-la no fim do PATH.
+- Falha por falta de elevação: o release continua. No fim, a tela diz que `{path}` não está no PATH do sistema, que isso pede elevação, ou que o usuário pode colocar o caminho no PATH à mão.
+
+### Script do repositório
+
+- No Windows o `repols` executa `core/scripts/release.ps1`. No Linux executa `core/scripts/release.sh`.
+- A chamada leva `--local-dest <pasta>`, com a pasta gravada pelo `--path`.
+- `--quiet` do `repols` segue para o script.
+- O diretório de trabalho é a raiz do repositório alvo.
+- Código `0` é sucesso. Qualquer outro código é falha. A tela mostra o código.
+- O script decide se copia para `--local-dest`. Produto sem executável pode ignorar a pasta e sair `0`.
+- O template entrega um esqueleto dos dois scripts. O esqueleto termina em falha até o repo preencher as regras. Os dois arquivos entram na árvore mínima do template.
+- A seção 1 do `.managed-repo` ensina que o `repols release` chama esse script com `--local-dest` para o release local do usuário.
 
 ### Modos
 
-- Passivo: pergunta a pasta, quando ainda não há, e pergunta o arquivo, com a sugestão ou a lista.
-- Ativo: `--from` e `--path` gravam ou copiam sem pergunta.
-- `--quiet` nunca pergunta. Sem pasta gravada, para e pede `--path`. Sem `--from`, e com zero ou vários candidatos, para e pede `--from`. Com um candidato só, copia esse arquivo.
+- Passivo: sem pasta gravada, pergunta o caminho. Nas correções de disco e PATH, avisa o que vai tentar e faz.
+- Ativo: `--path` grava a pasta sem executar script.
+- `--quiet` nunca pergunta. Sem pasta gravada, para e pede `--path`. Com pasta gravada, confere, executa o script e informa.
 - Sem terminal, vale o mesmo que `--quiet`.
-- Confirmação numerada: `0` cancela. Enter aceita a sugestão quando há uma só.
 
 ## Textos propostos
 
 Inglês:
 
-- Pasta: `CLI release path: `
-- Pasta gravada: `CLI release path saved.`
-- Sem pasta no quiet: `No CLI release path. Use --path.`
-- Sugestão: `Release file [{caminho}]: `
-- Lista: `{n} {caminho}`
-- Escolha: `Release file number: `
-- Sem arquivo: `Release file: `
-- Arquivo fora do repo: `{caminho} is not inside the repository.`
-- Arquivo ausente: `{caminho} was not found.`
-- Copiado: `{origem} copied to {destino}.`
-- PATH acrescentado: `{pasta} was added to the user PATH. Open a new terminal to use it.`
-- PATH já tinha: `{pasta} is already on the user PATH.`
-- PATH recusado: `{pasta} was not added to the user PATH.`
+- Pasta: `Release path: `
+- Pasta gravada: `Release path saved.`
+- Sem pasta no quiet: `No release path. Use --path.`
+- Sem template: `{repo} has not implemented the repols template.`
+- Sem script: `{caminho} was not found.`
+- Pasta fora do PATH: `{path} is not on the user PATH. Adding it.`
+- Pasta ausente no disco: `{path} was not found. Creating it.`
+- PATH acrescentado: `{path} was added to the user PATH. Open a new terminal to use it.`
+- PATH já tinha: `{path} is already on the user PATH.`
+- PATH recusado: `{path} is not on the system PATH. Adding it requires elevation, or you can add the path to PATH yourself.`
+- Script ok: `Release of {repo} finished.`
+- Script falhou: `Release of {repo} failed with exit code {n}.`
 
 `pt-br`:
 
-- Pasta: `Caminho do cli-release: `
-- Pasta gravada: `Caminho do cli-release gravado.`
-- Sem pasta no quiet: `Não há caminho de cli-release. Use --path.`
-- Sugestão: `Arquivo de release [{caminho}]: `
-- Lista: `{n} {caminho}`
-- Escolha: `Número do arquivo de release: `
-- Sem arquivo: `Arquivo de release: `
-- Arquivo fora do repo: `{caminho} não está dentro do repositório.`
-- Arquivo ausente: `{caminho} não foi encontrado.`
-- Copiado: `{origem} copiado para {destino}.`
-- PATH acrescentado: `{pasta} entrou no PATH do usuário. Abra um terminal novo para usar.`
-- PATH já tinha: `{pasta} já está no PATH do usuário.`
-- PATH recusado: `{pasta} não entrou no PATH do usuário.`
+- Pasta: `Caminho do release: `
+- Pasta gravada: `Caminho do release gravado.`
+- Sem pasta no quiet: `Não há caminho de release. Use --path.`
+- Sem template: `{repo} ainda não implementou o template do repols.`
+- Sem script: `{caminho} não foi encontrado.`
+- Pasta fora do PATH: `{path} não está no PATH do usuário. Acrescentando.`
+- Pasta ausente no disco: `{path} não foi encontrado. Criando.`
+- PATH acrescentado: `{path} entrou no PATH do usuário. Abra um terminal novo para usar.`
+- PATH já tinha: `{path} já está no PATH do usuário.`
+- PATH recusado: `{path} não está no PATH do sistema. Colocá-lo pede elevação, ou você pode acrescentar o caminho no PATH à mão.`
+- Script ok: `Release de {repo} concluído.`
+- Script falhou: `Release de {repo} falhou com código {n}.`
 
 ## Fora de escopo
 
-- Compilar o release.
-- Copiar pasta inteira, DLL ou arquivo que não seja o release escolhido.
+- O `repols` escolher, copiar ou substituir o arquivo de release.
+- A busca em `release/`, `build/`, `dist/` ou `target/release/`.
+- `--from` e `--add-file`.
 - Alterar o PATH da máquina.
-- Publicar no GitHub ou em outro remoto.
+- Publicar no GitHub ou em outro remoto, salvo o que o script do repo fizer por conta própria.
 - Implementar nesta escrita da spec.
-- Desfazer a cópia. O arquivo no destino fica.
+- Desfazer o que o script gravou.
 
 ## Requisitos
 
-1. `repols cli-release <repo>` resolve o alvo como o `view` e recusa repo não gerenciado.
-2. Sem pasta gravada, o terminal pergunta e grava uma pasta comum no `repols.json`.
-3. A origem é perguntada, com sugestão tirada do que o repo tiver em pastas de release.
-4. `--from` copia o arquivo indicado, se ele estiver dentro do repo.
-5. Arquivo já existente no destino é substituído.
-6. Pasta comum ausente do PATH do usuário é acrescentada, no Windows e no Linux.
-7. `--quiet` não pergunta. Sem pasta, pede `--path`. Sem origem única e sem `--from`, pede `--from`.
+1. `repols release <repo>` resolve o alvo como o `view`, recusa repo não gerenciado e recusa repo sem `template_version`.
+2. Sem os scripts da plataforma em `core/scripts/`, o comando para.
+3. `repols release --path <pasta>` grava a pasta comum no `repols.json` e não executa script.
+4. Sem pasta gravada, `repols release <repo>` inicializa pela mesma função de `--path` e depois executa o script.
+5. Cada execução confere disco e PATH da pasta gravada, avisa a correção e segue o release mesmo se o PATH pedir elevação.
+6. O script recebe `--local-dest` com a pasta gravada. Código `0` é sucesso.
+7. `--quiet` não pergunta. Sem pasta, pede `--path`.
+8. A seção 1 do `.managed-repo` ganha a regra do release. A versão do arquivo, a do CLI e a do template sobem. O template entrega o esqueleto dos dois scripts.
 
 ## Resultado esperado
 
-`repols cli-release table-cli` pergunta o arquivo, sugere o release encontrado, copia para a pasta comum e deixa essa pasta no PATH do usuário. O terminal novo encontra o comando pelo nome do arquivo.
+`repols release --path R:\cli\` grava a pasta e a coloca no PATH do usuário. `repols release table-cli` confere essa pasta, chama `core/scripts/release.ps1 --local-dest R:\cli\` e termina com o código do script. Um repo sem template, ou sem o script, para com a frase correspondente.
 
 ## Critérios de aceite
 
-- [ ] O alvo resolve como o `view` e repo não gerenciado é recusado.
-- [ ] A pasta comum é perguntada uma vez e reusada nos outros repos.
-- [ ] Um candidato vira sugestão. Vários viram lista. Nenhum pede o caminho.
-- [ ] `--from` aceita arquivo dentro do repo e recusa arquivo de fora.
-- [ ] Arquivo já existente no destino é substituído.
-- [ ] Pasta fora do PATH do usuário é acrescentada. Terminal novo vê o comando.
+- [ ] O alvo resolve como o `view`. Repo não gerenciado é recusado. Repo sem `template_version` é recusado.
+- [ ] Sem o script da plataforma, o comando para.
+- [ ] `--path` grava a pasta comum e não executa script.
+- [ ] Sem pasta gravada, o terminal inicializa e depois executa o script. `--quiet` pede `--path`.
+- [ ] Pasta no disco e fora do PATH é acrescentada no fim do PATH do usuário, com aviso.
+- [ ] Pasta no PATH e ausente no disco é criada, com aviso.
+- [ ] Falha de elevação não impede o script. O fim avisa que `{path}` não está no PATH.
+- [ ] O script recebe `--local-dest`. Código `0` é sucesso, mesmo sem cópia para essa pasta.
+- [ ] `.managed-repo`, CLI e template sobem de versão. O mini-repo traz o esqueleto dos dois scripts.
 - [ ] `--quiet` não pergunta.
 - [ ] Testes do crate passam em pasta temporária.
 - [ ] Documentação atualizada (`status.md`, `timeline.md` quando aplicável)
 
 ## Impacto
 
-- Usuários / operadores: um comando para deixar o release de um repo no PATH.
-- Arquitetura: comando novo, campo novo no `repols.json`, reuso da alteração de PATH do usuário.
+- Usuários / operadores: um comando para o release local de cada repo que aderiu ao template.
+- Arquitetura: comando novo, campo novo no `repols.json`, regra nova no `.managed-repo`, scripts novos no template, reuso da alteração de PATH do usuário.
 - Documentação: fluxo novo e a linha do comando em `usuario.md`.
 
 ## Arquivos afetados
@@ -141,17 +157,18 @@ Inglês:
 - `specs/to-do/readme.md`
 - `status.md`
 - `timeline.md`
-- Na implementação: `core/src/cli/mod.rs`, `core/src/config/mod.rs`, `core/src/text/en.rs`, `core/src/text/pt_br.rs`, `core/src/text/mod.rs`, `docs/`
+- Na implementação: `core/src/cli/mod.rs`, `core/src/config/mod.rs`, `core/src/managed/mod.rs`, `core/src/text/en.rs`, `core/src/text/pt_br.rs`, `core/src/text/mod.rs`, `core/Cargo.toml`, `core/template/`, `docs/`
 
 ## Validações
 
-- [ ] `cargo test` com pastas temporárias para sugestão, lista, `--from`, substituição e quiet.
-- [ ] Ensaio manual da cópia e do PATH, com terminal novo.
+- [ ] `cargo test` com pastas temporárias para `--path`, primeira inicialização, recusa sem template, recusa sem script, conferência de disco e PATH, `--local-dest`, código de saída e quiet.
+- [ ] Ensaio manual de `--path`, de um release com script de prova e do PATH, com terminal novo.
 
 ## Riscos
 
-- A busca pode sugerir o arquivo errado quando o repo tem vários binários. Mitigação: lista numerada e `--from`.
-- Substituir o destino apaga o release anterior daquele nome. Mitigação aceita: a decisão foi substituir sempre.
+- O script do repo pode fazer mais do que copiar arquivo. Mitigação: só repo gerenciado com template; o `repols` só dispara e lê o código de saída.
+- O esqueleto do template falha até o repo preencher o release. Mitigação aceita: o comando para com o código do script.
+- Recolocar a pasta no PATH pode pedir elevação. Mitigação: o release continua e o fim avisa.
 - O PATH do usuário só vale em terminal novo.
 
 ## Próxima spec

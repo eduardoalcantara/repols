@@ -1,6 +1,6 @@
 # Técnico — mapa do código
 
-O crate está em `core/`. A versão do CLI e a versão gravada no `.managed-repo` saem de `Cargo.toml` por `CLI_VERSION` em `core/src/domain/mod.rs`. Hoje é `0.4.0`.
+O crate está em `core/`. A versão do CLI e a versão gravada no `.managed-repo` saem de `Cargo.toml` por `CLI_VERSION` em `core/src/domain/mod.rs`. Hoje é `0.5.0`.
 
 Não há `chrono`. Data local no Windows usa `GetLocalTime` ou `FileTime`. Git é o binário `git`, não libgit2.
 
@@ -19,6 +19,7 @@ Não há `chrono`. Data local no Windows usa `GetLocalTime` ou `FileTime`. Git �
 | `note` | [`note_flow.md`](note_flow.md) | Grava, mostra e apaga a nota do usuário no `repols.json` |
 | `backup` | [`backup_flow.md`](backup_flow.md) | Copia o repo gerenciado, lista atualizados, zumbis e erros, lê `.bkpignore` e agenda o bloqueio no Windows |
 | `archive` | [`archive_flow.md`](archive_flow.md) | Move o repo gerenciado para a pasta de arquivados e devolve com `--unarchive` |
+| `release` | [`release_flow.md`](release_flow.md) | Garante a pasta comum e executa o script de release do repo com `--local-dest` |
 | `template` | [`template_flow.md`](template_flow.md) | Template em uso, detecção, entrega, recusa, pull e `path` |
 | `collect` | [`list_flow.md`](list_flow.md) | Monta `ManagedRepo`; `not_found` para pasta ausente |
 | `config` | [`missing_flow.md`](missing_flow.md) | `repols.json`, `missing()`, a nota do usuário, o backup e o arquivo |

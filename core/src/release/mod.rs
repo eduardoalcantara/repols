@@ -1,0 +1,378 @@
+//! Release local: pasta comum, PATH do usuário e o script do repositório.
+
+use std::fs;
+use std::io::{self, IsTerminal, Write};
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use crate::config::{plain_path, Config};
+use crate::managed::ManagedFile;
+
+pub struct Request<'a> {
+    pub target: Option<&'a str>,
+    pub path: Option<&'a str>,
+    pub path_flag: bool,
+    pub quiet: bool,
+    pub color: bool,
+    pub config_path: &'a Path,
+}
+
+pub(crate) trait UserPath {
+    fn contains(&self, dir: &Path) -> bool;
+    fn add(&self, dir: &Path) -> Result<bool, String>;
+}
+
+struct LivePath;
+
+impl UserPath for LivePath {
+    fn contains(&self, dir: &Path) -> bool {
+        crate::bootstrap::user_path_contains(dir)
+    }
+
+    fn add(&self, dir: &Path) -> Result<bool, String> {
+        crate::bootstrap::ensure_user_path(dir)
+    }
+}
+
+pub fn run(req: Request<'_>) -> Result<(), String> {
+    run_with(req, &LivePath)
+}
+
+pub(crate) fn run_with(req: Request<'_>, path_ctl: &dyn UserPath) -> Result<(), String> {
+    let mut config = Config::load_from(req.config_path)?;
+    if req.path_flag && req.target.is_none() {
+        set_path(&mut config, &req, path_ctl, true)?;
+        return Ok(());
+    }
+    let Some(target) = req.target else {
+        return Err(crate::text::release_needs_repo().to_string());
+    };
+    let repo = crate::view::resolve(target, &config.repos)?;
+    let repo = plain_path(repo);
+    let shown = repo.file_name().and_then(|name| name.to_str()).unwrap_or(target).to_string();
+    require_template(&repo, &shown)?;
+    let script = script_path(&repo);
+    if !script.is_file() {
+        return Err(crate::text::release_script_missing(&script.display().to_string()));
+    }
+    if req.path_flag {
+        set_path(&mut config, &req, path_ctl, true)?;
+        config = Config::load_from(req.config_path)?;
+    } else if config.release_path.is_none() {
+        set_path(&mut config, &req, path_ctl, true)?;
+        config = Config::load_from(req.config_path)?;
+    }
+    let dest = config
+        .release_path
+        .clone()
+        .ok_or_else(|| crate::text::release_path_missing().to_string())?;
+    let dest = plain_path(dest);
+    let path_denied = ensure_ready(&dest, path_ctl)?;
+    let code = run_script(&repo, &script, &dest, req.quiet)?;
+    if code != 0 {
+        if path_denied {
+            println!("{}", crate::text::release_path_denied(&dest.display().to_string()));
+        }
+        return Err(crate::text::release_failed(&shown, code));
+    }
+    println!("{}", crate::text::release_ok(&shown));
+    if path_denied {
+        println!("{}", crate::text::release_path_denied(&dest.display().to_string()));
+    }
+    Ok(())
+}
+
+fn set_path(config: &mut Config, req: &Request<'_>, path_ctl: &dyn UserPath, announce_saved: bool) -> Result<(), String> {
+    let folder = match req.path.map(str::trim).filter(|text| !text.is_empty()) {
+        Some(path) => PathBuf::from(path),
+        None => {
+            let interactive = io::stdout().is_terminal() && io::stdin().is_terminal() && !req.quiet;
+            if !interactive {
+                return Err(crate::text::release_path_missing().to_string());
+            }
+            ask_path(req.color)?
+        }
+    };
+    fs::create_dir_all(&folder).map_err(|e| crate::text::release_path_failed(&folder.display().to_string(), &e.to_string()))?;
+    let folder = plain_path(folder);
+    config.release_path = Some(folder.clone());
+    config.save_to(req.config_path)?;
+    if announce_saved {
+        println!("{}", crate::text::release_path_saved());
+    }
+    match path_ctl.add(&folder) {
+        Ok(true) => println!("{}", crate::text::release_path_added(&folder.display().to_string())),
+        Ok(false) => println!("{}", crate::text::release_path_already(&folder.display().to_string())),
+        Err(_) => println!("{}", crate::text::release_path_denied(&folder.display().to_string())),
+    }
+    Ok(())
+}
+
+fn ensure_ready(dest: &Path, path_ctl: &dyn UserPath) -> Result<bool, String> {
+    let on_disk = dest.is_dir();
+    let on_path = path_ctl.contains(dest);
+    if on_disk && on_path {
+        return Ok(false);
+    }
+    if !on_disk {
+        println!("{}", crate::text::release_path_missing_disk(&dest.display().to_string()));
+        fs::create_dir_all(dest).map_err(|e| crate::text::release_path_failed(&dest.display().to_string(), &e.to_string()))?;
+    }
+    if !on_path {
+        println!("{}", crate::text::release_path_off_path(&dest.display().to_string()));
+        return Ok(path_ctl.add(dest).is_err());
+    }
+    Ok(false)
+}
+
+fn require_template(repo: &Path, shown: &str) -> Result<(), String> {
+    let marker = repo.join(".managed-repo");
+    if !marker.is_file() {
+        return Err(crate::text::no_match(shown));
+    }
+    let file = ManagedFile::read(&marker)?;
+    if file.data.template_version().is_none() {
+        return Err(crate::text::release_no_template(shown));
+    }
+    Ok(())
+}
+
+fn script_path(repo: &Path) -> PathBuf {
+    let name = if cfg!(windows) { "release.ps1" } else { "release.sh" };
+    repo.join("core").join("scripts").join(name)
+}
+
+fn run_script(repo: &Path, script: &Path, dest: &Path, quiet: bool) -> Result<i32, String> {
+    let mut command = if cfg!(windows) {
+        let mut command = Command::new("powershell");
+        command.args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"]);
+        command.arg(script);
+        command
+    } else {
+        let mut command = Command::new("bash");
+        command.arg(script);
+        command
+    };
+    command.current_dir(repo);
+    command.arg("--local-dest").arg(dest);
+    if quiet {
+        command.arg("--quiet");
+    }
+    let status = command
+        .status()
+        .map_err(|e| crate::text::could_not_start(&script.display().to_string(), &e.to_string()))?;
+    Ok(status.code().unwrap_or(1))
+}
+
+fn ask_path(color: bool) -> Result<PathBuf, String> {
+    print!("{}", paint_question(crate::text::release_path_prompt(), color));
+    io::stdout().flush().map_err(|e| crate::text::read_answer(&e.to_string()))?;
+    let mut line = String::new();
+    io::stdin()
+        .read_line(&mut line)
+        .map_err(|e| crate::text::read_answer(&e.to_string()))?;
+    let trimmed = line.trim();
+    if trimmed.is_empty() {
+        return Err(crate::text::release_path_missing().to_string());
+    }
+    Ok(PathBuf::from(trimmed))
+}
+
+fn paint_question(text: &str, color: bool) -> String {
+    if !color {
+        return text.to_string();
+    }
+    format!("\u{1b}[97m{text}\u{1b}[0m")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::Cell;
+    use std::fs;
+
+    struct FakePath {
+        present: Cell<bool>,
+        deny: bool,
+    }
+
+    impl FakePath {
+        fn ready() -> Self {
+            Self { present: Cell::new(true), deny: false }
+        }
+
+        fn missing() -> Self {
+            Self { present: Cell::new(false), deny: false }
+        }
+
+        fn denied() -> Self {
+            Self { present: Cell::new(false), deny: true }
+        }
+    }
+
+    impl UserPath for FakePath {
+        fn contains(&self, _dir: &Path) -> bool {
+            self.present.get()
+        }
+
+        fn add(&self, _dir: &Path) -> Result<bool, String> {
+            if self.deny {
+                return Err("denied".into());
+            }
+            if self.present.get() {
+                return Ok(false);
+            }
+            self.present.set(true);
+            Ok(true)
+        }
+    }
+
+    fn managed(dir: &Path, template: bool) {
+        let version = if template { "template_version = \"1.2.0\"\n" } else { "" };
+        fs::write(
+            dir.join(".managed-repo"),
+            format!("version = \"0.5.0\"\nrules = \"x\"\n\n[data]\n{version}"),
+        )
+        .unwrap();
+    }
+
+    fn write_script(repo: &Path, body_ok: bool) {
+        let dir = repo.join("core").join("scripts");
+        fs::create_dir_all(&dir).unwrap();
+        if cfg!(windows) {
+            let code = if body_ok { "0" } else { "7" };
+            fs::write(
+                dir.join("release.ps1"),
+                format!(
+                    "$dest = $null\nfor ($i = 0; $i -lt $args.Count; $i++) {{\n  if ($args[$i] -eq '--local-dest' -and $i + 1 -lt $args.Count) {{ $dest = $args[$i + 1] }}\n}}\nSet-Content -LiteralPath (Join-Path (Get-Location) 'got.txt') -Value $dest\nexit {code}\n"
+                ),
+            )
+            .unwrap();
+        } else {
+            let code = if body_ok { "0" } else { "7" };
+            fs::write(
+                dir.join("release.sh"),
+                format!(
+                    "#!/usr/bin/env bash\ndest=\"\"\nwhile [[ $# -gt 0 ]]; do\n  case \"$1\" in\n    --local-dest) dest=\"$2\"; shift 2 ;;\n    *) shift ;;\n  esac\ndone\nprintf '%s\\n' \"$dest\" > got.txt\nexit {code}\n"
+                ),
+            )
+            .unwrap();
+        }
+    }
+
+    fn req<'a>(config_path: &'a Path, target: Option<&'a str>, path: Option<&'a str>, path_flag: bool, quiet: bool) -> Request<'a> {
+        Request { target, path, path_flag, quiet, color: false, config_path }
+    }
+
+    fn setup() -> (tempfile::TempDir, PathBuf, PathBuf, PathBuf) {
+        let root = tempfile::tempdir().unwrap();
+        let repo = root.path().join("repo");
+        let dest = root.path().join("cli");
+        fs::create_dir_all(&repo).unwrap();
+        managed(&repo, true);
+        write_script(&repo, true);
+        let config_path = root.path().join("repols.json");
+        let mut config = Config::default();
+        config.add(repo.clone());
+        config.save_to(&config_path).unwrap();
+        (root, repo, dest, config_path)
+    }
+
+    #[test]
+    fn path_is_saved_without_running_the_script() {
+        let (_root, repo, dest, config_path) = setup();
+        let dest_text = dest.to_str().unwrap();
+        run_with(req(&config_path, None, Some(dest_text), true, true), &FakePath::missing()).unwrap();
+        let loaded = Config::load_from(&config_path).unwrap();
+        assert_eq!(loaded.release_path.as_deref(), Some(dest.as_path()));
+        assert!(dest.is_dir());
+        assert!(!repo.join("got.txt").is_file());
+    }
+
+    #[test]
+    fn quiet_without_path_stops() {
+        let (_root, _repo, _dest, config_path) = setup();
+        let err = run_with(req(&config_path, Some("repo"), None, false, true), &FakePath::ready()).unwrap_err();
+        assert!(err.contains("--path"));
+    }
+
+    #[test]
+    fn unmanaged_repo_is_refused() {
+        let (_root, _repo, dest, config_path) = setup();
+        let mut config = Config::load_from(&config_path).unwrap();
+        config.release_path = Some(dest);
+        config.save_to(&config_path).unwrap();
+        let err = run_with(req(&config_path, Some("other"), None, false, true), &FakePath::ready()).unwrap_err();
+        assert!(err.contains("other") || err.contains("match") || err.contains("corresponde"));
+    }
+
+    #[test]
+    fn repo_without_template_is_refused() {
+        let (_root, repo, dest, config_path) = setup();
+        managed(&repo, false);
+        let mut config = Config::load_from(&config_path).unwrap();
+        config.release_path = Some(dest);
+        config.save_to(&config_path).unwrap();
+        let err = run_with(req(&config_path, Some("repo"), None, false, true), &FakePath::ready()).unwrap_err();
+        assert!(err.contains("template"));
+    }
+
+    #[test]
+    fn missing_script_is_refused() {
+        let (_root, repo, dest, config_path) = setup();
+        let script = script_path(&repo);
+        fs::remove_file(&script).unwrap();
+        let mut config = Config::load_from(&config_path).unwrap();
+        config.release_path = Some(dest);
+        config.save_to(&config_path).unwrap();
+        let err = run_with(req(&config_path, Some("repo"), None, false, true), &FakePath::ready()).unwrap_err();
+        assert!(err.contains("release.ps1") || err.contains("release.sh"));
+    }
+
+    #[test]
+    fn script_receives_local_dest_and_zero_is_success() {
+        let (_root, repo, dest, config_path) = setup();
+        fs::create_dir_all(&dest).unwrap();
+        let mut config = Config::load_from(&config_path).unwrap();
+        config.release_path = Some(dest.clone());
+        config.save_to(&config_path).unwrap();
+        run_with(req(&config_path, Some("repo"), None, false, true), &FakePath::ready()).unwrap();
+        let got = fs::read_to_string(repo.join("got.txt")).unwrap();
+        assert!(got.contains(dest.to_str().unwrap()) || plain_path(PathBuf::from(got.trim())) == plain_path(dest));
+    }
+
+    #[test]
+    fn nonzero_exit_fails() {
+        let (_root, repo, dest, config_path) = setup();
+        write_script(&repo, false);
+        fs::create_dir_all(&dest).unwrap();
+        let mut config = Config::load_from(&config_path).unwrap();
+        config.release_path = Some(dest);
+        config.save_to(&config_path).unwrap();
+        let err = run_with(req(&config_path, Some("repo"), None, false, true), &FakePath::ready()).unwrap_err();
+        assert!(err.contains('7'));
+    }
+
+    #[test]
+    fn missing_folder_is_recreated() {
+        let (_root, repo, dest, config_path) = setup();
+        let mut config = Config::load_from(&config_path).unwrap();
+        config.release_path = Some(dest.clone());
+        config.save_to(&config_path).unwrap();
+        assert!(!dest.exists());
+        run_with(req(&config_path, Some("repo"), None, false, true), &FakePath::ready()).unwrap();
+        assert!(dest.is_dir());
+        assert!(repo.join("got.txt").is_file());
+    }
+
+    #[test]
+    fn denied_path_still_runs_the_script() {
+        let (_root, repo, dest, config_path) = setup();
+        fs::create_dir_all(&dest).unwrap();
+        let mut config = Config::load_from(&config_path).unwrap();
+        config.release_path = Some(dest);
+        config.save_to(&config_path).unwrap();
+        run_with(req(&config_path, Some("repo"), None, false, true), &FakePath::denied()).unwrap();
+        assert!(repo.join("got.txt").is_file());
+    }
+}

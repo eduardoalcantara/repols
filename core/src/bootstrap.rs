@@ -156,6 +156,21 @@ fn add_user_path(install_dir: &Path) -> Result<bool, String> {
     }
 }
 
+/// `true` quando a pasta já está no PATH persistente do usuário.
+pub(crate) fn user_path_contains(dir: &Path) -> bool {
+    if cfg!(windows) {
+        windows_user_path_contains(dir)
+    } else {
+        profile_contains(dir)
+    }
+}
+
+/// Acrescenta a pasta no PATH do usuário. `Ok(true)` quando acrescentou, `Ok(false)` quando já estava.
+/// `Err` quando a gravação foi recusada.
+pub(crate) fn ensure_user_path(dir: &Path) -> Result<bool, String> {
+    add_user_path(dir)
+}
+
 fn can_edit_profile() -> bool {
     let Some(profile) = profile_path() else {
         return false;
@@ -217,6 +232,53 @@ pub(crate) fn profile_with_dir(existing: &str, dir: &str) -> Option<String> {
     text.push_str(PROFILE_END);
     text.push('\n');
     Some(text)
+}
+
+fn windows_user_path_contains(dir: &Path) -> bool {
+    let script = r#"
+$ErrorActionPreference = 'Stop'
+$dir = $env:REPOLS_INSTALL_DIR
+$cur = [Environment]::GetEnvironmentVariable('Path', 'User')
+if (-not $cur) { $cur = '' }
+$norm = $dir.TrimEnd('\')
+foreach ($entry in ($cur -split ';')) {
+  if ($entry -and ($entry.TrimEnd('\').Equals($norm, [System.StringComparison]::OrdinalIgnoreCase))) {
+    Write-Output 'PRESENT'
+    exit 0
+  }
+}
+Write-Output 'ABSENT'
+"#;
+    let output = Command::new("powershell")
+        .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "-"])
+        .env("REPOLS_INSTALL_DIR", dir)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .and_then(|mut child| {
+            if let Some(stdin) = child.stdin.as_mut() {
+                stdin.write_all(script.as_bytes())?;
+            }
+            child.wait_with_output()
+        });
+    match output {
+        Ok(output) if output.status.success() => {
+            String::from_utf8_lossy(&output.stdout).lines().any(|line| line.trim() == "PRESENT")
+        }
+        _ => false,
+    }
+}
+
+fn profile_contains(dir: &Path) -> bool {
+    let Some(profile) = profile_path() else {
+        return false;
+    };
+    let Ok(existing) = fs::read_to_string(&profile) else {
+        return false;
+    };
+    let export = format!("export PATH=\"{}:$PATH\"", dir.display());
+    existing.lines().any(|line| line.trim() == export)
 }
 
 fn can_edit_windows_path(install_dir: &Path) -> Result<bool, String> {
