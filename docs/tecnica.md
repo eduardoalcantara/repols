@@ -17,7 +17,7 @@ Não há `chrono`. Data local no Windows usa `GetLocalTime` ou `FileTime`. Git �
 | `open` | [`open_flow.md`](open_flow.md) | Abre o repo na ferramenta gravada, na desta vez, ou no executável gravado com `--path` |
 | `browse` | [`browse_flow.md`](browse_flow.md) | Abre a pasta do repo numa janela nova do Explorer |
 | `note` | [`note_flow.md`](note_flow.md) | Grava, mostra e apaga a nota do usuário no `repols.json` |
-| `backup` | [`backup_flow.md`](backup_flow.md) | Copia o repo gerenciado, lê `.bkpignore` e agenda o bloqueio no Windows |
+| `backup` | [`backup_flow.md`](backup_flow.md) | Copia o repo gerenciado, lista atualizados, zumbis e erros, lê `.bkpignore` e agenda o bloqueio no Windows |
 | `archive` | [`archive_flow.md`](archive_flow.md) | Move o repo gerenciado para a pasta de arquivados e devolve com `--unarchive` |
 | `template` | [`template_flow.md`](template_flow.md) | Template em uso, detecção, entrega, recusa, pull e `path` |
 | `collect` | [`list_flow.md`](list_flow.md) | Monta `ManagedRepo`; `not_found` para pasta ausente |

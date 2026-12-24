@@ -2,6 +2,14 @@
 
 Entrada nova no topo.
 
+## 2026-12-24 — tela da cópia do backup
+
+A cópia lista o arquivo atualizado em verde, o arquivo sem gêmeo na origem em amarelo e a falha em vermelho. Os totais saem em azul claro. No terminal, mais de um segundo sem linha abre os pontos.
+
+## 2026-12-23 — categorias de `R:\repos\` no plural
+
+`devices`, `documents`, `objects` e `others` substituem o singular na spec 12, na ideia e em `create-disk-folders.ps1`. `R:\repos\` já estava com esses nomes. A taxonomia interna de `infra-local` fica para decisão posterior.
+
 ## 2026-12-23 — release do `repols` 0.4.0
 
 `core/scripts/build.ps1` gerou `core/target/release/repols.exe`. A ajuda lista `archive` e `backup`. `repols archive` no release respondeu que não há repositório arquivado.

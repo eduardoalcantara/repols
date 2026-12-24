@@ -4,7 +4,7 @@ Pendências e estado deste repositório.
 
 ## Última atualização
 
-2026-12-23
+2026-12-24
 
 ## Resumo do estado atual
 
@@ -36,6 +36,8 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas concluídas
 
+- 2026-12-24: a cópia do backup lista arquivo atualizado em verde, zumbi ou excluído em amarelo, falha em vermelho e totais em azul claro. No terminal, a espera imprime pontos. A spec 11 continua em `specs/to-do/`.
+- 2026-12-23: categorias de `R:\repos\` passam a `devices`, `documents`, `objects` e `others`. Spec 12, ideia e `create-disk-folders.ps1` acompanham. `R:` já estava com esses nomes. A taxonomia interna de `infra-local` fica para decisão posterior.
 - 2026-12-23: release do `repols` 0.4.0 gerado em `core/target/release/repols.exe`. A ajuda lista `archive` e `backup`. `repols archive` no release respondeu que não há repositório arquivado.
 - 2026-12-23: `R:` existe em ReFS, rótulo `Repository`, Dev Drive. `create-disk-folders.ps1` criou a árvore. O pnpm aponta store e cache para `R:\resources\cache\`. `configure-cache-folders.ps1` saiu com `FAIL` porque conferiu `pnpm store path` (`...\pnpm-store\v11`) contra `R:\resources\cache\pnpm-store`. A spec 12 continua em `specs/to-do/`.
 - 2026-12-22: spec 12 ganhou os três scripts em `scripts/infra/repo-disks/`. O ensaio não formatou os Samsung. `R:` ainda não existe.

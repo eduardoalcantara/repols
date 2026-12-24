@@ -17,11 +17,11 @@ $ErrorActionPreference = 'Stop'
 $script:Folders = @(
     'R:\repos\os',
     'R:\repos\software',
-    'R:\repos\device',
-    'R:\repos\object',
-    'R:\repos\document',
+    'R:\repos\devices',
+    'R:\repos\objects',
+    'R:\repos\documents',
     'R:\repos\tre-pa',
-    'R:\repos\other',
+    'R:\repos\others',
     'R:\repos\infra-local',
     'R:\resources\active-directory',
     'R:\resources\cache'

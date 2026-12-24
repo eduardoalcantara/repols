@@ -584,8 +584,19 @@ pub fn backup_continued(path: &str) -> String {
 pub fn backup_unregistered(path: &str) -> String {
     format!("{path}: backup unregistered.")
 }
-pub fn backup_dest_changed(path: &str, file: &str) -> String {
-    format!("WARN {path}: {file} changed in the backup destination and was overwritten.")
+pub fn backup_file_updated(path: &str) -> String {
+    format!("...{path} updated at the destination.")
+}
+pub fn backup_file_missing(path: &str, deleted: bool) -> String {
+    let fate = if deleted { "deleted at the destination" } else { "kept at the destination" };
+    format!("...{path} is no longer in the source and was {fate}.")
+}
+pub fn backup_file_copy_failed(path: &str, error: &str) -> String {
+    format!("...{path} could not be copied to the destination: {error}")
+}
+pub fn backup_totals(checked: usize, updated: usize, gone: usize, deleted: bool, errors: usize) -> String {
+    let kind = if deleted { "deleted" } else { "zombies" };
+    format!("totals: {checked} files checked, {updated} files updated, {gone} files {kind}, {errors} files with transfer error.")
 }
 pub fn backup_child_quiet(path: &str) -> String {
     format!("WARN {path}: child repository has no backup configuration.")

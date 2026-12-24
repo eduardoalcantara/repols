@@ -698,3 +698,131 @@ gere também o release
 O release foi gerado. O binário está em `core\target\release\repols.exe`, versão `0.4.0`, gravado em 2026-12-23 00:21.
 
 `core\scripts\build.ps1` compilou com a toolchain MSVC padrão e terminou com `OK`. A ajuda do release lista `archive` e `backup`. `repols archive` nesse binário respondeu `Nenhum repositório arquivado.`
+
+## Turno 31 — 2026-12-23 22:23 (hpz2)
+
+### Prompt
+Decidi colocar alguns diretórios de categorias no plural. para seguir o padrão de API REST:
+
+devices
+documents
+infra-local
+objects
+os
+others
+software
+tre-pa
+
+Letra A, mas atualizar taxonomia de infra-local também.
+
+Depois eu decido isso
+
+### Resposta
+A spec 12, a ideia e o `create-disk-folders.ps1` passam a usar `devices`, `documents`, `objects` e `others`. `os`, `software`, `tre-pa` e `infra-local` ficam como estavam.
+
+`R:\repos\` já estava com esses oito nomes, e as pastas estão vazias. Não alterei `R:`.
+
+A taxonomia interna de `infra-local` continua `os`, `tool`, `app`, `device`, `config`, como você deixou para depois. `D:\proj\infra-local\core\device` não mudou.
+
+## Turno 32 — 2026-12-23 22:47 (hpz2)
+
+### Prompt
+O que significa esse aviso do Cursor IDE?
+
+### Resposta
+O Cursor está repetindo o aviso do Git: este repositório é tratado como potencialmente inseguro porque a pasta não pertence ao usuário atual.
+
+O Git compara o dono da pasta com quem está logado. Se forem contas diferentes, ele recusa o repositório até haver uma exceção em `safe.directory`. Isso evita que o Git execute configuração ou hooks de uma pasta de outra pessoa.
+
+Neste host o aviso bate com o disco. O usuário atual é `hpz2\ed0`. A pasta `D:\proj\infra-local\core\tool\repols` pertence ao SID `S-1-5-21-3622195235-2473276621-1842862799-1005`, de outra instalação do Windows. Esse SID não resolve para uma conta local daqui. O `.git` pertence a `BUILTIN\Administradores`. Sem a exceção, `git status` devolve `detected dubious ownership`.
+
+O botão **Manage Unsafe Repositories** abre a lista em que o Cursor deixa marcar esse repositório como confiável. O link **docs** aponta para a documentação desse aviso.
+
+## Turno 33 — 2026-12-24 17:14 (hpz2)
+
+### Prompt
+o modelo de backup e outras funções do repols que trabalham com diretórios estão usando aspas duplas nos caminhos para evitar erros de sistema quando existem nomes de pastas e nomes de arquivos com espaços?
+
+### Resposta
+O backup não coloca aspas duplas nos caminhos. A cópia usa as funções de arquivo do Rust (`fs::copy`, `fs::create_dir_all`, `Path::join`). O espaço faz parte do nome e não passa por um comando de shell, então aspas não entram nesse caminho.
+
+O mesmo vale para `archive`, `scan` e as outras operações que só leem ou movem pasta pelo sistema de arquivos.
+
+Quando o `repols` chama outro programa, o caminho vai como argumento separado. O Rust entrega esse argumento ao Windows sem montar uma linha de comando com o caminho solto. É o caso de `git -C <pasta>` e de `repols open`, que passa a pasta como único argumento do editor.
+
+A exceção é o `repols browse`. O Explorer recebe a linha `/n,"<pasta>"`. Sem essas aspas, um espaço faz o Explorer abrir Documentos. O teste `the_folder_goes_to_explorer_in_quotes` cobre `G:\Meu Drive\02_projects\os\auditoria`.
+
+Na agenda do backup, o caminho do `repols.exe` entra no XML da tarefa, no elemento `Command`. O `schtasks` recebe o arquivo XML como argumento separado.
+
+No terminal, o caminho com espaço ainda precisa de aspas na chamada, por exemplo `repols backup "D:\Meus Repos\app"`. Isso é regra do PowerShell ou do Prompt, antes do `repols` receber o argumento.
+
+## Turno 34 — 2026-12-24 17:19 (hpz2)
+
+### Prompt
+pensei que o repols estava usando robocopy por dentro, por isso perguntei. como o repols vai fazer o backup?
+
+### Resposta
+O `repols` não chama `robocopy`. A cópia é feita pelo próprio programa, arquivo por arquivo.
+
+`repols backup <repo>` lê o destino no `repols.json`, cria a pasta se faltar e percorre o repositório. Entram só os arquivos elegíveis: `.git`, `node_modules` e link simbólico ficam de fora; o `.bkpignore` exclui o que estiver listado; pasta com `.git` próprio abaixo da raiz não entra no backup do pai. O `.gitignore` não tira arquivo do backup.
+
+Para cada arquivo elegível, o destino recebe o mesmo caminho relativo. Se o arquivo ainda não existe no destino, `fs::copy` copia. Se já existe, a comparação olha tamanho e data de modificação. Iguais, pula. Diferentes, lê o conteúdo dos dois. Conteúdo igual, pula. Conteúdo diferente, copia por cima. Se só o destino estava mais novo, a cópia acontece e a tela mostra `WARN`.
+
+Arquivo que sumiu da fonte permanece no destino, salvo quando aquele repo pediu para apagar. No fim de uma cópia sem falha, o `repols.json` grava `last_ok`. O `list` e o `view` usam esse instante para dizer se o backup está em dia.
+
+`repols backup --all` repete isso em cada backup configurado e não pausado. No Windows, a tarefa de bloqueio chama `repols backup --all --quiet`.
+
+## Turno 35 — 2026-12-24 17:23 (hpz2)
+
+### Prompt
+no final da cópia, seria interessante mostrar uma lista de arquivos removidos do original que ainda estão no backup (para o usuário poder saber e depois ele decide se vai mudar a configuração para apagar os arquivos ou apagar manualmente).
+como é o design da cópia, ele mostra cada arquivo sendo copiado? mostra porcentagem ou x/y arquivos copiados?
+
+### Resposta
+A cópia atual não lista cada arquivo, não mostra porcentagem e não mostra `x/y`.
+
+Durante a cópia, a tela só acrescenta linha quando o destino tinha um arquivo mais novo e ele foi sobrescrito:
+
+`WARN {caminho}: {arquivo} mudou no destino do backup e foi sobrescrito.`
+
+Se um arquivo falha, sai `FAIL` com o erro. No fim, se nenhum arquivo falhou:
+
+`{caminho}: backup atualizado.`
+
+Arquivo pulado, por estar igual, não aparece. Arquivo que sumiu da fonte e ficou no destino também não aparece. Quando o repo pediu para apagar, o arquivo some do destino sem lista.
+
+A lista que você descreveu ainda não existe. O código já percorre o destino quando a opção de apagar está ligada; essa mesma varredura pode montar a lista dos que ficaram. A spec 11 hoje só diz que o arquivo sumido permanece, salvo escolha do repo.
+
+Quer que essa lista entre na spec e no comando?
+
+## Turno 36 — 2026-12-24 17:34 (hpz2)
+
+### Prompt
+- a lista de arquivos zumbis (sem gêmeo na origem) deve sim aparecer na tela.
+- mantenha a lista de arquivos que foram atualizados, mas sem o label "WARN".
+- em termos de backup, um arquivo atualizado não deveria ser tratado como um WARN. 
+- use uma informação mais condizente com um utilitário de backup, como "...{pasta-imediata}/{arquivo} atualizado no destino." em verde;
+- "...{pasta}/{arquivo} não existe mais na origem e foi {mantido no destino|excluído no destino}." em amarelo
+- "...{pasta}/{arquivo} não pôde ser copiado para o destino: {erro}" em vermelho
+- "totais: {x} arquivos verificados, {y} arquivos atualizados, {z} arquivos {apagados|zumbis}, {e} arquivos com erro de transferência." em azul claro ou ciano.
+- sabe quando o list está coletando dados e pontos são impressos na tela a cada segundo? o mesmo deve acontecer nesse caso para que o usuário saiba que o backup está acontecendo. a cada pausa de mais de um segundo depois que a última linha foi impressa, uma nova linha em branco deve ser feita para os pontos. e na proxima mensagem uma linha nova com a mensagem e assim por diante...
+
+### Resposta
+A cópia do backup passou a mostrar essas linhas. `cargo test --offline` passou com 156 testes.
+
+Arquivo gravado no destino sai em verde, sem `WARN`:
+`...{pasta-imediata}/{arquivo} atualizado no destino.`
+
+Arquivo sem gêmeo na origem sai em amarelo:
+`...{pasta}/{arquivo} não existe mais na origem e foi mantido no destino.`
+ou `excluído no destino`, conforme a configuração.
+
+Falha de cópia sai em vermelho:
+`...{pasta}/{arquivo} não pôde ser copiado para o destino: {erro}`
+
+No fim, em azul claro:
+`totais: {x} arquivos verificados, {y} arquivos atualizados, {z} arquivos {apagados|zumbis}, {e} arquivos com erro de transferência.`
+
+No terminal, se passar mais de um segundo sem linha, a espera abre uma linha nova e imprime um ponto a cada segundo. A mensagem seguinte fecha essa linha e sai numa linha nova. Sem terminal, não há pontos. Os testes rodaram sem terminal, então os pontos não foram vistos nesta execução.
+
+A spec 11, `docs/backup_flow.md`, `docs/usuario.md` e `docs/tecnica.md` acompanham. O release não foi recompilado.

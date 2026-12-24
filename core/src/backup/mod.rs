@@ -5,7 +5,10 @@ pub mod ignore;
 use std::fs;
 use std::io::{self, IsTerminal, Write};
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::thread::{self, JoinHandle};
+use std::time::{Duration, Instant, SystemTime};
 
 use crate::config::{plain_path, same_path, BackupEntry, Config};
 use crate::menu::{self, YesNo};
@@ -284,33 +287,88 @@ fn copy_repo(config: &mut Config, repo: &Path, req: &Request<'_>) -> Result<(), 
     let children = find_children(repo);
     warn_new_children(config, repo, &children, &entry.dest, req)?;
     let files = eligible_files(repo, &ignore, &children)?;
+    let screen = CopyScreen::start(req.color);
+    let mut checked = 0usize;
+    let mut updated = 0usize;
+    let mut errors = 0usize;
     let mut copied_ok = true;
     for relative in &files {
+        checked += 1;
         let source = repo.join(relative);
         let dest = entry.dest.join(relative);
         if let Some(parent) = dest.parent() {
-            fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+            if let Err(error) = fs::create_dir_all(parent) {
+                copied_ok = false;
+                errors += 1;
+                screen.line(&paint(
+                    &crate::text::backup_file_copy_failed(&relative_label(relative), &error.to_string()),
+                    "31",
+                    req.color,
+                ));
+                continue;
+            }
         }
         match copy_if_changed(&source, &dest) {
-            Ok(CopyResult::OverwrittenDest) => {
-                println!(
-                    "{}",
-                    paint_warn(&crate::text::backup_dest_changed(
-                        &repo.display().to_string(),
-                        &relative.to_string_lossy()
-                    ), req.color)
-                );
+            Ok(CopyResult::Skipped) => {}
+            Ok(_) => {
+                updated += 1;
+                screen.line(&paint(
+                    &crate::text::backup_file_updated(&immediate_label(relative)),
+                    "32",
+                    req.color,
+                ));
             }
-            Ok(_) => {}
             Err(error) => {
                 copied_ok = false;
-                eprintln!("{} {error}", crate::text::fail());
+                errors += 1;
+                screen.line(&paint(
+                    &crate::text::backup_file_copy_failed(&relative_label(relative), &error),
+                    "31",
+                    req.color,
+                ));
             }
         }
     }
-    if entry.delete_missing {
-        delete_missing_files(&entry.dest, &files, &ignore)?;
+    let missing = missing_on_source(&entry.dest, &files, &ignore)?;
+    let mut gone = 0usize;
+    for relative in missing {
+        let label = relative_label(&relative);
+        if entry.delete_missing {
+            let path = entry.dest.join(&relative);
+            match fs::remove_file(&path) {
+                Ok(()) => {
+                    gone += 1;
+                    screen.line(&paint(
+                        &crate::text::backup_file_missing(&label, true),
+                        "93",
+                        req.color,
+                    ));
+                }
+                Err(error) => {
+                    copied_ok = false;
+                    errors += 1;
+                    screen.line(&paint(
+                        &crate::text::backup_file_copy_failed(&label, &error.to_string()),
+                        "31",
+                        req.color,
+                    ));
+                }
+            }
+        } else {
+            gone += 1;
+            screen.line(&paint(
+                &crate::text::backup_file_missing(&label, false),
+                "93",
+                req.color,
+            ));
+        }
     }
+    screen.line(&paint(
+        &crate::text::backup_totals(checked, updated, gone, entry.delete_missing, errors),
+        "94",
+        req.color,
+    ));
+    drop(screen);
     if copied_ok {
         if let Some(saved) = config.backup_mut(repo) {
             saved.last_ok = Some(now_stamp());
@@ -394,15 +452,113 @@ fn files_equal(left: &Path, right: &Path) -> Result<bool, String> {
     Ok(a == b)
 }
 
-fn delete_missing_files(dest_root: &Path, keep: &[PathBuf], ignore: &Ignore) -> Result<(), String> {
+fn missing_on_source(dest_root: &Path, keep: &[PathBuf], ignore: &Ignore) -> Result<Vec<PathBuf>, String> {
     let existing = eligible_files(dest_root, ignore, &[])?;
-    for relative in existing {
-        if !keep.iter().any(|item| item == &relative) {
-            let path = dest_root.join(&relative);
-            let _ = fs::remove_file(path);
+    Ok(existing
+        .into_iter()
+        .filter(|relative| !keep.iter().any(|item| item == relative))
+        .collect())
+}
+
+fn relative_label(relative: &Path) -> String {
+    relative.to_string_lossy().replace('\\', "/")
+}
+
+fn immediate_label(relative: &Path) -> String {
+    let file = relative
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_else(|| relative_label(relative));
+    match relative.parent().and_then(|parent| parent.file_name()) {
+        Some(folder) => format!("{}/{}", folder.to_string_lossy(), file),
+        None => file,
+    }
+}
+
+struct CopyScreen {
+    stop: Arc<AtomicBool>,
+    state: Arc<Mutex<CopyScreenState>>,
+    handle: Option<JoinHandle<()>>,
+}
+
+struct CopyScreenState {
+    last_line: Instant,
+    dots_open: bool,
+}
+
+impl CopyScreen {
+    fn start(color: bool) -> Self {
+        let _ = color;
+        let state = Arc::new(Mutex::new(CopyScreenState {
+            last_line: Instant::now(),
+            dots_open: false,
+        }));
+        if !io::stdout().is_terminal() {
+            return Self {
+                stop: Arc::new(AtomicBool::new(true)),
+                state,
+                handle: None,
+            };
+        }
+        let stop = Arc::new(AtomicBool::new(false));
+        let stop_flag = Arc::clone(&stop);
+        let state_flag = Arc::clone(&state);
+        let handle = thread::spawn(move || {
+            while !stop_flag.load(Ordering::Relaxed) {
+                thread::sleep(Duration::from_millis(50));
+                if stop_flag.load(Ordering::Relaxed) {
+                    break;
+                }
+                let Ok(mut screen) = state_flag.lock() else {
+                    break;
+                };
+                if screen.last_line.elapsed() < Duration::from_secs(1) {
+                    continue;
+                }
+                if !screen.dots_open {
+                    println!();
+                    screen.dots_open = true;
+                }
+                print!(".");
+                let _ = io::stdout().flush();
+                screen.last_line = Instant::now();
+            }
+        });
+        Self {
+            stop,
+            state,
+            handle: Some(handle),
         }
     }
-    Ok(())
+
+    fn line(&self, text: &str) {
+        let Ok(mut screen) = self.state.lock() else {
+            println!("{text}");
+            return;
+        };
+        if screen.dots_open {
+            println!();
+            screen.dots_open = false;
+        }
+        println!("{text}");
+        let _ = io::stdout().flush();
+        screen.last_line = Instant::now();
+    }
+}
+
+impl Drop for CopyScreen {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Relaxed);
+        if let Some(handle) = self.handle.take() {
+            let _ = handle.join();
+        }
+        if let Ok(mut screen) = self.state.lock() {
+            if screen.dots_open {
+                println!();
+                screen.dots_open = false;
+            }
+        }
+    }
 }
 
 pub fn find_children(repo: &Path) -> Vec<PathBuf> {
@@ -668,10 +824,14 @@ fn paint_question(text: &str, color: bool) -> String {
 }
 
 fn paint_warn(text: &str, color: bool) -> String {
+    paint(text, "93", color)
+}
+
+fn paint(text: &str, code: &str, color: bool) -> String {
     if !color {
         return text.to_string();
     }
-    format!("\u{1b}[93m{text}\u{1b}[0m")
+    format!("\u{1b}[{code}m{text}\u{1b}[0m")
 }
 
 fn read_line() -> Result<String, String> {
@@ -1002,5 +1162,31 @@ mod tests {
         let loaded = Config::load_from(&config_path).unwrap();
         assert!(loaded.backup(&repo).is_none());
         assert!(dest.join("kept.txt").is_file());
+    }
+
+    #[test]
+    fn labels_use_the_immediate_folder_and_the_relative_path() {
+        assert_eq!(immediate_label(Path::new("src/main.rs")), "src/main.rs");
+        assert_eq!(immediate_label(Path::new("docs/api/readme.md")), "api/readme.md");
+        assert_eq!(immediate_label(Path::new("keep.txt")), "keep.txt");
+        assert_eq!(relative_label(Path::new("docs/api/readme.md")), "docs/api/readme.md");
+    }
+
+    #[test]
+    fn missing_source_files_are_listed_and_kept() {
+        let root = tempfile::tempdir().unwrap();
+        let repo = root.path().join("repo");
+        let dest = root.path().join("dest");
+        fs::create_dir_all(&repo).unwrap();
+        managed(&repo);
+        fs::create_dir_all(&dest).unwrap();
+        fs::write(repo.join("keep.txt"), "keep").unwrap();
+        fs::write(dest.join("keep.txt"), "keep").unwrap();
+        fs::write(dest.join("zombie.txt"), "old").unwrap();
+        let ignore = Ignore::load(&repo);
+        let keep = eligible_files(&repo, &ignore, &[]).unwrap();
+        let missing = missing_on_source(&dest, &keep, &ignore).unwrap();
+        let names: Vec<_> = missing.iter().map(|path| relative_label(path)).collect();
+        assert_eq!(names, vec!["zombie.txt".to_string()]);
     }
 }

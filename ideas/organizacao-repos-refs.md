@@ -58,17 +58,17 @@ O Kingston não entra no pool.
 
 ## Categorias
 
-Nomes em inglês e no singular.
+Nomes em inglês. Em 2026-12-23, `devices`, `documents`, `objects` e `others` passaram ao plural. `os`, `software`, `tre-pa` e `infra-local` ficaram como estavam. A taxonomia interna de `infra-local` fica para decisão posterior.
 
 | Pasta | Critério |
 |---|---|
 | `os` | Configuração de sistema: `windows-workstation`, `linux-workstation`, `linux-server` |
 | `software` | Startup, tools, personal |
-| `device` | Hardware: consoles, rede, IoT, criação e configuração |
-| `object` | Modelos 3D para impressão |
-| `document` | Currículo, teses, artigos, livros |
+| `devices` | Hardware: consoles, rede, IoT, criação e configuração |
+| `objects` | Modelos 3D para impressão |
+| `documents` | Currículo, teses, artigos, livros |
 | `tre-pa` | Sistemas do trabalho no TRE-PA |
-| `other` | Residual: o que não cabe nas outras, como o laboratório de saúde e os cards de Magic |
+| `others` | Residual: o que não cabe nas outras, como o laboratório de saúde e os cards de Magic |
 | `infra-local` | Categoria especial: governança e sub-repos da infra residencial |
 
 `infra-local` fica em `R:\repos\infra-local`, com status de categoria. Dentro dele, a taxonomia atual continua: `os`, `tool`, `app`, `device`, `config`. Cada sub-repo tem o próprio `.git`. A casa canônica desses sub-repos é dentro do `infra-local`. A categoria solta da unidade guarda os repositórios que ainda não são sub-repos do `infra-local`.
@@ -86,11 +86,11 @@ R:\
   repos\
     os\
     software\
-    device\
-    object\
-    document\
+    devices\
+    objects\
+    documents\
     tre-pa\
-    other\
+    others\
     infra-local\
       core\
         os\

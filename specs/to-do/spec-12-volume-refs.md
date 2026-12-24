@@ -14,6 +14,8 @@ Preparar neste host Windows a unidade `R:` em ReFS, Dev Drive, com espelho de du
 
 ## Decisões confirmadas (2026-12-22)
 
+Nomes das categorias de `R:\repos\` atualizados em 2026-12-23: `devices`, `documents`, `objects` e `others`. A taxonomia interna de `infra-local` fica para decisão posterior.
+
 - Unidade `R:`, rótulo `Repository`, ReFS, Dev Drive, integrity streams desligados.
 - Espelho de duas vias. Os dois membros têm o mesmo papel.
 - Membros deste host:
@@ -27,11 +29,11 @@ R:\
   repos\
     os\
     software\
-    device\
-    object\
-    document\
+    devices\
+    objects\
+    documents\
     tre-pa\
-    other\
+    others\
     infra-local\
   resources\
     active-directory\
@@ -87,8 +89,8 @@ R:\
 
 ### Pastas
 
-- Categorias em inglês e no singular: `os`, `software`, `device`, `object`, `document`, `tre-pa`, `other`, `infra-local`.
-- `infra-local` fica em `R:\repos\infra-local`. A taxonomia interna `os`, `tool`, `app`, `device`, `config` não é criada por este script, salvo a pasta `infra-local`.
+- Categorias em inglês: `os`, `software`, `devices`, `objects`, `documents`, `tre-pa`, `others`, `infra-local`.
+- `infra-local` fica em `R:\repos\infra-local`. A taxonomia interna atual `os`, `tool`, `app`, `device`, `config` não é criada por este script, salvo a pasta `infra-local`. Os nomes internos ficam para decisão posterior.
 - `R:\resources\active-directory` fica vazia. Esta spec não move a VM.
 - `R:\resources\cache\` nasce vazia. As subpastas ficam para o script de cache.
 

@@ -87,8 +87,11 @@ build/
 - Copia só arquivo elegível que mudou na fonte.
 - A comparação segue o git: primeiro data, tamanho e os outros dados do sistema de arquivos; quando isso não basta, confere o conteúdo.
 - Arquivo novo na fonte entra no destino.
-- Arquivo que só mudou no destino é sobrescrito, com `WARN` amarelo. O backup não é de mão dupla.
-- Arquivo que sumiu da fonte: se o repo pediu para apagar, some do destino; se não, permanece.
+- Arquivo que só mudou no destino é sobrescrito. A linha é verde e não usa `WARN`. O backup não é de mão dupla.
+- Arquivo que sumiu da fonte aparece em amarelo. Se o repo pediu para apagar, a linha diz que foi excluído no destino; se não, diz que foi mantido.
+- Arquivo que não pôde ser copiado aparece em vermelho, com o erro.
+- No fim, uma linha em azul claro traz os totais: verificados, atualizados, apagados ou zumbis, e erros de transferência.
+- Sem terminal, não há pontos. No terminal, depois de mais de um segundo sem linha, a próxima espera abre uma linha nova e imprime um ponto a cada segundo. A mensagem seguinte fecha essa linha e sai numa linha nova.
 - `.git` e `node_modules` não são copiados, em qualquer nível, mesmo que alguém os escreva no `.bkpignore`.
 - Pasta com `.git` próprio, abaixo da raiz, não entra no backup do pai.
 - O `.gitignore` do repo não exclui arquivo do backup. O ganho é guardar o que o remoto não leva.
@@ -156,7 +159,10 @@ Inglês:
 - Pausado: `{caminho}: backup paused.`
 - Continuado: `{caminho}: backup continued.`
 - Removido: `{caminho}: backup unregistered.`
-- Destino mudou: `WARN {caminho}: {arquivo} changed in the backup destination and was overwritten.`
+- Atualizado: `...{pasta-imediata}/{arquivo} updated at the destination.`
+- Zumbi ou excluído: `...{pasta}/{arquivo} is no longer in the source and was {kept at the destination|deleted at the destination}.`
+- Falha: `...{pasta}/{arquivo} could not be copied to the destination: {erro}`
+- Totais: `totals: {x} files checked, {y} files updated, {z} files {deleted|zombies}, {e} files with transfer error.`
 - Filho quiet: `WARN {caminho}: child repository has no backup configuration.`
 - Agenda ligada: `Backup schedule on Windows lock is on.`
 - Agenda desligada: `Backup schedule on Windows lock is off.`
@@ -182,7 +188,10 @@ Inglês:
 - Pausado: `{caminho}: backup pausado.`
 - Continuado: `{caminho}: backup retomado.`
 - Removido: `{caminho}: backup removido do registro.`
-- Destino mudou: `WARN {caminho}: {arquivo} mudou no destino do backup e foi sobrescrito.`
+- Atualizado: `...{pasta-imediata}/{arquivo} atualizado no destino.`
+- Zumbi ou excluído: `...{pasta}/{arquivo} não existe mais na origem e foi {mantido no destino|excluído no destino}.`
+- Falha: `...{pasta}/{arquivo} não pôde ser copiado para o destino: {erro}`
+- Totais: `totais: {x} arquivos verificados, {y} arquivos atualizados, {z} arquivos {apagados|zumbis}, {e} arquivos com erro de transferência.`
 - Filho quiet: `WARN {caminho}: repositório filho sem configuração de backup.`
 - Agenda ligada: `O agendamento de backup no bloqueio do Windows está ligado.`
 - Agenda desligada: `O agendamento de backup no bloqueio do Windows está desligado.`
@@ -213,7 +222,7 @@ Inglês:
 8. `--pause` tira o repo do `--all`. `--continue` devolve.
 9. `--unregister` tira a configuração e deixa a pasta de destino.
 10. Arquivo sumido da fonte permanece no destino quando a escolha é não apagar.
-11. Arquivo alterado só no destino é sobrescrito com `WARN`.
+11. Arquivo alterado só no destino é sobrescrito. A linha é verde, sem `WARN`.
 12. `list` mostra `BK` nas quatro cores. `view` mostra a linha `backup`.
 13. No Windows, `schedule on` e `schedule off` ligam e desligam a tarefa de bloqueio.
 14. `--quiet` não pergunta. Sem terminal, vale o mesmo.
@@ -234,7 +243,9 @@ Inglês:
 - [ ] `--include-children` registra os filhos com o caminho preenchido. Input em branco para.
 - [ ] `--quiet` sem `--force` não registra filho novo e imprime `WARN`.
 - [ ] `--delete-missing` apaga no destino o que sumiu da fonte. Sem essa escolha, o arquivo fica.
-- [ ] Arquivo mudado só no destino é sobrescrito e gera `WARN`.
+- [ ] Arquivo mudado só no destino é sobrescrito e a linha é verde, sem `WARN`.
+- [ ] Arquivo sem gêmeo na origem aparece em amarelo, como zumbi ou como excluído.
+- [ ] Falha de cópia aparece em vermelho com o erro. Os totais saem em azul claro.
 - [ ] `--pause`, `--continue`, `--path` e `--unregister` alteram só a configuração, salvo a cópia pedida à parte.
 - [ ] `list` e `view` distinguem sem backup, em dia, atrasado e pausado.
 - [ ] No Windows, `repols backup schedule on` e `off` criam e removem a tarefa de bloqueio.
