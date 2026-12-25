@@ -180,6 +180,7 @@ fn ask_path() -> Result<PathBuf, String> {
 }
 
 fn ask_yes(question: &str, color: bool) -> Result<bool, String> {
+    crate::render::leading_blank();
     println!("{}", paint_question(question, color));
     println!();
     Ok(matches!(menu::ask_yes_no(color)?, YesNo::Yes))

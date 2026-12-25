@@ -24,6 +24,8 @@ Remoto: `https://github.com/eduardoalcantara/repols.git`.
 | `.gemini/settings.json` | Gemini CLI: contexto = `AGENTS.md` |
 | `spec-root.md` | Autoridade arquitetural do projeto |
 | `rules.md` | Governança permanente, inclusive fronteira script de repo vs script de produto |
+| `rules-scripts.md` | UX e governança de scripts |
+| `rules-ui-ux.md` | UI e UX da tela do `repols` |
 | `software-development-rules.md` | SOLID, DI e padrões (só se o repo for software/sistemas) |
 | `flow.md` | Ordem de leitura e execução |
 | `status.md` / `timeline.md` | Estado e histórico deste repositório |

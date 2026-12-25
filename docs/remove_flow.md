@@ -21,4 +21,4 @@ Uma linha em branco separa a escolha do resultado.
 | `ListOnly` | `Config::remove` e `save`. A pasta e o `.managed-repo` ficam. |
 | `ListAndFolder` | O mesmo, e o `.managed-repo` passa a conter só `LEAVE_RULE`: tirar esse arquivo e as regras que apontam para ele. Não apaga o diretório do repo. |
 
-Sucesso: `{path} was removed from the list.` ou `{path} was removed from the list and the repo folder.` Falha: `{path} could not be removed because:` e `[motivo]`. Uma falha não impede a próxima. Se houve falha, `trailing_blank` e `process::exit(1)`.
+Sucesso: `{path} was removed from the list.` ou `{path} was removed from the list and the repo folder.` Falha: `{path} could not be removed because:` e `[motivo]`. Uma falha não impede a próxima. Se houve falha, `trailing_blank` e `process::exit(1)`. O menu de `remove` usa ciano.

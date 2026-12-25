@@ -17,7 +17,6 @@ pub mod table;
 pub(crate) const RESET: &str = "\u{1b}[0m";
 const BRIGHT_WHITE: &str = "\u{1b}[97m";
 const DARK_GRAY: &str = "\u{1b}[90m";
-const DARK_GREEN: &str = "\u{1b}[32m";
 const LIGHT_BLUE: &str = "\u{1b}[94m";
 pub(crate) const LIGHT_YELLOW: &str = "\u{1b}[93m";
 pub(crate) const RED: &str = "\u{1b}[31m";
@@ -140,11 +139,28 @@ fn accepts_color(no_color: bool, is_tty: bool, term: Option<&str>) -> bool {
     is_tty && !no_color && term != Some("dumb")
 }
 
-/// Cabeçalho de toda tela. A linha seguinte fica para os pontos de espera.
+/// Cabeçalho de toda tela. A linha seguinte é em branco; os pontos de espera vêm depois dela.
 pub fn print_opening(no_color: bool) {
     let color = color_enabled(no_color || std::env::var_os("NO_COLOR").is_some(), io::stdout().is_terminal());
     print!("{}", opening(color));
     let _ = io::stdout().flush();
+}
+
+/// Primeira linha de um bloco de várias linhas, e de cada pergunta.
+pub fn leading_blank() {
+    println!();
+}
+
+pub fn paint_info(text: &str, color: bool) -> String {
+    paint(text, LIGHT_BLUE, color)
+}
+
+pub fn paint_warn(text: &str, color: bool) -> String {
+    paint(text, LIGHT_YELLOW, color)
+}
+
+pub fn paint_error(text: &str, color: bool) -> String {
+    paint(text, RED, color)
 }
 
 fn opening(color: bool) -> String {
@@ -154,7 +170,7 @@ fn opening(color: bool) -> String {
 const DOT_STEP_MS: u64 = 50;
 const DOT_EVERY_MS: u64 = 1000;
 
-/// Um `.` a cada segundo, na linha de baixo do cabeçalho, até a lista ficar pronta.
+/// Um `.` a cada segundo, depois da linha em branco do cabeçalho, até a lista ficar pronta.
 pub struct Dots {
     stop: Arc<AtomicBool>,
     printed: Arc<AtomicUsize>,
@@ -445,12 +461,7 @@ fn proportional(inner: usize, counts: &[u32]) -> Vec<usize> {
 }
 
 fn header(color: bool) -> String {
-    format!(
-        "{} {} {}",
-        paint(crate::text::header_title(), BRIGHT_WHITE, color),
-        paint(crate::text::header_by(), DARK_GRAY, color),
-        paint("Eduardo Alcântara", DARK_GREEN, color)
-    )
+    paint(crate::text::header_title(), BRIGHT_WHITE, color)
 }
 
 pub(crate) fn status_color(status: &RepoStatus) -> &'static str {
@@ -753,16 +764,23 @@ mod tests {
         let text = opening(true);
         let header = text.lines().next().unwrap();
         let managed = header.find("MANAGED REPOSITORIES").unwrap();
-        let by = header.find("by").unwrap();
-        let author = header.find("Eduardo Alcântara").unwrap();
         assert!(header.find(BRIGHT_WHITE).unwrap() < managed);
-        assert!(header.find(DARK_GRAY).unwrap() < by);
-        assert!(header.find(DARK_GREEN).unwrap() < author);
-        assert!(managed < by && by < author);
+        assert!(!header.contains("Eduardo"));
+        assert!(!header.contains(" by "));
         assert_eq!(text.lines().nth(1), None);
         assert!(text.ends_with('\n'));
         assert!(!text.ends_with("\n\n"));
-        assert_eq!(opening(false), "MANAGED REPOSITORIES by Eduardo Alcântara\n");
+        assert_eq!(opening(false), "MANAGED REPOSITORIES\n");
+    }
+
+    #[test]
+    fn info_warn_and_error_keep_their_colors() {
+        assert!(paint_info("created", true).contains(LIGHT_BLUE));
+        assert!(paint_warn("WARN", true).contains(LIGHT_YELLOW));
+        assert!(paint_error("FAIL", true).contains(RED));
+        assert_eq!(paint_info("created", false), "created");
+        assert_eq!(paint_warn("WARN", false), "WARN");
+        assert_eq!(paint_error("FAIL", false), "FAIL");
     }
 
     #[test]

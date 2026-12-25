@@ -668,9 +668,9 @@ impl Ui {
         if self.color {
             if selected {
                 stdout.queue(SetForegroundColor(Color::White)).map_err(term)?;
-                stdout.queue(SetBackgroundColor(Color::Red)).map_err(term)?;
+                stdout.queue(SetBackgroundColor(Color::Cyan)).map_err(term)?;
             } else {
-                stdout.queue(SetForegroundColor(Color::Red)).map_err(term)?;
+                stdout.queue(SetForegroundColor(Color::Cyan)).map_err(term)?;
             }
         }
         stdout.queue(Print(text)).map_err(term)?;

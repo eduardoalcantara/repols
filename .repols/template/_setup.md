@@ -52,7 +52,7 @@ cd <NOME_DO_REPO>
 
 1. Crie a primeira spec em `specs/to-do/` usando `spec-template.md`.
 2. Peça ao Cursor para seguir `flow.md` e implementar somente o escopo da spec.
-3. Ao final, confira `status.md` / `timeline.md` se material. CCIA: ao fim de cada turno, prompt e resposta literais (projetos derivados); ler só se você pedir. Não use `.prompt-status`.
+3. Ao final, confira `status.md` / `timeline.md` se material. CCIA: ao fim de cada turno, prompt e resposta literais (projetos derivados); grave o CCIA e responda uma vez no chat; ler só se você pedir. Não use `.prompt-status`.
 
 ## Solução de problemas
 

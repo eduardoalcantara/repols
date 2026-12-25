@@ -9,8 +9,8 @@ Não há `chrono`. Data local no Windows usa `GetLocalTime` ou `FileTime`. Git �
 | Módulo | Fluxo | Papel |
 |---|---|---|
 | `bootstrap` | [`bootstrap_flow.md`](bootstrap_flow.md) | Sem `repols.json` ao lado e sem config anterior, pergunta o local, copia o executável, ajusta o PATH e baixa o template |
-| `cli` | todos | Comandos, perguntas do fim do `list`, do `scan` e do `view`, linha em branco |
-| `main` | [`saida_flow.md`](saida_flow.md) | `FAIL` e a linha em branco quando a saída não é terminal |
+| `cli` | todos | Comandos, perguntas do fim do `list`, do `scan` e do `view`, linha em branco do fim |
+| `main` | [`saida_flow.md`](saida_flow.md) | `FAIL` em vermelho e `trailing_blank` |
 | `render` | [`list_flow.md`](list_flow.md) | Linha, barras, legenda, pontos de espera, título |
 | `render::table` | [`view_flow.md`](view_flow.md) | Tabela de duas colunas, largura sem ANSI |
 | `view` | [`view_flow.md`](view_flow.md) | Alvo, ficha e listagem da raiz |
@@ -29,7 +29,7 @@ Não há `chrono`. Data local no Windows usa `GetLocalTime` ou `FileTime`. Git �
 | `compat` | [`init_flow.md`](init_flow.md) | Regra nos arquivos de agente |
 | `scan` | [`scan_flow.md`](scan_flow.md) | Procura e executa a escolha |
 | `remove` | [`remove_flow.md`](remove_flow.md) | Tira do registro; a outra opção troca o arquivo |
-| `menu` | scan, remove, missing, update | Teclado, `»`, menus |
+| `menu` | scan, remove, missing, update | Teclado, `»`, menus em ciano |
 | `git` | [`git_status_flow.md`](git_status_flow.md) | Host, ahead, behind, dirty, último commit, `init_repo`; `card` para a ficha |
 | `status` | [`git_status_flow.md`](git_status_flow.md) | Faixas de dias e `NO TASKS` |
 | `tasks` | [`git_status_flow.md`](git_status_flow.md) | Contagem recursiva |

@@ -1,6 +1,6 @@
 # Usuário — o que o repols faz na tela
 
-O binário é `repols`. Sem comando, mostra a ajuda e sai 0. Toda tela abre com `MANAGED REPOSITORIES by Eduardo Alcântara` em inglês, ou `REPOSITÓRIOS GERENCIADOS por Eduardo Alcântara` em português.
+O binário é `repols`. Sem comando, mostra a ajuda e sai 0. Toda tela abre com `MANAGED REPOSITORIES` em inglês, ou `REPOSITÓRIOS GERENCIADOS` em português. Depois do título vem uma linha em branco.
 
 `repols lang en` e `repols lang pt-br` gravam o idioma. Se a config ainda não tem essa escolha, o repols pergunta antes de continuar, com os botões `en` e `pt-br`. As frases deste guia são as do inglês. No `pt-br`, a mesma tela usa o texto de `core/src/text/pt_br.rs`.
 
@@ -10,7 +10,7 @@ Um `repols` sem `repols.json` ao lado, e sem config anterior em `%APPDATA%\repol
 
 Dentro da raiz de um repositório registrado, ou de uma subpasta, o comando que aceita o repositório pode omiti-lo: vale esse repo. Vale a raiz registrada mais próxima. `.` é a pasta atual e `..` é a pasta acima; os dois seguem a resolução de caminho. Um alvo explícito continua mandando. `repols init` sem pasta usa a pasta atual, mesmo ainda sem registro. Fora de um repo registrado, cada comando sem alvo continua como antes.
 
-No terminal fica uma linha em branco antes do prompt. Fora do terminal, o fim do programa imprime essa linha.
+O fim do programa imprime uma linha em branco antes do prompt. Mensagem INFO sai em azul. WARN sai em amarelo. Erro e `FAIL` saem em vermelho. O menu usa ciano.
 
 ## list
 
@@ -22,7 +22,7 @@ A lista fecha com a legenda das siglas. A primeira linha explica `GH`, `GL`, `G2
 
 Um caminho que não é mais pasta, ou que não contém mais `.managed-repo`, continua na lista, em vermelho, com status `NOT FOUND`, sem data, sem git e sem barras. A pergunta de tirá-lo do registro vem depois da lista. O destaque começa em `Exit`.
 
-Um `.managed-repo` de versão antiga aparece com o nome amarelo na lista e na lista `Managed` do `scan`. A pergunta, em branco claro, diz de qual versão para qual: `needs a management update from 0.4.0 to 0.5.0`. O menu é `Exit`, `Skip`, `Update`, `All (x)`, com o botão selecionado em fundo vermelho claro com texto branco claro, e as opções não selecionadas em texto vermelho claro. O destaque começa em `Exit`. `x` é quantos ainda faltam, contando o atual. `Update` grava só esse arquivo: troca o arquivo inteiro quando `implemented_version` está vazio; nos outros, troca as regras e mantém o que já estava preenchido. `All (x)` faz o mesmo com o atual e com os que ainda faltam, e não pergunta de novo. `Skip` deixa o arquivo. Se algum arquivo foi gravado, o fim da execução imprime uma vez o prompt para a IA.
+Um `.managed-repo` de versão antiga aparece com o nome amarelo na lista e na lista `Managed` do `scan`. A pergunta, em branco claro, diz de qual versão para qual: `needs a management update from 0.4.0 to 0.5.0`. O menu é `Exit`, `Skip`, `Update`, `All (x)`, com o botão selecionado em fundo ciano com texto branco claro, e as opções não selecionadas em texto ciano. O destaque começa em `Exit`. `x` é quantos ainda faltam, contando o atual. `Update` grava só esse arquivo: troca o arquivo inteiro quando `implemented_version` está vazio; nos outros, troca as regras e mantém o que já estava preenchido. `All (x)` faz o mesmo com o atual e com os que ainda faltam, e não pergunta de novo. `Skip` deixa o arquivo. Se algum arquivo foi gravado, o fim da execução imprime uma vez o prompt para a IA.
 
 ## init
 
@@ -82,11 +82,11 @@ Se houver arquivado, o `list` termina com `there are more {n} repo{s} archived n
 
 ## backup
 
-`repols backup <repo>` copia o repositório gerenciado para a pasta gravada. Sem alvo, dentro da pasta registrada, usa esse repo. Sem configuração, o terminal pede o caminho, cria `.bkpignore` com `.venv/`, `target/`, `dist/` e `build/`, pergunta se apaga no destino o que saiu da fonte, e se configura os filhos. `.git` e `node_modules` não entram. O pai não copia a pasta de um filho. Arquivo gravado no destino sai em verde. Arquivo que sumiu da origem sai em amarelo, dizendo se ficou ou foi excluído. Falha de cópia sai em vermelho. O fim mostra os totais em azul claro. No terminal, a espera longa imprime pontos.
+`repols backup <repo>` copia o repositório gerenciado para a pasta gravada. Sem alvo, dentro da pasta registrada, usa esse repo. Sem configuração, o terminal pede o caminho, cria `.bkpignore` com `.venv/`, `target/`, `dist/` e `build/`, pergunta se apaga no destino o que saiu da fonte, e se configura os filhos. A linha de `.bkpignore` criado sai em azul. Cada pergunta começa com uma linha em branco. `.git` e `node_modules` não entram. O pai não copia a pasta de um filho. Arquivo gravado no destino sai em verde. Arquivo que sumiu da origem sai em amarelo, dizendo se ficou ou foi excluído. Falha de cópia sai em vermelho. O fim mostra os totais em azul claro. No terminal, a espera longa imprime pontos.
 
 `repols backup <repo> --path <pasta>` grava o destino. `--unregister` tira a configuração e deixa a pasta. `--pause` e `--continue` pausam e retomam. `--all` atualiza os backups configurados que não estão pausados. `--quiet` não pergunta. Filho novo sem `--force` gera `WARN` e fica de fora.
 
-No Windows, `repols backup schedule on` agenda `repols backup --all` no bloqueio da estação. `schedule off` remove essa tarefa.
+No Windows, `repols backup schedule on` agenda `repols backup --all` no bloqueio da estação. `schedule off` remove essa tarefa. A configuração do backup é gravada antes dessa pergunta. Se o Agendador recusar com acesso negado, a mensagem pede para abrir o terminal como administrador e executar `repols backup schedule on`.
 
 ## template
 

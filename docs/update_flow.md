@@ -14,7 +14,7 @@ O que é gravado está em [`managed_repo_flow.md`](managed_repo_flow.md). A perg
 
 `review_updates`. A frase leva a versão do arquivo e a do CLI: `{path} needs a management update from {arquivo} to {cli}. Do you want to: `. Sem terminal, imprime isso e não grava.
 
-Com terminal: a frase da pergunta em branco claro (`97`). Menu `menu::ask_update`: `Exit`, `Skip`, `Update`, `All (x)`. `x` é quantos ainda faltam perguntar, contando o atual. `All (x)` é a última opção. O botão selecionado fica em fundo vermelho claro com texto em branco claro; as opções não selecionadas ficam em texto vermelho claro e fundo normal. Destaque inicial em `Exit`. Esc vale `Exit`.
+Com terminal: uma linha em branco, a frase da pergunta em branco claro (`97`). Menu `menu::ask_update`: `Exit`, `Skip`, `Update`, `All (x)`. `x` é quantos ainda faltam perguntar, contando o atual. `All (x)` é a última opção. O botão selecionado fica em fundo ciano com texto em branco claro; as opções não selecionadas ficam em texto ciano e fundo normal. Destaque inicial em `Exit`. Esc vale `Exit`.
 
 Na lista, o nome desse repo sai amarelo (`93`). No `scan`, o mesmo amarelo fica no nome, dentro do caminho da lista `Managed`. Sem cor, o nome continua sem escape. `NOT FOUND` continua a linha inteira em vermelho.
 

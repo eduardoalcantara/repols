@@ -2,6 +2,18 @@
 
 Entrada nova no topo.
 
+## 2026-12-25 — CCIA sem repetir a resposta no chat
+
+A resposta no chat sai uma vez. O CCIA é gravado antes dessa única resposta. Gravar o CCIA não abre outra resposta. A regra entra neste repo e no template. O template passa a `1.5.0`.
+
+## 2026-12-25 — release depois de cada modificação
+
+Depois de modificar este repositório, o agente executa `repols release`. O append do CCIA, sozinho, não dispara o release. A regra ficou em `rules.md`, `flow.md` e `AGENTS.md`.
+
+## 2026-12-25 — regras de UI e correção do teste de backup
+
+`rules-ui-ux.md` guarda as regras da tela. O título ficou só `MANAGED REPOSITORIES` / `REPOSITÓRIOS GERENCIADOS`. Blocos de várias linhas e perguntas começam com linha em branco. O fim da execução passa por `trailing_blank`. INFO azul, WARN amarelo, erro vermelho, menu ciano. No Windows, acesso negado ao criar a tarefa de bloqueio pede para abrir o terminal como administrador e executar `repols backup schedule on`. A config do backup grava antes dessa pergunta.
+
 ## 2026-12-25 — template 1.4.0 aplicado neste repo
 
 O template instalado passou a 1.4.0 e foi reentregue em `.repols/template/`. A adaptação conservou o `AGENTS.md` local e o desenho com `specs/doing/`, sem recriar `specs/optional/`. O CCIA literal e o relatório em `reports/` entram nos documentos que ainda falavam em gravação relevante. `core/scripts/release.sh` faz no Linux o mesmo release que `release.ps1` faz no Windows.

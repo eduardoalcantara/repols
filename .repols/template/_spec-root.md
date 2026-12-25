@@ -21,7 +21,7 @@ Este repositório é o template. A espinha dorsal já está nos arquivos de regr
 4. **Formato universal, conteúdo adaptável** — espinha dorsal fixa; interior muda por domínio.
 5. **`/core` é o essencial do produto** — o que bastaria copiar sozinho para continuar a manutenção (alterar, compilar, rodar, gerar instalador), inclusive scripts de produto em `core/scripts/`; e o que se salvaria “no incêndio” se não desse tempo de salvar tudo. Script de repositório fica em `scripts/` na raiz e **não** entra em `/core`.
 6. **Nomenclatura com hífen** — arquivos Markdown de governança na raiz usam `-`, nunca `_`.
-7. **CCIA** — nos projetos derivados: 1 arquivo por chat; ao fim de cada turno, o prompt literal e a resposta final literal. Não resumir, não inventar, não reconstituir. Não é resumo de entrega (`timeline.md` / `status.md`). Ler só sob pedido explícito. Não ler não dispensa gravar. No repo-fonte deste template: não gravar CCIA de conversa. Enquanto `AGENTS.md` tiver a seção `Gatilho — CCIA`, não gravar: a seção pergunta uma vez e mantém ou retira as regras. `.prompt-status` está desativado.
+7. **CCIA** — nos projetos derivados: 1 arquivo por chat; ao fim de cada turno, o prompt literal e a resposta final literal. A resposta no chat sai uma vez, depois da gravação. Gravar o CCIA não é uma nova resposta. Não resumir, não inventar, não reconstituir. Não é resumo de entrega (`timeline.md` / `status.md`). Ler só sob pedido explícito. Não ler não dispensa gravar. No repo-fonte deste template: não gravar CCIA de conversa. Enquanto `AGENTS.md` tiver a seção `Gatilho — CCIA`, não gravar: a seção pergunta uma vez e mantém ou retira as regras. `.prompt-status` está desativado.
 
 ## Escopo
 

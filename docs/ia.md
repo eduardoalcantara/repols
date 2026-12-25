@@ -5,7 +5,7 @@ Leia isto antes de alterar o comportamento do `repols`.
 ## Ordem
 
 1. A área tem um `docs/*_flow.md`. Leia esse arquivo. O índice está em [`readme.md`](readme.md).
-2. O mapa dos módulos está em [`tecnica.md`](tecnica.md). O que a pessoa vê está em [`usuario.md`](usuario.md).
+2. O mapa dos módulos está em [`tecnica.md`](tecnica.md). O que a pessoa vê está em [`usuario.md`](usuario.md). As regras permanentes da tela estão em [`../rules-ui-ux.md`](../rules-ui-ux.md).
 3. `status.md` e `timeline.md` dizem o que mudou. Não descrevem o caminho do código.
 4. O CCIA em `prompts/` é a conversa literal. Não é o fluxo. Não leia o CCIA sem o usuário apontar o arquivo.
 

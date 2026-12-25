@@ -14,7 +14,7 @@ A linha na tabela está em [`list_flow.md`](list_flow.md). O `scan` também cheg
 
 ## Menu
 
-`menu::ask_missing`. Ações: `Exit`, `Remove`, `Maintain`. O botão selecionado fica com fundo vermelho claro e texto branco claro; opções não selecionadas ficam com texto em vermelho claro e fundo normal. O destaque começa em `Exit`. `»` marca a opção. Esc vale `Exit`.
+`menu::ask_missing`. Ações: `Exit`, `Remove`, `Maintain`. O botão selecionado fica com fundo ciano e texto branco claro; opções não selecionadas ficam com texto ciano e fundo normal. O destaque começa em `Exit`. `»` marca a opção. Esc vale `Exit`.
 
 | Escolha | Efeito |
 |---|---|

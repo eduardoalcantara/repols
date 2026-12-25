@@ -6,13 +6,17 @@ Todo comando passa por aqui antes e depois da área dele. A lista em si está em
 
 ## Visão geral
 
-1. `cli::run` resolve o idioma em [`lang_flow.md`](lang_flow.md) e depois chama `render::print_opening`. Em `en`, a primeira linha é `MANAGED REPOSITORIES by Eduardo Alcântara`. Em `pt-br`, é `REPOSITÓRIOS GERENCIADOS por Eduardo Alcântara`.
-2. Sem argumentos, `render_help` já termina com uma quebra. O código imprime com `print!`, não com `println!`.
-3. Erro de parse do clap: `print_opening(false)`, `err.print()`, `trailing_blank()`, `process::exit`. Esse caminho não volta ao `main`.
-4. `main`, no sucesso, chama `cli::trailing_blank`. No erro, imprime `FAIL {err}` e a linha em branco de stderr só quando stderr não é terminal.
-5. `trailing_blank` imprime uma linha em branco só quando stdout não é terminal. No terminal a última linha da tela já está fechada, e outra quebra aparece como a segunda linha em branco.
-6. `scan` e `remove`, quando falham no meio e chamam `process::exit(1)`, chamam `trailing_blank` antes, porque o `main` não corre.
+1. `cli::run` resolve o idioma em [`lang_flow.md`](lang_flow.md) e depois chama `render::print_opening`. Em `en`, a primeira linha é `MANAGED REPOSITORIES`. Em `pt-br`, é `REPOSITÓRIOS GERENCIADOS`.
+2. Depois do título, `render::leading_blank` imprime uma linha em branco. O bloco do comando começa nessa linha. Os pontos de espera do `list`, do `scan` e do `view` saem depois dessa linha em branco.
+3. Sem argumentos, `render_help` já termina com uma quebra. O código imprime com `print!`, não com `println!`.
+4. Erro de parse do clap: `print_opening(false)`, `leading_blank()`, `err.print()`, `trailing_blank()`, `process::exit`. Esse caminho não volta ao `main`.
+5. `main`, no sucesso e no erro, chama `cli::trailing_blank`. No erro, imprime `FAIL {err}` em vermelho (`31`) e depois a linha em branco.
+6. `trailing_blank` é o fim da execução. Sempre imprime uma linha em branco.
+7. `scan`, `remove` e a entrega de template, quando falham no meio e chamam `process::exit(1)`, chamam `trailing_blank` antes, porque o `main` não corre.
+8. Cada pergunta começa com `leading_blank`. A pergunta seguinte não fica colada no menu da anterior.
 
 ## Cor
 
 `use_color` liga a cor quando a saída é terminal, `--no-color` não foi passado e `NO_COLOR` não está no ambiente. `TERM=dumb` também desliga.
+
+INFO sai em azul claro (`94`). WARN sai em amarelo (`93`). Erro e `FAIL` saem em vermelho (`31`). O menu usa ciano: opção selecionada com fundo ciano e texto branco; as outras, texto ciano. As regras permanentes estão em [`../rules-ui-ux.md`](../rules-ui-ux.md).

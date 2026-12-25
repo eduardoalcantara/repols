@@ -11,7 +11,7 @@
 
 ## Visão geral
 
-1. `Command::List` abre `render::Dots` enquanto carrega. O primeiro ponto sai depois de 1 segundo. Sem terminal, não há pontos. Se algum ponto saiu, o `Drop` fecha a linha antes da tabela.
+1. Depois do título e da linha em branco, `Command::List` abre `render::Dots` enquanto carrega. O primeiro ponto sai depois de 1 segundo. Sem terminal, não há pontos. Se algum ponto saiu, o `Drop` fecha a linha antes da tabela.
 2. `Config::load` lê o registro. `live_repos()` deixa de fora o arquivado. Os caminhos vivos sem `.managed-repo` entram como ausentes. Os outros vão para `collect::load_all`.
 3. Cada pasta ausente vira `collect::not_found`: nome pelo último componente, status `NOT FOUND`, sem data, tasks zeradas. O git interno fica `NoGit`, e o render não imprime sigla.
 4. `render::sort_repos` ordena. O padrão é `updated`: data mais recente primeiro, sem data por último, nome no empate.

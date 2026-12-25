@@ -16,7 +16,7 @@ A obrigação de manter estes arquivos no mesmo trabalho que muda o comportament
 
 | Documento | Área |
 |---|---|
-| [`saida_flow.md`](saida_flow.md) | Título, linha em branco final, cor |
+| [`saida_flow.md`](saida_flow.md) | Título, linha em branco, cor |
 | [`lang_flow.md`](lang_flow.md) | Idioma da tela, `en` e `pt-br` |
 | [`bootstrap_flow.md`](bootstrap_flow.md) | Instalação do executável, pergunta do local e template |
 | [`list_flow.md`](list_flow.md) | `list`: carga, ordem, linha, legenda |

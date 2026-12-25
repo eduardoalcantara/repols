@@ -1,5 +1,14 @@
 # template-changes.md
 
+## 1.5.0 — 2026-12-25
+
+- **Versão:** 1.5.0
+- **Data:** 2026-12-25
+- **O que mudou:** a resposta no chat sai uma vez. O CCIA é gravado antes dessa única resposta. Gravar o CCIA não é uma nova resposta: depois do append, o texto não se repete no chat.
+- **Por quê:** a ordem antiga mandava gravar o CCIA e depois `Responder`. Depois da gravação, a mesma resposta voltava a sair no chat.
+- **Arquivos afetados:** `AGENTS.md`, `rules.md`, `flow.md`, `prompts/readme.md`, `spec-root.md`, `setup.md`.
+- **O que a IA do repo alvo deve fazer:** se o CCIA está ativo, atualizar esses arquivos com a regra da resposta única. Não apagar a gravação literal do CCIA. Mostrar o que vai mudar e aplicar só depois de um sim.
+
 ## 1.4.0 — 2026-12-24
 
 - **Versão:** 1.4.0

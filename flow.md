@@ -11,6 +11,7 @@ Não ler a raiz inteira em todo prompt.
 | Implementar / documentar | `spec-root.md`, `rules.md`, e trechos necessários de `flow.md` |
 | Repo/entrega de software/sistemas | `software-development-rules.md` (SOLID, DI, padrões); **ignorar** se o domínio não for software |
 | Scripts | `rules-scripts.md` |
+| Tela do `repols` (UI/UX) | `rules-ui-ux.md` |
 | Entrega material | `status.md`, `timeline.md` |
 | Mexer no comportamento do programa | O `docs/*_flow.md` da área, e `docs/ia.md` |
 | Spec ativa em `specs/to-do/` ou `specs/doing/` | A spec ativa (escopo mandatório) |
@@ -28,14 +29,15 @@ Se `AGENTS.md` ainda tiver a seção "Gatilho — sair do modo template", execut
 3. Executar só o escopo confirmado (sem refactor espontâneo).
 4. Validar ou declarar limitação. Não executar `scripts/validation/validate-structure.ps1` nem `scripts/validation/validate-structure.sh`, salvo pedido explícito do usuário.
 5. Atualizar `status.md` / `timeline.md` se material. Se o comportamento de uma área mudou, atualizar o `docs/*_flow.md` dessa área e o guia do público afetado, como manda `rules.md`. Se o usuário pediu um relatório, grave o arquivo em `reports/` antes da resposta. O chat informa o caminho. A resposta no chat não substitui o arquivo.
-6. Ao fim do turno, gravar no CCIA deste chat o prompt literal e a resposta final literal. Não resumir, não inventar e não reconstituir o diálogo depois. Commit+Push exclusivo não grava.
-7. Responder com dados mínimos + DoD.
+6. Se este turno modificou o repositório, executar `repols release`. O append do CCIA, sozinho, não dispara o release.
+7. Ao fim do turno, gravar no CCIA deste chat o prompt literal e a resposta final literal. Gravar o CCIA não é uma nova resposta no chat. Não resumir, não inventar e não reconstituir o diálogo depois. Commit+Push exclusivo não grava.
+8. Responder uma vez no chat, com dados mínimos + DoD. Depois do append do CCIA, não repetir o texto.
 
 `.prompt-status` está desativado. Não criar nem atualizar.
 
 ## CCIA / handoff
 
-- **Gravar/append**: 1 arquivo por chat; ao fim de cada turno, o prompt literal e a resposta final literal. Não resumir, não inventar e não reconstituir depois.
+- **Gravar/append**: 1 arquivo por chat; ao fim de cada turno, o prompt literal e a resposta final literal. Gravar o CCIA antes da única resposta no chat. Depois do append, não repetir o texto. Não resumir, não inventar e não reconstituir depois.
 - CCIA **não** é resumo de entrega — isso é `timeline.md` / `status.md`.
 - Handoff diário (resumo de sessão) se pedido.
 - **Ler** somente sob pedido explícito do usuário (troca de máquina + `@arquivo`).

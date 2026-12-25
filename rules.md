@@ -7,9 +7,10 @@
 3. `AGENTS.md` — comportamento do agente (canônico)
 4. `flow.md` — sequência operacional
 5. `rules-scripts.md` — governança de scripts
-6. `software-development-rules.md` — engenharia de software (SOLID, DI, padrões); **só** se o repo/entrega for software/sistemas
-7. Specs em `specs/` — entregas formais
-8. Docs, ideas e references — apoio (não normativo por padrão)
+6. `rules-ui-ux.md` — UI e UX da tela do `repols`
+7. `software-development-rules.md` — engenharia de software (SOLID, DI, padrões); **só** se o repo/entrega for software/sistemas
+8. Specs em `specs/` — entregas formais
+9. Docs, ideas e references — apoio (não normativo por padrão)
 
 Em conflito: nível superior prevalece. Se irresolvido → pause e peça esclarecimento.
 
@@ -22,6 +23,7 @@ Em conflito: nível superior prevalece. Se irresolvido → pause e peça esclare
 - Manter a raiz documental viva e coerente.
 - Conteúdo específico do projeto vive em `/core` sempre que aplicável.
 - Preferir mudanças pequenas; não reescrever o que o pedido não pediu.
+- Depois de modificar este repositório, executar `repols release`. O append do CCIA, sozinho, não dispara o release.
 
 ## Regras de escopo
 
@@ -92,7 +94,7 @@ Detalhe: `scripts/readme.md`, `core/readme.md`, `core/scripts/readme.md`. UX com
 - Alterar `spec-root.md` só com intenção explícita de mudar a arquitetura.
 - `.prompt-status` está **desativado**. Não criar, não ler, não atualizar e não versionar.
 - CCIA: **1 arquivo por chat**, transcrição **literal** prompt↔resposta (append); **não** é resumo de entrega (`timeline.md` / `status.md`). Formato em `prompts/readme.md`.
-- CCIA: ao fim de cada turno, grave o prompt literal e a resposta final literal. Não resuma, não invente e não reconstituta o diálogo depois. **Ler** só se o usuário pedir explicitamente. Não ler não dispensa gravar.
+- CCIA: ao fim de cada turno, grave o prompt literal e a resposta final literal. Grave o CCIA antes da única resposta no chat. A resposta no chat sai uma vez. Gravar o CCIA não é uma nova resposta: depois do append, não repita o texto no chat. Não resuma, não invente e não reconstituta o diálogo depois. **Ler** só se o usuário pedir explicitamente. Não ler não dispensa gravar.
 - Em Commit+Push exclusivo: não gravar/append CCIA.
 
 ## Regras de scripts (resumo)

@@ -71,36 +71,41 @@ pub fn run(req: Request<'_>) -> Result<(), String> {
     if req.unregister {
         config.clear_backup(&repo);
         config.save_to(req.config_path)?;
-        println!("{}", crate::text::backup_unregistered(&repo.display().to_string()));
+        println!("{}", crate::render::paint_info(&crate::text::backup_unregistered(&repo.display().to_string()), req.color));
         return Ok(());
     }
     if req.pause {
         let entry = config.backup_mut(&repo).ok_or_else(|| crate::text::backup_missing(&repo.display().to_string()))?;
         entry.paused = true;
         config.save_to(req.config_path)?;
-        println!("{}", crate::text::backup_paused(&repo.display().to_string()));
+        println!("{}", crate::render::paint_info(&crate::text::backup_paused(&repo.display().to_string()), req.color));
         return Ok(());
     }
     if req.resume {
         let entry = config.backup_mut(&repo).ok_or_else(|| crate::text::backup_missing(&repo.display().to_string()))?;
         entry.paused = false;
         config.save_to(req.config_path)?;
-        println!("{}", crate::text::backup_continued(&repo.display().to_string()));
+        println!("{}", crate::render::paint_info(&crate::text::backup_continued(&repo.display().to_string()), req.color));
         return Ok(());
     }
     let interactive = io::stdout().is_terminal() && io::stdin().is_terminal() && !req.quiet;
     let first = config.backups.is_empty();
     let was_configured = config.backup(&repo).is_some();
     if !was_configured || req.dest.is_some() || req.delete_missing.is_some() || req.include_children.is_some() {
-        configure(&mut config, &repo, &req, interactive, first)?;
+        configure(&mut config, &repo, &req, interactive)?;
         config.save_to(req.config_path)?;
+    }
+    if first && interactive && cfg!(windows) {
+        if ask_yes(crate::text::backup_schedule_ask(), req.color)? {
+            schedule(true)?;
+        }
     }
     if config.backup(&repo).is_none() {
         return Err(crate::text::backup_missing(&repo.display().to_string()));
     }
     let config_only = req.dest.is_some() || req.delete_missing.is_some() || req.include_children.is_some();
     if req.dest.is_some() {
-        println!("{}", crate::text::backup_path_saved(&repo.display().to_string()));
+        println!("{}", crate::render::paint_info(&crate::text::backup_path_saved(&repo.display().to_string()), req.color));
     }
     if config_only {
         return Ok(());
@@ -152,7 +157,6 @@ fn configure(
     repo: &Path,
     req: &Request<'_>,
     interactive: bool,
-    first: bool,
 ) -> Result<(), String> {
     let shown = repo.display().to_string();
     let dest = if let Some(path) = req.dest {
@@ -172,7 +176,7 @@ fn configure(
         return Err(crate::text::backup_missing(&shown));
     };
     fs::create_dir_all(&dest).map_err(|e| crate::text::backup_dest_failed(&dest.display().to_string(), &e.to_string()))?;
-    ensure_bkpignore(repo)?;
+    ensure_bkpignore(repo, req.color)?;
     let delete_missing = if let Some(value) = req.delete_missing {
         value
     } else if let Some(existing) = config.backup(repo) {
@@ -206,12 +210,13 @@ fn configure(
         let mut pending = Vec::new();
         for child in children {
             if !config.contains(&child) && !config.repos.iter().any(|item| same_path(item, &child)) {
-                println!("{}", crate::text::backup_child_unmanaged(&child.display().to_string()));
+                println!("{}", crate::render::paint_info(&crate::text::backup_child_unmanaged(&child.display().to_string()), req.color));
                 continue;
             }
             let relative = child.strip_prefix(repo).unwrap_or(&child);
             let suggested = dest.join(relative);
             let child_dest = if ask_path {
+                crate::render::leading_blank();
                 print!("{}", crate::text::backup_child_path(&child.display().to_string()));
                 let _ = io::stdout().flush();
                 let typed = read_line()?;
@@ -226,12 +231,7 @@ fn configure(
             pending.push((child, child_dest));
         }
         for (child, child_dest) in pending {
-            register_child(config, repo, &child, &child_dest, false)?;
-        }
-    }
-    if first && interactive && cfg!(windows) {
-        if ask_yes(crate::text::backup_schedule_ask(), req.color)? {
-            schedule(true)?;
+            register_child(config, repo, &child, &child_dest, false, req.color)?;
         }
     }
     Ok(())
@@ -243,12 +243,14 @@ fn register_child(
     child: &Path,
     parent_dest: &Path,
     ask_path: bool,
+    color: bool,
 ) -> Result<(), String> {
     if !config.contains(child) && !config.repos.iter().any(|repo| same_path(repo, child)) {
-        println!("{}", crate::text::backup_child_unmanaged(&child.display().to_string()));
+        println!("{}", crate::render::paint_info(&crate::text::backup_child_unmanaged(&child.display().to_string()), color));
         return Ok(());
     }
     let dest = if ask_path {
+        crate::render::leading_blank();
         print!("{}", crate::text::backup_child_path(&child.display().to_string()));
         let _ = io::stdout().flush();
         let typed = read_line()?;
@@ -261,7 +263,7 @@ fn register_child(
         parent_dest.to_path_buf()
     };
     fs::create_dir_all(&dest).map_err(|e| crate::text::backup_dest_failed(&dest.display().to_string(), &e.to_string()))?;
-    ensure_bkpignore(child)?;
+    ensure_bkpignore(child, color)?;
     config.set_backup(
         child,
         BackupEntry {
@@ -373,7 +375,7 @@ fn copy_repo(config: &mut Config, repo: &Path, req: &Request<'_>) -> Result<(), 
         if let Some(saved) = config.backup_mut(repo) {
             saved.last_ok = Some(now_stamp());
         }
-        println!("{}", crate::text::backup_updated(&repo.display().to_string()));
+        println!("{}", crate::render::paint_info(&crate::text::backup_updated(&repo.display().to_string()), req.color));
     }
     Ok(())
 }
@@ -403,11 +405,11 @@ fn warn_new_children(
         let relative = child.strip_prefix(parent).unwrap_or(child);
         let suggested = parent_dest.join(relative);
         if req.quiet && req.force {
-            register_child(config, parent, child, &suggested, false)?;
+            register_child(config, parent, child, &suggested, false, req.color)?;
             continue;
         }
         if interactive && ask_yes(&crate::text::backup_include_children(), req.color)? {
-            register_child(config, parent, child, parent_dest, true)?;
+            register_child(config, parent, child, parent_dest, true, req.color)?;
             if ask_yes(&crate::text::backup_child_run(&child.display().to_string()), req.color)? {
                 copy_repo(config, child, req)?;
             }
@@ -713,13 +715,13 @@ pub fn view_line(config: &Config, repo: &Path) -> String {
     }
 }
 
-fn ensure_bkpignore(repo: &Path) -> Result<(), String> {
+fn ensure_bkpignore(repo: &Path, color: bool) -> Result<(), String> {
     let path = repo.join(".bkpignore");
     if path.exists() {
         return Ok(());
     }
     fs::write(&path, DEFAULT_IGNORE).map_err(|e| e.to_string())?;
-    println!("{}", crate::text::backup_created_ignore());
+    println!("{}", crate::render::paint_info(crate::text::backup_created_ignore(), color));
     Ok(())
 }
 
@@ -742,14 +744,14 @@ fn schedule(on: bool) -> Result<(), String> {
 fn windows_schedule(on: bool) -> Result<(), String> {
     const TASK: &str = "repols-backup";
     if !on {
-        let status = std::process::Command::new("schtasks")
+        let output = std::process::Command::new("schtasks")
             .args(["/Delete", "/TN", TASK, "/F"])
-            .status()
+            .output()
             .map_err(|e| e.to_string())?;
-        if !status.success() {
-            return Err(crate::text::backup_schedule_failed().to_string());
+        if !output.status.success() {
+            return Err(schedule_error(&output));
         }
-        println!("{}", crate::text::backup_schedule_off());
+        println!("{}", crate::render::paint_info(crate::text::backup_schedule_off(), schedule_color()));
         return Ok(());
     }
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
@@ -793,16 +795,41 @@ fn windows_schedule(on: bool) -> Result<(), String> {
         encoded.extend_from_slice(&unit.to_le_bytes());
     }
     fs::write(&xml_path, encoded).map_err(|e| e.to_string())?;
-    let status = std::process::Command::new("schtasks")
+    let output = std::process::Command::new("schtasks")
         .args(["/Create", "/TN", TASK, "/XML", &xml_path.display().to_string(), "/F"])
-        .status()
+        .output()
         .map_err(|e| e.to_string())?;
     let _ = fs::remove_file(&xml_path);
-    if !status.success() {
-        return Err(crate::text::backup_schedule_failed().to_string());
+    if !output.status.success() {
+        return Err(schedule_error(&output));
     }
-    println!("{}", crate::text::backup_schedule_on());
+    println!("{}", crate::render::paint_info(crate::text::backup_schedule_on(), schedule_color()));
     Ok(())
+}
+
+#[cfg(windows)]
+fn schedule_color() -> bool {
+    crate::render::color_enabled(
+        std::env::var_os("NO_COLOR").is_some(),
+        io::stdout().is_terminal(),
+    )
+}
+
+#[cfg(windows)]
+fn schedule_error(output: &std::process::Output) -> String {
+    let detail = format!(
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let lower = detail.to_ascii_lowercase();
+    if lower.contains("negado") || lower.contains("denied") {
+        crate::text::backup_schedule_denied().to_string()
+    } else if detail.trim().is_empty() {
+        crate::text::backup_schedule_failed().to_string()
+    } else {
+        format!("{} {}", crate::text::backup_schedule_failed(), detail.trim())
+    }
 }
 
 #[cfg(windows)]
@@ -811,6 +838,7 @@ fn xml_escape(text: &str) -> String {
 }
 
 fn ask_yes(question: &str, color: bool) -> Result<bool, String> {
+    crate::render::leading_blank();
     println!("{}", paint_question(question, color));
     println!();
     Ok(matches!(menu::ask_yes_no(color)?, YesNo::Yes))
@@ -824,7 +852,7 @@ fn paint_question(text: &str, color: bool) -> String {
 }
 
 fn paint_warn(text: &str, color: bool) -> String {
-    paint(text, "93", color)
+    crate::render::paint_warn(text, color)
 }
 
 fn paint(text: &str, code: &str, color: bool) -> String {

@@ -86,14 +86,16 @@ pub fn run(
         }
         return Ok(());
     }
+    crate::render::leading_blank();
     println!("{}", paint_question(crate::text::note_input(), color));
     let typed = read_line()?;
     match after_input(&typed, !current.is_empty()) {
         AfterInput::Save(text) => {
             save_note(config_path, &repo, &text)?;
-            println!("{}", crate::text::note_saved(&shown));
+            println!("{}", crate::render::paint_info(&crate::text::note_saved(&shown), color));
         }
         AfterInput::AskDelete => {
+            crate::render::leading_blank();
             println!("{}", paint_question(crate::text::note_delete(), color));
             println!();
             match crate::menu::ask_yes_no(color)? {

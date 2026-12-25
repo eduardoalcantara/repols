@@ -1,0 +1,42 @@
+# rules-ui-ux.md — UI e UX do `repols`
+
+Regras permanentes da tela e da operação no terminal. Valem para o CLI em `core/`. Scripts de repositório continuam em `rules-scripts.md`.
+
+Quando uma alteração de tela conflitar com um pedido pontual, estas regras permanecem. Pedido novo de UI ou UX entra aqui no mesmo trabalho.
+
+## Cabeçalho
+
+Toda tela abre com o título sozinho:
+
+- `en`: `MANAGED REPOSITORIES`
+- `pt-br`: `REPOSITÓRIOS GERENCIADOS`
+
+O título não leva nome de pessoa.
+
+## Linha em branco
+
+- Cada função que escreve várias linhas no terminal começa com uma linha em branco. `list` começa assim. Cada pergunta também.
+- A pergunta seguinte não fica colada no menu da pergunta anterior.
+- O fim da execução passa por uma função só, chamada sempre que o programa termina. Essa função imprime uma linha em branco.
+
+## Cores
+
+Com cor ligada:
+
+| Tipo | Cor | Código |
+|---|---|---|
+| INFO | azul | `94` |
+| WARN | amarelo | `93` |
+| Erro e `FAIL` | vermelho | `31` |
+| Pergunta | branco claro | `97` |
+| Menu | ciano | texto ciano; opção selecionada com fundo ciano e texto branco |
+
+Menu não usa vermelho. Vermelho fica para erro, `NOT FOUND` e estados de atraso já definidos nos fluxos.
+
+`--no-color`, `NO_COLOR` e saída que não é terminal desligam a cor. O texto permanece.
+
+## Erro com correção
+
+Quando a falha tem correção conhecida, a mensagem de erro diz o que aconteceu e o que a pessoa faz em seguida.
+
+No Windows, se o Agendador recusar a tarefa de bloqueio do backup com acesso negado, a mensagem pede para abrir o terminal como administrador e executar `repols backup schedule on`.

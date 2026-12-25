@@ -36,6 +36,9 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas concluídas
 
+- 2026-12-25: a resposta no chat sai uma vez. O CCIA é gravado antes dessa resposta. O template passa a `1.5.0`.
+- 2026-12-25: depois de modificar este repositório, o agente executa `repols release`. O append do CCIA, sozinho, não dispara o release.
+- 2026-12-25: a tela ganhou `rules-ui-ux.md`. O título ficou só `REPOSITÓRIOS GERENCIADOS` / `MANAGED REPOSITORIES`. Cada bloco de várias linhas e cada pergunta começa com linha em branco. `trailing_blank` fecha toda execução. INFO azul, WARN amarelo, erro vermelho, menu ciano. Acesso negado no agendamento pede terminal administrador e `repols backup schedule on`. A config do backup grava antes dessa pergunta.
 - 2026-12-25: o template 1.4.0 foi aplicado neste repo. `spec-root.md`, `setup.md`, `flow.md` e `reports/readme.md` passam a gravar o CCIA literal e o relatório pedido em `reports/`. `core/scripts/release.sh` compila o `repols` e copia o binário para `--local-dest`. A árvore mínima inclui os dois scripts de release. `specs/optional/` continua de fora.
 - 2026-12-24: a legenda do `list` passa a duas linhas. A primeira fica com as siglas de git. A segunda começa em `T template` e segue com `BK backup`.
 - 2026-12-24: specs 11, 12, 14, 15 e 16, já implementadas e ainda com pendência, foram para `specs/doing/`.
@@ -90,7 +93,7 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 - Spec 14 em `specs/doing/spec-14-cli-release.md`: `repols release` implementado no crate. Falta o ensaio manual de `--path`, do script de prova e do PATH com terminal novo. Os textos da tela continuam proposta.
 - Spec 15 em `specs/doing/spec-15-repo-da-pasta-atual.md`: pasta atual e `.` implementados. Falta o ensaio manual dentro e fora de um repo registrado.
 - Spec 16 em `specs/doing/spec-16-instalacao.md`: instalação perguntada implementada. Falta o ensaio manual da pergunta e dos destinos ainda não conferidos.
-- Spec 11 em `specs/doing/spec-11-backup.md`: `repols backup` implementado. Cópia, `.bkpignore`, `BK` no `list` e linha `backup` no `view` conferidos em pasta temporária. `schedule on` e `schedule off` falharam neste processo com acesso negado do Agendador de Tarefas. A spec permanece em `doing` até esse ensaio passar. Os textos da tela continuam proposta.
+- Spec 11 em `specs/doing/spec-11-backup.md`: `repols backup` implementado. Cópia, `.bkpignore`, `BK` no `list` e linha `backup` no `view` conferidos em pasta temporária. Sem elevação, criar a tarefa de bloqueio falha com acesso negado; a mensagem agora pede terminal administrador. Falta o ensaio de `schedule on` e `schedule off` nesse terminal. A spec permanece em `doing`. Os textos da tela continuam proposta.
 - Spec 12 em `specs/doing/spec-12-volume-refs.md`: os três scripts estão em `scripts/infra/repo-disks/`. O ensaio listou os dois Samsung, `--quiet` sem `--force` não formatou, e os scripts de pasta e cache pararam sem `R:`. Os discos continuam RAW. A criação de `R:` espera confirmação nova. Os textos são proposta.
 - 2026-12-16: pasta no template com opções de regras de boas práticas para mesclar no `AGENTS.md`, conforme a stack que o usuário escolher. O desenho fica para a explicação do usuário.
 - 2026-12-16: mudança de paradigma na montagem do CCIA para menor consumo de tokens. O desenho fica para a explicação do usuário.

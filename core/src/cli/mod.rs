@@ -275,12 +275,9 @@ pub enum TemplateCommand {
     },
 }
 
-/// Linha em branco do fim, quando a saída não é um terminal.
-/// No terminal a última linha da tela já está fechada, e esta quebra extra aparece como a segunda linha em branco.
+/// Fim da execução. Sempre imprime uma linha em branco.
 pub fn trailing_blank() {
-    if !io::stdout().is_terminal() {
-        println!();
-    }
+    println!();
 }
 
 pub fn run() -> Result<(), String> {
@@ -295,10 +292,12 @@ pub fn run() -> Result<(), String> {
                     return Ok(());
                 }
                 render::print_opening(no_color);
+                render::leading_blank();
                 print!("{}", localized_help());
                 return Ok(());
             }
             render::print_opening(false);
+            render::leading_blank();
             err.print().map_err(|e| format!("write message: {e}"))?;
             trailing_blank();
             std::process::exit(err.exit_code());
@@ -306,22 +305,17 @@ pub fn run() -> Result<(), String> {
     };
     let color = use_color(cli.no_color);
     if resolve_lang(cli.command.as_ref(), color)?.is_none() {
-        if io::stdout().is_terminal() {
-            println!();
-        }
         return Ok(());
     }
     render::print_opening(cli.no_color);
+    render::leading_blank();
     match cli.command {
         None => {
             print!("{}", localized_help());
             Ok(())
         }
         Some(Command::Lang { .. }) => {
-            println!("{}", crate::text::language_set(crate::text::lang().code()));
-            if io::stdout().is_terminal() {
-                println!();
-            }
+            println!("{}", render::paint_info(&crate::text::language_set(crate::text::lang().code()), color));
             Ok(())
         }
         Some(Command::List { fetch, sort }) => {
@@ -347,15 +341,12 @@ pub fn run() -> Result<(), String> {
             print!("{}", render::render_marked(&repos, layout, &update_paths(&outdated)));
             let archived = Config::load().map(|config| crate::archive::archived_count(&config)).unwrap_or(0);
             if archived > 0 {
-                println!("{}", crate::text::archive_hidden(archived));
+                println!("{}", render::paint_info(&crate::text::archive_hidden(archived), color));
             }
             let ask = io::stdout().is_terminal();
             if review_missing(&missing, color, ask)? {
                 let (_proceed, updated) = review_updates(&outdated, color, ask)?;
                 print_management_prompt(&updated);
-            }
-            if io::stdout().is_terminal() {
-                println!();
             }
             Ok(())
         }
@@ -760,14 +751,8 @@ fn run_scan(path: Option<String>, quiet: bool, force: bool, color: bool) -> Resu
         print_management_prompt(&updated);
     }
     if failed {
-        if io::stdout().is_terminal() {
-            println!();
-        }
         trailing_blank();
         std::process::exit(1);
-    }
-    if io::stdout().is_terminal() {
-        println!();
     }
     Ok(())
 }
@@ -958,10 +943,7 @@ fn paint_question(text: &str, color: bool) -> String {
 fn run_remove(target: Option<String>, color: bool) -> Result<(), String> {
     let config = Config::load()?;
     if config.repos.is_empty() {
-        println!("{}", crate::text::no_managed());
-        if io::stdout().is_terminal() {
-            println!();
-        }
+        println!("{}", render::paint_info(crate::text::no_managed(), color));
         return Ok(());
     }
     let target = if target.is_none() {
@@ -975,19 +957,15 @@ fn run_remove(target: Option<String>, color: bool) -> Result<(), String> {
         for line in remove::lines(&path, Mode::ListOnly, error.as_deref()) {
             println!("{}", paint_outcome(&line, error.is_none(), color));
         }
-        if io::stdout().is_terminal() {
-            println!();
-        }
         if error.is_some() {
+            trailing_blank();
             std::process::exit(1);
         }
         return Ok(());
     }
+    render::leading_blank();
     let (mode, picks) = match menu::ask_remove(&config.repos, color)? {
         RemoveChoice::Cancel => {
-            if io::stdout().is_terminal() {
-                println!();
-            }
             return Ok(());
         }
         RemoveChoice::ListOnly(picks) => (Mode::ListOnly, picks),
@@ -1004,19 +982,14 @@ fn run_remove(target: Option<String>, color: bool) -> Result<(), String> {
         }
     })?;
     if failed {
-        if io::stdout().is_terminal() {
-            println!();
-        }
         trailing_blank();
         std::process::exit(1);
-    }
-    if io::stdout().is_terminal() {
-        println!();
     }
     Ok(())
 }
 
 fn ask_scan(found: &scan::Discovery, color: bool) -> Result<Choice, String> {
+    render::leading_blank();
     match menu::ask_outside(&found.outsiders, color)? {
         MenuChoice::Exit => Ok(Choice::Stop),
         MenuChoice::ManageAll => Ok(Choice::InitAll),
@@ -1038,9 +1011,6 @@ fn run_view(
     let path = crate::view::resolve(&target, &config.repos)?;
     if last_prompt {
         println!("{}", crate::view::stored_prompt(&path));
-        if io::stdout().is_terminal() {
-            println!();
-        }
         return Ok(());
     }
     let (text, missing) = {
@@ -1064,7 +1034,6 @@ fn run_view(
         );
         (text, missing)
     };
-    println!();
     print!("{text}");
     let ask = io::stdout().is_terminal() && !quiet;
     if !missing {
@@ -1080,10 +1049,6 @@ fn run_view(
         }
     } else {
         review_missing(std::slice::from_ref(&path), color, ask)?;
-    }
-    // A ficha termina na última linha de conteúdo. No terminal, esta quebra é a linha em branco antes do prompt.
-    if io::stdout().is_terminal() {
-        println!();
     }
     Ok(())
 }
@@ -1103,9 +1068,6 @@ fn run_release(target: Option<String>, path: Option<String>, quiet: bool, color:
             print!("{}", release_help());
         }
         crate::release::Outcome::List(paths) => print_release_list(&paths, color)?,
-    }
-    if io::stdout().is_terminal() {
-        println!();
     }
     Ok(())
 }
@@ -1155,9 +1117,6 @@ fn run_archive(
         color,
         config_path: &Config::path(),
     })?;
-    if io::stdout().is_terminal() {
-        println!();
-    }
     Ok(())
 }
 
@@ -1165,10 +1124,7 @@ fn list_archived(color: bool) -> Result<(), String> {
     let config = Config::load()?;
     let archived = config.archived_repos();
     if archived.is_empty() {
-        println!("{}", crate::text::archive_empty());
-        if io::stdout().is_terminal() {
-            println!();
-        }
+        println!("{}", render::paint_info(crate::text::archive_empty(), color));
         return Ok(());
     }
     let missing: Vec<_> = archived.iter().filter(|path| !path.join(".managed-repo").is_file()).cloned().collect();
@@ -1184,9 +1140,6 @@ fn list_archived(color: bool) -> Result<(), String> {
         show_drive: cfg!(windows),
     };
     print!("{}", render::render_marked(&repos, layout, &[]));
-    if io::stdout().is_terminal() {
-        println!();
-    }
     Ok(())
 }
 
@@ -1278,9 +1231,6 @@ fn run_backup(
         color,
         config_path: &Config::path(),
     })?;
-    if io::stdout().is_terminal() {
-        println!();
-    }
     Ok(())
 }
 
@@ -1732,6 +1682,7 @@ fn template_ai_prompt() -> String {
 
 fn ask_confirm(color: bool) -> Result<bool, String> {
     loop {
+        render::leading_blank();
         println!("{}", paint_question(crate::text::confirm_rules(), color));
         if let Some(answer) = update::parse_confirm(&read_line()?) {
             return Ok(answer);

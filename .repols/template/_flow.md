@@ -27,14 +27,14 @@ Se `AGENTS.md` ainda tiver a seção "Gatilho — sair do modo template", execut
 3. Executar só o escopo confirmado (sem refactor espontâneo).
 4. Validar ou declarar limitação. `validate-structure.ps1` e `validate-structure.sh` ficam de fora deste passo: não rodam ao abrir um chat, ao seguir uma spec ou numa tarefa intermediária. Rodam sozinhos depois de implementar o template neste repo e depois de cada atualização de template.
 5. No projeto derivado, atualizar `status.md` / `timeline.md` se material. No repo-fonte do template, não preencher esses arquivos com o histórico do template. Se o usuário pediu um relatório, grave o arquivo em `reports/` antes da resposta. O chat informa o caminho. A resposta no chat não substitui o arquivo.
-6. Ao fim do turno, gravar no CCIA deste chat o prompt literal e a resposta final literal. Não resumir, não inventar e não reconstituir o diálogo depois. Não gravar no repo-fonte do template, nem enquanto `AGENTS.md` tiver a seção `Gatilho — CCIA`, nem em Commit+Push exclusivo.
-7. Responder com dados mínimos + DoD.
+6. Ao fim do turno, gravar no CCIA deste chat o prompt literal e a resposta final literal. Gravar o CCIA não é uma nova resposta no chat. Não resumir, não inventar e não reconstituir o diálogo depois. Não gravar no repo-fonte do template, nem enquanto `AGENTS.md` tiver a seção `Gatilho — CCIA`, nem em Commit+Push exclusivo.
+7. Responder uma vez no chat, com dados mínimos + DoD. Depois do append do CCIA, não repetir o texto.
 
 `.prompt-status` está desativado. Não criar nem atualizar.
 
 ## CCIA / handoff
 
-- **Gravar/append** (projetos derivados): 1 arquivo por chat; ao fim de cada turno, o prompt literal e a resposta final literal. Não resumir, não inventar e não reconstituir depois.
+- **Gravar/append** (projetos derivados): 1 arquivo por chat; ao fim de cada turno, o prompt literal e a resposta final literal. Gravar o CCIA antes da única resposta no chat. Depois do append, não repetir o texto. Não resumir, não inventar e não reconstituir depois.
 - CCIA **não** é resumo de entrega — isso é `timeline.md` / `status.md`.
 - Repo-fonte deste template: **não** gravar CCIA de conversa.
 - Handoff diário (resumo de sessão) se pedido.
