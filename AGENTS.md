@@ -31,3 +31,5 @@ Cursor, OpenCode e Codex leem este arquivo. Claude Code entra por `CLAUDE.md` (`
 ## Regra final
 
 Conflito entre documentos: a hierarquia de `rules.md` prevalece. Se continuar irresolvido, pause.
+
+Read and follow the `.managed-repo` file at the root of this repository. It holds repols compatibility rules and data the AI updates before each commit.

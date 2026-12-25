@@ -1,0 +1,44 @@
+version = "0.5.0"
+rules = """
+Compatibility rules for repols.
+
+- Update this `.managed-repo` file before the commit, so it lands in the same staged commit. Never update it after the commit.
+- Each file inside a state folder is a task. The count is recursive: subfolders count. A file named readme.md does not count.
+- The task container is `container` (`specs` or `tasks`). The state folders are `to-do`, `doing` and `done`. An extra folder counts only when `extra` maps it to one of those three states.
+- Custom status is a feature. The AI asks the user whether they want a custom status or the defaults. The rules for each custom status live in this repository. When the feature is on, write the short text in `custom_status`.
+- Write `stack` in a few words: the languages and frameworks, for example rust+tauri or java21+angular19.
+- Write `description` in a few words: what this repository does.
+- Read `observacao`. repols writes it when the file model changes. Do not edit it. Fill every empty field, including `stack` and `description`.
+- Write `llm` as the model that answered the user's prompt. If the user chose a model, write that model. If the user chose auto, write the model that actually answered, not the word auto.
+- Read the sections of `.repols/template/template-changes.md` above `template_version`.
+- Compare them with this repository, show the user what you intend to change, and apply only after a yes.
+- A file this repository does not have can be copied whole. A file it has is merged, not overwritten.
+- When you bring a file in, strip exactly one leading `_` from the name.
+- Keep `tools-windows.md` and `tools-linux.md` describing the tools and specs of this repository.
+- On a conflict, the local rule of this repository wins, and you ask.
+- Merge `AGENTS.md` from the file already in this repository and from `.repols/template/_AGENTS.md`. Do not replace the user's `AGENTS.md`. Keep the text the user already wrote and complement it with the repols rule and with the template rules. The repols rule tells the AI to read and follow `.managed-repo`. The template rules are the index and the sections of `_AGENTS.md`. A repository that has used its own `AGENTS.md` for a long time keeps that text.
+- You know whether this repository is new or already has end product you created. If it is new, new product belongs in `core/`. If it already has end product, decide what of the existing content moves to `core/`. Do not move or alter child repositories (folders with their own `.git`); treat them as autonomous unless the user explicitly asks to move them. Update the folder and file references those moves require, in the objects you move and in the objects you leave in place. Show that plan and apply it only after a yes.
+- When finished, write `template_version` and commit it together with `.repols/template/`.
+- When you finish implementing this file, set `implemented` to true. Do not set it back to false.
+- When you finish, set `implemented_version` to the same value as `version`.
+- Do not run scripts that came with the template unless the user asks, except `scripts/validation/validate-structure.ps1` and `scripts/validation/validate-structure.sh`: run those after you implement the template and after each template update.
+- `repols release` runs `core/scripts/release.ps1` on Windows and `core/scripts/release.sh` on Linux, with `--local-dest` set to the folder saved by `repols release --path`. Fill those scripts with this repository's release rules. The script may ignore `--local-dest` when this product does not copy files there. Exit 0 on success.
+"""
+
+[data]
+updated_at = "2026-12-24T23:36:00-03:00"
+prompt = "faça commits, depois, analise a nova estrutura para se adaptar as regras template versionado do repols."
+llm = "Grok 4.7"
+started_at = "2026-12-24T23:33:00-03:00"
+finished_at = ""
+duration = ""
+container = "specs"
+custom_status = ""
+stack = "rust"
+description = "visão global dos repositórios locais"
+observacao = ""
+template_version = ""
+implemented = false
+implemented_version = ""
+
+[data.extra]
