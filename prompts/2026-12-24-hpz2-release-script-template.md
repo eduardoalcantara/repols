@@ -314,3 +314,213 @@ A mudança está em `rules-scripts.md` do `repols` e em `_rules-scripts.md` e `_
 O `table-cli` desenhou o cabeçalho novo de `release.ps1` com `Script` | `release.ps1` e `Função` abaixo.
 
 O template foi para `origin/main` no commit `02a3660`. O `repols` foi para `origin/main` no commit `eb276d2`.
+
+## Turno 18 — 2026-12-24 20:41 (hpz2)
+
+### Prompt
+Executei o release.ps1 de repols e o arquivo foi copiado para o "R:\cli" a partir daí vou executá-lo de lá para inicializar a configuração geral da ferramenta.
+
+### Resposta
+`R:\cli\repols.exe` está no disco, sem `repols.json` ao lado. `R:\cli` já está no PATH do usuário.
+
+Ao executar esse arquivo, o `repols` trata o binário como solto. Ele tenta colocar `%APPDATA%\repols\` no PATH do usuário e copiar o executável para essa pasta. Não pergunta se fica em `R:\cli` ou se vai para a pasta de apps.
+
+A config geral já existe em `%APPDATA%\repols\repols.json`, de 2026-12-20, com o idioma `pt-br` e um repositório registrado. Essa config permanece. O `repols` não cria outra ao lado de `R:\cli\repols.exe`.
+
+Se a alteração do PATH for recusada, o programa para e pede para abrir de novo como administrador. Nada é copiado antes disso.
+
+Não executei o binário neste turno.
+
+## Turno 19 — 2026-12-24 20:43 (hpz2)
+
+### Prompt
+Executei e recebi um erro. O path do release já é verificado sem eu nem ter executado o comando release, e o erro não condiz com a situação já que executei repols num terminal elevado:
+---
+PowerShell 7.6.11
+PS R:\cli> cd..
+PS R:\> repols
+FAIL repols cannot change your user PATH. Run it again as Administrator. / o repols não pode alterar o PATH do usuário. Execute de novo com Abrir como administrador.
+PS R:\>
+### Resposta
+O `repols` sem comando não confere o caminho do release. Como `R:\cli\repols.exe` não tem `repols.json` ao lado, a primeira coisa que ele faz é a instalação do executável solto. Essa instalação tenta colocar `%APPDATA%\repols\` no PATH do usuário. `R:\cli` já está nesse PATH. `%APPDATA%\repols\` ainda não está.
+
+A mensagem pede administrador, mas o PATH alterado é o do usuário. Essa gravação não depende de elevação. O terminal elevado não muda esse caso.
+
+Reproduzi o mesmo `FAIL` com `R:\cli\repols.exe`. O `%APPDATA%\repols\` continua só com o `repols.json`. Nada foi copiado.
+
+A causa está no teste que o `repols` faz antes de gravar o PATH. Ele chama `powershell -Command -` e manda o script pela entrada padrão. Esse script usa `try/catch`. Com `-Command -`, o Windows PowerShell não executa esse bloco: a saída volta vazia, e o `repols` trata isso como recusa do PATH. O mesmo script rodado com `-File` imprime `PRESENT`. Um `try/catch` sozinho, pela entrada padrão, também não imprime nada. Pelo `-File`, imprime `IN-TRY`.
+
+Nada foi corrigido neste turno.
+
+## Turno 20 — 2026-12-24 20:54 (hpz2)
+
+### Prompt
+Vamos mudar o modelo de inicialização do repols. O que eu (acredito que) pedi na SPEC relacionada a isso, era que o repols.exe, ao ser executado, se não encontrar um `repols.json` na pasta do executável, fará 1 teste e uma pergunta:
+- O teste é verificar se ele está numa pasta chamada `Downloads` ou `downloads` e ele não deve criar um arquivo repols.json nessa pasta, então ele pergunta:
+- A pergunta é `Você deseja instalar o repols em qual local: [Sair] [Pasta do usuário] [Outra pasta]`;
+- Se selecionar pasta do usuário, instala em %APPDATA%\repols\; se selecionar [Outra pasta] um input aparece para o usuário definir o local absoluto.
+- O repols se copia para lá.
+- Outra opção que precisa ser colocada é `repols --install-path <install-path> para tornar isso automatizável.
+
+### Resposta
+Não há spec, em `specs/to-do/` nem em `specs/done/`, com o teste da pasta `Downloads`, a pergunta do local de instalação, nem `repols --install-path`.
+
+O que está escrito hoje: a spec 01 coloca o `repols.json` em `dirs`, na pasta `repols/repols.json` do usuário. O `docs/usuario.md` e o `docs/bootstrap_flow.md` dizem que um `repols.exe` sem `repols.json` na mesma pasta copia-se para `%APPDATA%\repols\`, cria a config ali e acrescenta essa pasta ao PATH. `Downloads` aparece só como exemplo desse caso. O código segue isso em `install_if_loose`.
+
+O modelo que você descreveu ainda não está numa spec. Antes de escrever ou implementar, faltam estes pontos:
+
+1. Sem `repols.json` e fora de `Downloads`: pergunta o local, cria o `repols.json` na pasta do executável, ou segue como hoje?
+2. Em `Downloads`, o teste só impede criar o `repols.json` ali, e a pergunta vale para qualquer pasta sem esse arquivo?
+3. Depois da cópia, o `repols.json` passa a viver na pasta da instalação, ao lado do executável?
+4. A pasta escolhida entra no PATH do usuário, como na instalação atual?
+5. No Linux, a pasta do usuário continua `~/.config/repols/`?
+6. `--install-path` sem terminal, e `--quiet` sem `--install-path`: o que acontece?
+7. O binário compilado dentro deste repositório continua sem se instalar?
+
+Nada foi alterado neste turno.
+
+## Turno 21 — 2026-12-24 21:04 (hpz2)
+
+### Prompt
+1. A pergunta é feita sempre %0 não tiver repols.json
+2. 1 responde 2. Adicione `Documents` ao roll de pastas proibidas de instalar o repols.
+3. Sim, a ideia é que o repols.exe e repols.json estejam na mesma pasta, para funcionar.
+4. Sim, a pasta entra no PATH, o repols deve verificar se a pasta alvo já está lá, para não repetir. Se não conseguir, deve pedir ao usuário que o faça.
+5. No linux, faz a mesma pergunta, pasta do usuário ou pasta customizada. o objetivo disso é facilitar minha vida ao usar `repols release repols` sempre que modificarmos o sistema, e com outros repos de cli, mantendo seus executáveis na mesma pasta única que já está no PATH, sem poluir o path com um caminho para cada executável.
+6. --quiet sem --install-path sem que o repols esteja já instalado e no PATH do sistema deve retornar erro, pois provavelmente está sendo executado sem uma forma de  um usuário interagir com menus e inputs. --install-path sem terminal, e com <path> pode ser executado normalmente, pois não vai interagir com o usuário.
+7. o binário deste repo foi feito para se copiar, e será copiado para a pasta que o usuário escolhar na auto-instalação.
+
+### Resposta
+Ficou confirmado:
+
+- Sem `repols.json` ao lado do executável, a pergunta do local aparece sempre.
+- `Downloads`, `downloads` e `Documents` não recebem instalação nem `repols.json`.
+- `repols.exe` e `repols.json` ficam na mesma pasta.
+- A pasta escolhida entra no PATH. Se já estiver lá, não entra de novo. Se a gravação falhar, o `repols` pede para o usuário colocar a pasta no PATH.
+- No Linux a pergunta é a mesma: pasta do usuário ou pasta customizada.
+- `--quiet` sem `--install-path`, com o `repols` ainda não instalado, retorna erro.
+- `--install-path <path>` funciona sem terminal.
+- O binário deste repositório também se copia na auto-instalação.
+
+Ainda falta fechar:
+
+1. No Linux, qual é o caminho da pasta do usuário? Hoje o código usa `~/.config/repols/`.
+2. Já existe `%APPDATA%\repols\repols.json` com repositórios. Na primeira instalação ao lado do executável, essa config antiga é copiada, movida, ou a nova pasta começa vazia?
+3. No item 6, `PATH do sistema` é o PATH do usuário, como no item 4?
+4. `documents` em minúsculas também entra nas pastas proibidas?
+
+Nada foi alterado neste turno.
+
+## Turno 22 — 2026-12-24 21:12 (hpz2)
+
+### Prompt
+- with(ignore_case(path)) para download e document, entendeu?
+1. No Linux as regras do UNIX dizem que o arquivo de configuração deve viver separado do executável. Na instalação o usuário deve escolher se quer separado ou junto, repols deve verificar se já existe ~/.config/repols/repols.json se não achar na sua própria pasta, assim ele entender que o usuário já fez sua escolha anteriormente e não precisa perguntar novamente.
+2. se %APPDATA%\repols\repols.json já existir fica óbvio que o repols já foi instalado anteriormente, assim como nos testes do Linux.
+3. Isso, path do sistema eu disse assim porque quando usamos o comando SET ele junta o PATH de Sistemas e PATH do usuário como se fosse uma coisa só.
+4. faça uma verificação de pasta com ignore_case() e includes() ai encontra `document` e `documents` e `Document` etc.
+
+### Resposta
+Entendi o `ignore_case`: a pasta proibida vale com qualquer combinação de maiúsculas e minúsculas, para `download` e para `document`.
+
+Ficou confirmado também:
+
+- No Linux, se não houver `repols.json` ao lado do executável, o `repols` procura `~/.config/repols/repols.json`. Se esse arquivo existir, a escolha anterior vale e a pergunta não volta.
+- No Windows, se `%APPDATA%\repols\repols.json` existir, o `repols` já foi instalado e a pergunta não volta.
+- No `--quiet`, o PATH conferido é o PATH junto do processo, o mesmo que o `SET` mostra.
+- A pasta proibida usa `ignore_case` e `includes`.
+
+Ainda falta fechar:
+
+1. O `includes` pega qualquer pasta cujo nome contenha `download` ou `document`, como `My Documents` ou `download-old`? Ou só o nome da pasta sendo `Downloads` ou `Documents`, com qualquer caixa?
+2. No Linux, a pergunta da instalação passa a ser separado ou junto? A pergunta anterior era `[Sair] [Pasta do usuário] [Outra pasta]`. No Windows essa pergunta de três opções continua?
+3. Se o `repols.json` antigo existir em `%APPDATA%\repols\` ou em `~/.config/repols\`, e o executável estiver em outra pasta sem `repols.json` ao lado, o `repols` usa essa config antiga e segue, ou copia o executável e a config para um lugar só?
+
+Nada foi alterado neste turno.
+
+## Turno 23 — 2026-12-24 21:17 (hpz2)
+
+### Prompt
+1. includes() funciona desse jeito e é melhor assim.
+2. No Linux subentende-se que se ele escolher a pasta do usuário, então é padrão linux: separado. Se escolher uma outra pasta é junto.
+3. Ele usa essa config antiga e segue. 
+
+### Resposta
+Ficou confirmado:
+
+- A pasta é proibida quando o nome, sem distinguir maiúsculas e minúsculas, contém `download` ou `document`. `Downloads`, `My Documents` e `download-old` entram.
+- No Linux, `[Pasta do usuário]` instala no padrão UNIX: executável e `repols.json` ficam separados, com a config em `~/.config/repols/`. `[Outra pasta]` instala junto, com o `repols.json` na mesma pasta do executável.
+- Se o `repols.json` antigo existir em `%APPDATA%\repols\` ou em `~/.config/repols\`, e o executável estiver em outra pasta sem `repols.json` ao lado, o `repols` usa essa config e segue. A pergunta de instalação não volta.
+
+Ainda falta fechar: no Linux, quando o usuário escolhe `[Pasta do usuário]`, para qual pasta o executável é copiado? A config vai para `~/.config/repols/`. O executável não pode ir para essa mesma pasta, senão a instalação deixa de ser separada.
+
+Nada foi alterado neste turno.
+
+## Turno 24 — 2026-12-24 21:19 (hpz2)
+
+### Prompt
+No Linux o executável vai para uma pasta padrão de comandos.
+
+### Resposta
+Entendi: no Linux, `[Pasta do usuário]` copia o executável para uma pasta padrão de comandos, e o `repols.json` fica em `~/.config/repols/`.
+
+Ainda falta fechar: essa pasta é `~/.local/bin`? É a pasta de comandos do usuário que este repositório já usa no instalador e no `setup.md`. Se for outra, qual é?
+
+Nada foi alterado neste turno.
+
+## Turno 25 — 2026-12-24 21:20 (hpz2)
+
+### Prompt
+Melhor, pois aí não precisa de elevação.
+
+### Resposta
+Confirmado: no Linux, `[Pasta do usuário]` copia o executável para `~/.local/bin`. O `repols.json` fica em `~/.config/repols/`. Essa pasta de comandos não pede elevação.
+
+Ainda falta fechar: no Linux, `repols --install-path ~/.local/bin` instala separado, como `[Pasta do usuário]`, ou junto, com o `repols.json` ao lado do executável? E `--install-path` com outro caminho instala sempre junto?
+
+Nada foi alterado neste turno.
+
+## Turno 26 — 2026-12-24 21:23 (hpz2)
+
+### Prompt
+Você entendeu direitinho.
+
+### Resposta
+A frase anterior deixou duas leituras abertas, então ainda não posso tratar o `--install-path` no Linux como fechado.
+
+Confirme qual destas vale:
+
+1. `--install-path ~/.local/bin` instala separado, como `[Pasta do usuário]`. Qualquer outro `--install-path` instala junto.
+2. Todo `--install-path` instala junto, inclusive `~/.local/bin`. Só o menu `[Pasta do usuário]` instala separado.
+
+Nada foi alterado neste turno.
+
+## Turno 27 — 2026-12-24 21:25 (hpz2)
+
+### Prompt
+a reposta é 1 = --install-path ~/.local/bin instala separado, como [Pasta do usuário]. Qualquer outro --install-path instala junto.
+
+### Resposta
+Confirmado: no Linux, `repols --install-path ~/.local/bin` instala separado, como `[Pasta do usuário]`: o executável vai para `~/.local/bin` e o `repols.json` fica em `~/.config/repols/`. Qualquer outro `--install-path` instala junto, com o `repols.json` na mesma pasta do executável.
+
+Os pontos desta conversa sobre a instalação ficaram fechados. Nada foi alterado neste turno.
+
+## Turno 28 — 2026-12-24 21:26 (hpz2)
+
+### Prompt
+ok, pode fazer a spec e implementá-la. depois, commit e push. depois release.ps1 --local-dest R:\cli
+
+### Resposta
+A spec 16 está em `specs/to-do/spec-16-instalacao.md` e já foi implementada.
+
+Sem `repols.json` ao lado do executável e sem config anterior da plataforma, o terminal pergunta o local. `[Pasta do usuário]` no Windows instala junto em `%APPDATA%\repols\`. No Linux copia o executável para `~/.local/bin` e grava a config em `~/.config/repols/`. `[Outra pasta]` e `--install-path` instalam junto, salvo `--install-path ~/.local/bin` no Linux. Pasta com `download` ou `document` no nome é recusada. Config anterior dispensa a pergunta. `--quiet` sem `--install-path` para se ainda não estiver instalado.
+
+`cargo test --offline`: 175 testes passaram.
+
+Commit `41c96fb` foi para `origin/main`.
+
+`release.ps1 --local-dest R:\cli` compilou e copiou `R:\cli\repols.exe`.
+
+Neste host não há `R:\cli\repols.json` nem `%APPDATA%\repols\repols.json`. A primeira execução de `R:\cli\repols.exe` no terminal deve perguntar o local. `--version` daqui falhou com `repols is not installed. Use --install-path.`, porque esta sessão não é terminal e o quiet trata isso como instalação ausente.
+
+A spec 16 continua em `to-do` até esse ensaio manual.
