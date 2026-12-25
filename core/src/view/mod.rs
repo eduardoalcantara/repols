@@ -41,6 +41,49 @@ pub fn stored_prompt(path: &Path) -> String {
 }
 
 pub fn resolve(target: &str, repos: &[PathBuf]) -> Result<PathBuf, String> {
+    let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    resolve_in(target, repos, &cwd)
+}
+
+/// Resolve o alvo. `.` e `..` viram a pasta atual ou a pasta acima.
+pub fn resolve_in(target: &str, repos: &[PathBuf], cwd: &Path) -> Result<PathBuf, String> {
+    if let Some(folder) = expand_dot(target, cwd) {
+        if let Some(repo) = repo_from_folder(&folder, repos) {
+            return Ok(repo);
+        }
+        return Err(crate::text::no_match(target));
+    }
+    resolve_name(target, repos)
+}
+
+/// Repo registrado da pasta, ou da raiz registrada mais próxima acima dela.
+pub fn repo_from_folder(folder: &Path, repos: &[PathBuf]) -> Option<PathBuf> {
+    let mut dir = plain_path(folder.canonicalize().unwrap_or_else(|_| folder.to_path_buf()));
+    loop {
+        if let Some(found) = repos.iter().find(|repo| crate::config::same_path(repo, &dir)) {
+            return Some(found.clone());
+        }
+        if !dir.pop() {
+            return None;
+        }
+    }
+}
+
+/// Sem alvo, o repo da pasta atual. Fora de um repo registrado, `None`.
+pub fn cwd_repo(repos: &[PathBuf]) -> Option<PathBuf> {
+    let cwd = std::env::current_dir().ok()?;
+    repo_from_folder(&cwd, repos)
+}
+
+fn expand_dot(target: &str, cwd: &Path) -> Option<PathBuf> {
+    match target.trim() {
+        "." => Some(cwd.to_path_buf()),
+        ".." => cwd.parent().map(Path::to_path_buf).or_else(|| Some(cwd.to_path_buf())),
+        _ => None,
+    }
+}
+
+fn resolve_name(target: &str, repos: &[PathBuf]) -> Result<PathBuf, String> {
     let wanted = target_key(target);
     if wanted.is_empty() {
         return Err(crate::text::no_match_empty());
@@ -452,6 +495,30 @@ mod tests {
         assert!(ambiguous.contains(r"D:\other\repols"));
         let missing = resolve("gone", &repos).unwrap_err();
         assert!(missing.contains("No managed repository"));
+    }
+
+    #[test]
+    fn dot_and_parent_resolve_the_registered_root() {
+        let root = tempfile::tempdir().unwrap();
+        let repo = root.path().join("proj");
+        let nested = repo.join("docs");
+        let other = root.path().join("other");
+        fs::create_dir_all(&nested).unwrap();
+        fs::create_dir(&other).unwrap();
+        let repos = vec![repo.clone(), other.clone()];
+        assert_eq!(resolve_in(".", &repos, &repo).unwrap(), repo);
+        assert_eq!(resolve_in(".", &repos, &nested).unwrap(), repo);
+        assert_eq!(resolve_in("..", &repos, &nested).unwrap(), repo);
+        assert!(resolve_in(".", &repos, root.path()).is_err());
+        assert_eq!(repo_from_folder(&repo, &repos).unwrap(), repo);
+        assert_eq!(repo_from_folder(&nested, &repos).unwrap(), repo);
+        assert!(repo_from_folder(root.path(), &repos).is_none());
+        assert_eq!(resolve_in("other", &repos, &nested).unwrap(), other);
+        let child = repo.join("child");
+        fs::create_dir(&child).unwrap();
+        let nested_repos = vec![repo.clone(), child.clone()];
+        assert_eq!(repo_from_folder(&child, &nested_repos).unwrap(), child);
+        assert_eq!(resolve_in(".", &nested_repos, &child).unwrap(), child);
     }
 
     #[test]

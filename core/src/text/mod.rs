@@ -161,6 +161,7 @@ s! {
     default_does_not_open => DEFAULT_DOES_NOT_OPEN,
     open_usage_path => OPEN_USAGE_PATH,
     missing_repo_usage => MISSING_REPO_USAGE,
+    missing_target => MISSING_TARGET,
     open_usage => OPEN_USAGE,
     browse_windows_only => BROWSE_WINDOWS_ONLY,
     no_git => NO_GIT,

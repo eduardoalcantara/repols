@@ -27,6 +27,8 @@ Na lista, o nome desse repo sai amarelo (`93`). No `scan`, o mesmo amarelo fica 
 
 ## Comando update
 
+Sem pasta e sem `--all`, dentro da pasta de um repo registrado, `update_folder` usa esse repo. `.` e `..` viram a pasta atual ou a pasta acima. Fora dessa pasta, o comando continua pedindo o caminho ou `--all`.
+
 `update::plan` lista `caminho: versão antiga -> versão do CLI`. Arquivo sem `implemented_version` avisa `This file was not implemented. The update replaces .managed-repo.` Se algum arquivo já tem `implemented_version`, imprime `Section 2 stays where the file was already implemented. Section 1 becomes:` e as regras. `ask_confirm`: `1` grava, `0` ou Enter imprime `SKIP`. `--quiet` sem `--force` devolve erro. `--force` grava sem perguntar.
 
 `update::apply` chama `apply_version`. A `observacao` só entra quando o arquivo já tinha `implemented_version`.

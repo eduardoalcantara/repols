@@ -6,7 +6,7 @@ O alvo resolve como no [`view_flow.md`](view_flow.md). A ficha mostra a nota em 
 
 ## Visão geral
 
-1. `repols note <repo> <texto>` grava a nota. As palavras da linha viram um texto só. O texto novo substitui o anterior.
+1. `repols note <repo> <texto>` grava a nota. Sem alvo, dentro da pasta registrada, usa esse repo. `.` e `..` resolvem como no `view`. As palavras da linha viram um texto só. O texto novo substitui o anterior. Fora de um repo registrado, sem alvo, o comando pede o repo.
 2. A nota fica em `user_notes` no `repols.json`, chaveada pelo caminho do repositório. O `.managed-repo` não muda. Tirar o repo da lista apaga a nota.
 3. Sem texto, no terminal e sem `--quiet`, o comando imprime `User note: ` e lê uma linha. Texto grava. Enter vazio, se já houver nota, pergunta `Delete the previous user note?` com o menu `Exit`, `No`, `Yes`. Enter vazio sem nota anterior sai sem gravar.
 4. `repols note <repo> --clear` apaga sem perguntar. `--clear` com texto para com `--clear does not take note text`.

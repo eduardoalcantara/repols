@@ -46,7 +46,7 @@ pub enum Command {
     },
     /// Creates .managed-repo and registers the repository.
     Init {
-        path: String,
+        path: Option<String>,
         /// Installs the template into this repository.
         #[arg(long, conflicts_with = "no_template")]
         template: bool,
@@ -92,7 +92,7 @@ pub enum Command {
     #[command(visible_aliases = ["show", "repo"])]
     View {
         /// Name or path of the repository.
-        target: String,
+        target: Option<String>,
         /// Fetches the remote before reading sync.
         #[arg(long)]
         fetch: bool,
@@ -136,12 +136,12 @@ pub enum Command {
     /// Opens the repository folder in a new Explorer window.
     Browse {
         /// Name or path of the repository.
-        target: String,
+        target: Option<String>,
     },
     /// Saves the user note of a managed repository.
     Note {
         /// Name or path of the repository.
-        target: String,
+        target: Option<String>,
         /// Note text. Without it, asks.
         text: Vec<String>,
         /// Deletes the user note.
@@ -240,7 +240,7 @@ pub enum TemplateCommand {
     /// Delivers the template to a repository that has no template version.
     Install {
         /// Name or path of the repository.
-        repo: String,
+        repo: Option<String>,
     },
     /// Delivers the template to a repository that is behind.
     Update {
@@ -360,6 +360,7 @@ pub fn run() -> Result<(), String> {
             Ok(())
         }
         Some(Command::Init { path, template, no_template, git, no_git }) => {
+            let path = init_folder(path)?;
             run_init(&path, git, no_git, template, no_template, color)
         }
         Some(Command::Scan { path, quiet, force }) => run_scan(path, quiet, force, color),
@@ -373,8 +374,12 @@ pub fn run() -> Result<(), String> {
             let args = [tool_or_repo, repo].into_iter().flatten().collect::<Vec<_>>();
             crate::open::run(default.as_deref(), path.as_deref(), &args, &Config::path())
         }
-        Some(Command::Browse { target }) => crate::browse::run(&target, &Config::path()),
+        Some(Command::Browse { target }) => {
+            let target = required_repo(target)?;
+            crate::browse::run(&target, &Config::path())
+        }
         Some(Command::Note { target, text, clear, quiet }) => {
+            let target = required_repo(target)?;
             crate::note::run(&target, &text, clear, quiet, color, &Config::path())
         }
         Some(Command::Archive { target, path, unarchive, quiet, force }) => {
@@ -624,6 +629,59 @@ fn take_step(step: OptionalStep, question: &str, color: bool) -> Result<Take, St
             }
         }
     }
+}
+
+fn init_folder(path: Option<String>) -> Result<String, String> {
+    let cwd = std::env::current_dir().map_err(|error| error.to_string())?;
+    Ok(init_folder_in(path.as_deref(), &cwd))
+}
+
+fn init_folder_in(path: Option<&str>, cwd: &std::path::Path) -> String {
+    match path {
+        Some(path) if path.trim() == "." => cwd.display().to_string(),
+        Some(path) if path.trim() == ".." => cwd
+            .parent()
+            .map(std::path::Path::to_path_buf)
+            .unwrap_or_else(|| cwd.to_path_buf())
+            .display()
+            .to_string(),
+        Some(path) => path.to_string(),
+        None => cwd.display().to_string(),
+    }
+}
+
+fn required_repo(target: Option<String>) -> Result<String, String> {
+    if let Some(target) = target {
+        return Ok(target);
+    }
+    let config = Config::load()?;
+    crate::view::cwd_repo(&config.repos)
+        .map(|path| path.display().to_string())
+        .ok_or_else(|| crate::text::missing_target().to_string())
+}
+
+fn update_folder(path: Option<String>, all: bool) -> Result<Option<String>, String> {
+    if all {
+        return Ok(path);
+    }
+    if let Some(path) = path {
+        if path.trim() == "." || path.trim() == ".." {
+            let cwd = std::env::current_dir().map_err(|error| error.to_string())?;
+            let folder = if path.trim() == "." {
+                cwd
+            } else {
+                cwd.parent().map(std::path::Path::to_path_buf).unwrap_or(cwd)
+            };
+            let config = Config::load()?;
+            if let Some(repo) = crate::view::repo_from_folder(&folder, &config.repos) {
+                return Ok(Some(repo.display().to_string()));
+            }
+            return Ok(Some(folder.display().to_string()));
+        }
+        return Ok(Some(path));
+    }
+    let config = Config::load()?;
+    Ok(crate::view::cwd_repo(&config.repos).map(|repo| repo.display().to_string()))
 }
 
 fn run_init(path: &str, git: bool, no_git: bool, template: bool, no_template: bool, color: bool) -> Result<(), String> {
@@ -906,6 +964,11 @@ fn run_remove(target: Option<String>, color: bool) -> Result<(), String> {
         }
         return Ok(());
     }
+    let target = if target.is_none() {
+        crate::view::cwd_repo(&config.repos).map(|path| path.display().to_string())
+    } else {
+        target
+    };
     if let Some(target) = target {
         let path = crate::view::resolve(&target, &config.repos)?;
         let error = drop_registered(&path).err();
@@ -962,7 +1025,7 @@ fn ask_scan(found: &scan::Discovery, color: bool) -> Result<Choice, String> {
 }
 
 fn run_view(
-    target: String,
+    target: Option<String>,
     fetch: bool,
     quiet: bool,
     wrap: bool,
@@ -970,6 +1033,7 @@ fn run_view(
     last_prompt: bool,
     color: bool,
 ) -> Result<(), String> {
+    let target = required_repo(target)?;
     let config = Config::load()?;
     let path = crate::view::resolve(&target, &config.repos)?;
     if last_prompt {
@@ -1073,9 +1137,14 @@ fn run_archive(
     color: bool,
 ) -> Result<(), String> {
     let path_flag = path.is_some();
-    if target.is_none() && !path_flag {
-        return list_archived(color);
-    }
+    let target = if target.is_none() && !path_flag {
+        match required_repo(None) {
+            Ok(repo) => Some(repo),
+            Err(_) => return list_archived(color),
+        }
+    } else {
+        target
+    };
     crate::archive::run(crate::archive::Request {
         target: target.as_deref(),
         path: path.as_deref(),
@@ -1152,6 +1221,11 @@ fn run_backup(
     if delete_missing && no_delete_missing {
         return Err(crate::text::backup_delete_conflict().to_string());
     }
+    let target = if target.is_none() && !all && action.is_none() {
+        required_repo(None).ok()
+    } else {
+        target
+    };
     let schedule = match action {
         Some(BackupCommand::Schedule { state }) => {
             if target.is_some()
@@ -1307,7 +1381,10 @@ fn run_template(pull: bool, quiet: bool, action: Option<TemplateCommand>, color:
         return Ok(());
     }
     match action {
-        Some(TemplateCommand::Install { repo }) => deliver_named(&repo, crate::template::Purpose::Install, color),
+        Some(TemplateCommand::Install { repo }) => {
+            let repo = required_repo(repo)?;
+            deliver_named(&repo, crate::template::Purpose::Install, color)
+        }
         Some(TemplateCommand::Update { repo, all, quiet, force }) => {
             update_template(repo, all, quiet, force, color)
         }
@@ -1495,6 +1572,11 @@ fn update_template(
     if repo.is_some() && all {
         return Err(crate::text::repo_or_all_not_both().to_string());
     }
+    let repo = if repo.is_none() && !all {
+        required_repo(None).ok()
+    } else {
+        repo
+    };
     if repo.is_none() && !all {
         return Err(crate::text::repo_or_all().to_string());
     }
@@ -1588,6 +1670,7 @@ fn update_template(
 }
 
 fn run_update(path: Option<String>, all: bool, quiet: bool, force: bool, color: bool) -> Result<(), String> {
+    let path = update_folder(path, all)?;
     let selected = update::select_paths(path.as_deref().map(std::path::Path::new), all, &Config::path())?;
     let plans = update::plan(&selected, crate::domain::CLI_VERSION)?;
     if plans.is_empty() {
@@ -1764,7 +1847,7 @@ mod tests {
     fn browse_parses_the_repository() {
         let folder = Cli::try_parse_from(["repols", "browse", "mayte"]).unwrap();
         match folder.command {
-            Some(Command::Browse { target }) => assert_eq!(target, "mayte"),
+            Some(Command::Browse { target }) => assert_eq!(target.as_deref(), Some("mayte")),
             other => panic!("browse esperado, veio {other:?}"),
         }
     }
@@ -1858,6 +1941,30 @@ mod tests {
         ));
         assert!(Cli::try_parse_from(["repols", "init", "pasta", "--git", "--no-git"]).is_err());
         assert!(Cli::try_parse_from(["repols", "init", "pasta", "--template", "--no-template"]).is_err());
+        let bare = Cli::try_parse_from(["repols", "init"]).unwrap();
+        assert!(matches!(bare.command, Some(Command::Init { path: None, .. })));
+        let view = Cli::try_parse_from(["repols", "view"]).unwrap();
+        assert!(matches!(view.command, Some(Command::View { target: None, .. })));
+        let note = Cli::try_parse_from(["repols", "note"]).unwrap();
+        assert!(matches!(note.command, Some(Command::Note { target: None, .. })));
+        let browse = Cli::try_parse_from(["repols", "browse"]).unwrap();
+        assert!(matches!(browse.command, Some(Command::Browse { target: None })));
+        let backup = Cli::try_parse_from(["repols", "backup"]).unwrap();
+        assert!(matches!(backup.command, Some(Command::Backup { target: None, .. })));
+        let archive = Cli::try_parse_from(["repols", "archive"]).unwrap();
+        assert!(matches!(archive.command, Some(Command::Archive { target: None, .. })));
+        let install = Cli::try_parse_from(["repols", "template", "install"]).unwrap();
+        match install.command {
+            Some(Command::Template { action: Some(TemplateCommand::Install { repo }), .. }) => {
+                assert!(repo.is_none());
+            }
+            other => panic!("install esperado, veio {other:?}"),
+        }
+        let cwd = std::path::Path::new(r"D:\proj\mayte\docs");
+        assert_eq!(init_folder_in(None, cwd), cwd.display().to_string());
+        assert_eq!(init_folder_in(Some("."), cwd), cwd.display().to_string());
+        assert_eq!(init_folder_in(Some(".."), cwd), r"D:\proj\mayte");
+        assert_eq!(init_folder_in(Some(r"D:\other"), cwd), r"D:\other");
     }
 
     #[test]
@@ -1929,7 +2036,7 @@ mod tests {
             let cli = Cli::try_parse_from(["repols", name, "repols", "--fetch", "--quiet", "--wrap"]).unwrap();
             match cli.command {
                 Some(Command::View { target, fetch, quiet, wrap, max_col_width, last_prompt }) => {
-                    assert_eq!(target, "repols");
+                    assert_eq!(target.as_deref(), Some("repols"));
                     assert!(fetch && quiet && wrap);
                     assert!(max_col_width.is_none());
                     assert!(!last_prompt);
@@ -1945,7 +2052,7 @@ mod tests {
         let note = Cli::try_parse_from(["repols", "note", "mayte", "lembrar", "o", "backup"]).unwrap();
         match note.command {
             Some(Command::Note { target, text, clear, quiet }) => {
-                assert_eq!(target, "mayte");
+                assert_eq!(target.as_deref(), Some("mayte"));
                 assert_eq!(text, vec!["lembrar", "o", "backup"]);
                 assert!(!clear && !quiet);
             }
@@ -2000,7 +2107,7 @@ mod tests {
         let cli = Cli::try_parse_from(["repols", "template", "install", "cast"]).unwrap();
         match cli.command {
             Some(Command::Template { action: Some(TemplateCommand::Install { repo }), .. }) => {
-                assert_eq!(repo, "cast");
+                assert_eq!(repo.as_deref(), Some("cast"));
             }
             other => panic!("install esperado, veio {other:?}"),
         }

@@ -1,6 +1,6 @@
 # Backup de repositórios
 
-Nota de 2026-12-19. A spec está em `specs/to-do/spec-11-backup.md`. O desenho começou na pendência de 2026-12-16.
+Nota de 2026-12-19. A spec está em `specs/doing/spec-11-backup.md`. O desenho começou na pendência de 2026-12-16.
 
 O caso de uso é copiar o repositório para outra unidade, em geral uma pasta do Google Drive com sincronização na nuvem. O ganho é guardar também o que não vai para o remoto porque está no `.gitignore`.
 

@@ -14,7 +14,7 @@
 
 1. `repols release --path <pasta>` cria a pasta se faltar, grava `release_path` no `repols.json`, tenta acrescentar a pasta no fim do PATH do usuário e não executa script.
 2. `repols release` sem repositório e sem `--path` olha a pasta de trabalho. Se ela é a raiz de um repo registrado, ou uma subpasta dessa raiz, o alvo é esse repo. Fora dessa pasta: se `released` no `repols.json` tem repo ainda registrado, o CLI mostra o `list` só com esses repos. Se nenhum script ainda foi executado e não há pasta gravada, chama a mesma função de `--path`. Se nenhum script ainda foi executado e a pasta já está gravada, imprime a ajuda de `repols release`.
-3. `repols release <repo>` resolve o alvo como o `view`. Repo fora do registro para com a mesma frase. Sem `template_version` no `.managed-repo`, para. Sem `core/scripts/release.ps1` no Windows, ou sem `release.sh` no Linux, para.
+3. `repols release <repo>` resolve o alvo como o `view`. `.` e `..` viram a pasta atual ou a pasta acima. Repo fora do registro para com a mesma frase. Sem `template_version` no `.managed-repo`, para. Sem `core/scripts/release.ps1` no Windows, ou sem `release.sh` no Linux, para.
 4. Sem pasta gravada, chama a mesma função de `--path`. `--quiet`, ou a falta de terminal, para e pede `--path`.
 5. Com pasta gravada, confere o disco e o PATH do usuário. Pasta ausente no disco: avisa e cria. Pasta fora do PATH: avisa e acrescenta. Falha de elevação não impede o script. O fim avisa que `{path}` não está no PATH do sistema.
 6. Executa o script da plataforma com cwd na raiz do repo, `--local-dest` igual à pasta gravada, e `--quiet` quando o comando veio com `--quiet`. Depois que o script rodou, o repo entra em `released`. Código `0` é sucesso.

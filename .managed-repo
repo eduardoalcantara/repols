@@ -26,7 +26,7 @@ Compatibility rules for repols.
 """
 
 [data]
-updated_at = "2026-12-24T23:36:00-03:00"
+updated_at = "2026-12-24T23:37:00-03:00"
 prompt = "faça commits, depois, analise a nova estrutura para se adaptar as regras template versionado do repols."
 llm = "Grok 4.7"
 started_at = "2026-12-24T23:33:00-03:00"

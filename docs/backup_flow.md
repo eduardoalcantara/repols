@@ -12,7 +12,7 @@ O alvo resolve como no `view`.
 
 ## Visão geral
 
-1. `Command::Backup` entrega o pedido a `backup::run`. `schedule on` e `schedule off` não recebem repo nem outra flag de backup.
+1. `Command::Backup` entrega o pedido a `backup::run`. Sem alvo, sem `--all` e sem `schedule`, dentro da pasta de um repo registrado, usa esse repo. `.` e `..` resolvem como no `view`. `schedule on` e `schedule off` não recebem repo nem outra flag de backup. `--all` e `schedule` sem alvo ficam de fora da pasta atual.
 2. Sem configuração, no terminal e sem `--quiet`, `configure` pede o destino, cria `.bkpignore` se faltar, pergunta se apaga sumidos, varre filhos e, no primeiro backup do `repols.json`, pergunta se agenda o bloqueio do Windows. No fim pergunta se executa agora.
 3. `--path`, `--delete-missing`, `--no-delete-missing`, `--include-children` e `--no-include-children` gravam a escolha e não copiam.
 4. `repols backup <repo>` já configurado copia. `--all` copia cada backup configurado e não pausado.

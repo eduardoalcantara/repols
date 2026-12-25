@@ -10,9 +10,9 @@
 
 ## Visão geral
 
-1. `repols archive` lista só os arquivados, com as mesmas colunas de `repols list`. Sem arquivado, imprime `No archived repositories.`
-2. `repols archive --path <pasta>` grava a pasta. Sem pasta, no terminal, pede `Archive path: `. `--quiet` sem pasta para e pede `--path`.
-3. `repols archive <repo>` resolve o alvo como o `view`. Sem pasta gravada, pede o caminho pela mesma função de `--path`.
+1. `repols archive` lista só os arquivados, com as mesmas colunas de `repols list`. Sem arquivado, imprime `No archived repositories.` Dentro da pasta de um repo registrado, sem alvo e sem `--path`, arquiva esse repo.
+2. `repols archive --path <pasta>` grava a pasta. Sem pasta, no terminal, pede `Archive path: `. `--quiet` sem pasta para e pede `--path`. `--path` sem alvo não usa a pasta atual.
+3. `repols archive <repo>` resolve o alvo como o `view`. `.` e `..` viram a pasta atual ou a pasta acima. Sem pasta gravada, pede o caminho pela mesma função de `--path`.
 4. No terminal, pergunta `Do you confirm to send {repo} to the archive folder?` com menu `Exit`, `No`, `Yes`. `--force` arquiva sem essa pergunta. `--quiet` sem `--force` não move.
 5. O repo vai para a pasta de arquivados com o mesmo nome. O gerenciamento permanece. O `repols.json` guarda o caminho de origem. Nota, backup e recusa de template acompanham o caminho novo.
 6. `repols list` omite o arquivado. Se houver ao menos um, a linha depois da lista é `there are more {n} repo{s} archived not shown in this list.`

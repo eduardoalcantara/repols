@@ -160,8 +160,8 @@ Inglês:
 
 ## Arquivos afetados
 
-- `specs/to-do/spec-14-cli-release.md`
-- `specs/to-do/readme.md`
+- `specs/doing/spec-14-cli-release.md`
+- `specs/doing/readme.md`
 - `status.md`
 - `timeline.md`
 - Na implementação: `core/src/cli/mod.rs`, `core/src/config/mod.rs`, `core/src/managed/mod.rs`, `core/src/text/en.rs`, `core/src/text/pt_br.rs`, `core/src/text/mod.rs`, `core/Cargo.toml`, `core/template/`, `docs/`
@@ -180,6 +180,6 @@ Inglês:
 
 ## Próxima spec
 
-- Spec 15 do repositório da pasta atual, em `specs/to-do/spec-15-repo-da-pasta-atual.md`.
-- Spec 11 de backup, em `specs/to-do/spec-11-backup.md`.
-- Spec 12 do volume, em `specs/to-do/spec-12-volume-refs.md`.
+- Spec 15 do repositório da pasta atual, em `specs/doing/spec-15-repo-da-pasta-atual.md`.
+- Spec 11 de backup, em `specs/doing/spec-11-backup.md`.
+- Spec 12 do volume, em `specs/doing/spec-12-volume-refs.md`.

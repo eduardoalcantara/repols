@@ -186,9 +186,9 @@ Depois dos três scripts, o Explorer mostra `R:` com rótulo `Repository`. `R:\r
 
 ## Arquivos afetados
 
-- `specs/to-do/spec-12-volume-refs.md`
+- `specs/doing/spec-12-volume-refs.md`
 - `ideas/organizacao-repos-refs.md`
-- `specs/to-do/readme.md`
+- `specs/doing/readme.md`
 - `status.md`
 - `timeline.md`
 - `scripts/infra/repo-disks/cache-manifest.md`
@@ -213,5 +213,5 @@ Depois dos três scripts, o Explorer mostra `R:` com rótulo `Repository`. `R:\r
 
 ## Próxima spec
 
-- Spec 11 de backup, já em `specs/to-do/spec-11-backup.md`.
-- Spec 13 de `archive`, em `specs/to-do/spec-13-archive.md`.
+- Spec 11 de backup, já em `specs/doing/spec-11-backup.md`.
+- Spec 13 de `archive`, em `specs/done/spec-13-archive.md`.

@@ -139,8 +139,8 @@ Um `repols.exe` em `Downloads`, sem config anterior, pergunta o local, copia-se 
 
 ## Arquivos afetados
 
-- `specs/to-do/spec-16-instalacao.md`
-- `specs/to-do/readme.md`
+- `specs/doing/spec-16-instalacao.md`
+- `specs/doing/readme.md`
 - `core/src/bootstrap.rs`
 - `core/src/config/mod.rs`
 - `core/src/cli/mod.rs`
@@ -168,5 +168,5 @@ Um `repols.exe` em `Downloads`, sem config anterior, pergunta o local, copia-se 
 
 ## Próxima spec
 
-- Spec 15 do repositório da pasta atual, em `specs/to-do/spec-15-repo-da-pasta-atual.md`.
-- Spec 14 do release, em `specs/to-do/spec-14-cli-release.md`.
+- Spec 15 do repositório da pasta atual, em `specs/doing/spec-15-repo-da-pasta-atual.md`.
+- Spec 14 do release, em `specs/doing/spec-14-cli-release.md`.

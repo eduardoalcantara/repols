@@ -53,9 +53,10 @@ pub(crate) fn run_with(req: Request<'_>, path_ctl: &dyn UserPath) -> Result<Outc
         set_path(&mut config, &req, path_ctl, true)?;
         return Ok(Outcome::Done);
     }
+    let cwd = cwd_of(&req)?;
     let repo = if let Some(target) = req.target {
-        plain_path(crate::view::resolve(target, &config.repos)?)
-    } else if let Some(repo) = repo_from_cwd(&cwd_of(&req)?, &config.repos) {
+        plain_path(crate::view::resolve_in(target, &config.repos, &cwd)?)
+    } else if let Some(repo) = crate::view::repo_from_folder(&cwd, &config.repos) {
         plain_path(repo)
     } else {
         return outside_without_repo(&config, &req, path_ctl);
@@ -105,18 +106,6 @@ fn cwd_of(req: &Request<'_>) -> Result<PathBuf, String> {
         return Ok(cwd.to_path_buf());
     }
     std::env::current_dir().map_err(|e| e.to_string())
-}
-
-fn repo_from_cwd(cwd: &Path, repos: &[PathBuf]) -> Option<PathBuf> {
-    let mut dir = plain_path(cwd.canonicalize().unwrap_or_else(|_| cwd.to_path_buf()));
-    loop {
-        if let Some(found) = repos.iter().find(|repo| crate::config::same_path(repo, &dir)) {
-            return Some(found.clone());
-        }
-        if !dir.pop() {
-            return None;
-        }
-    }
 }
 
 fn outside_without_repo(config: &Config, req: &Request<'_>, path_ctl: &dyn UserPath) -> Result<Outcome, String> {
@@ -451,6 +440,9 @@ mod tests {
         config.save_to(&config_path).unwrap();
         let nested = repo.join("core");
         run_with(req_cwd(&config_path, None, None, false, true, &nested), &FakePath::ready()).unwrap();
+        assert!(repo.join("got.txt").is_file());
+        fs::remove_file(repo.join("got.txt")).unwrap();
+        run_with(req_cwd(&config_path, Some("."), None, false, true, &nested), &FakePath::ready()).unwrap();
         assert!(repo.join("got.txt").is_file());
         let _ = root;
     }

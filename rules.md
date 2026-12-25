@@ -25,7 +25,7 @@ Em conflito: nível superior prevalece. Se irresolvido → pause e peça esclare
 
 ## Regras de escopo
 
-- Implementar somente o confirmado em `spec-root.md` ou em specs ativas em `specs/to-do/`.
+- Implementar somente o confirmado em `spec-root.md` ou em specs ativas em `specs/to-do/` ou `specs/doing/`.
 - Spec ativa tem prioridade; não abrir escopo paralelo sem autorização.
 - Não misturar grupos/temas sem autorização.
 

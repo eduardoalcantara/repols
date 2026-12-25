@@ -8,6 +8,8 @@ Um `repols` sem `repols.json` ao lado, e sem config anterior em `%APPDATA%\repol
 
 `--no-color` vale antes ou depois do comando. Sem cor, as barras mostram a largura com `|`. O espaço imediatamente antes do texto e o imediatamente depois continuam espaços.
 
+Dentro da raiz de um repositório registrado, ou de uma subpasta, o comando que aceita o repositório pode omiti-lo: vale esse repo. Vale a raiz registrada mais próxima. `.` é a pasta atual e `..` é a pasta acima; os dois seguem a resolução de caminho. Um alvo explícito continua mandando. `repols init` sem pasta usa a pasta atual, mesmo ainda sem registro. Fora de um repo registrado, cada comando sem alvo continua como antes.
+
 No terminal fica uma linha em branco antes do prompt. Fora do terminal, o fim do programa imprime essa linha.
 
 ## list
@@ -16,7 +18,7 @@ No terminal fica uma linha em branco antes do prompt. Fora do terminal, o fim do
 
 A linha tem, nesta ordem: data e hora, sigla `BK`, letra do disco no Windows, nome, status, git, barras de tasks. Há um espaço a mais entre data+nome e status, e entre status e git. Entre o git e as barras fica um espaço. `BK` cinza é sem backup, verde em dia, vermelho atrasado, amarelo pausado. A legenda inclui `BK backup`.
 
-A última linha da lista explica as siglas: `GH`, `GL`, `G2`, `GX`, `G!`, `R:!`, `R:`, `L:`, `-`, `*`. Quando o template está instalado, entra uma sigla depois do git: `T` em dia, `T^` atrasado ou entregue, `T?` sem versão, `T!` não usa. `T^` e `T?` ficam amarelos. A legenda diz `T template up to date, T^ outdated, T? no version, T! not used`.
+A lista fecha com a legenda das siglas. A primeira linha explica `GH`, `GL`, `G2`, `GX`, `G!`, `R:!`, `R:`, `L:`, `-` e `*`. A segunda linha começa em `T template up to date, T^ outdated, T? no version, T! not used` quando o template está instalado, e segue com `BK backup`. Sem template, a segunda linha começa em `BK backup`. Quando o template está instalado, entra uma sigla depois do git: `T` em dia, `T^` atrasado ou entregue, `T?` sem versão, `T!` não usa. `T^` e `T?` ficam amarelos.
 
 Um caminho que não é mais pasta, ou que não contém mais `.managed-repo`, continua na lista, em vermelho, com status `NOT FOUND`, sem data, sem git e sem barras. A pergunta de tirá-lo do registro vem depois da lista. O destaque começa em `Exit`.
 
@@ -24,7 +26,7 @@ Um `.managed-repo` de versão antiga aparece com o nome amarelo na lista e na li
 
 ## init
 
-`repols init <pasta>` cria o `.managed-repo` se ele não existe, grava a regra nos arquivos de agente encontrados e registra o caminho. Na entrega do template, o `AGENTS.md` do usuário não é substituído: a regra manda mesclar com o do template, conservando o texto que já estava e acrescentando a regra do repols e as do template. Se o arquivo já existe, não apaga a seção 2. Sem `.git`, o terminal pergunta se inicializa o git. O menu é `Exit`, `No`, `Yes`. `Exit` e Esc param antes de registrar. `--git` cria sem perguntar. `--no-git` deixa sem `.git`. Fora do terminal, sem essas flags, a pergunta aparece e o git não é criado. Depois do registro, o terminal pergunta se instala o template. `--template` entrega, como `repols template install`. `--no-template` não entrega. `Exit` nessa segunda pergunta deixa o registro feito.
+`repols init` sem pasta usa a pasta atual. `repols init <pasta>` cria o `.managed-repo` se ele não existe, grava a regra nos arquivos de agente encontrados e registra o caminho. Na entrega do template, o `AGENTS.md` do usuário não é substituído: a regra manda mesclar com o do template, conservando o texto que já estava e acrescentando a regra do repols e as do template. Se o arquivo já existe, não apaga a seção 2. Sem `.git`, o terminal pergunta se inicializa o git. O menu é `Exit`, `No`, `Yes`. `Exit` e Esc param antes de registrar. `--git` cria sem perguntar. `--no-git` deixa sem `.git`. Fora do terminal, sem essas flags, a pergunta aparece e o git não é criado. Depois do registro, o terminal pergunta se instala o template. `--template` entrega, como `repols template install`. `--no-template` não entrega. `Exit` nessa segunda pergunta deixa o registro feito.
 
 ## scan
 
@@ -34,15 +36,15 @@ Um `.managed-repo` de versão antiga aparece com o nome amarelo na lista e na li
 
 ## update
 
-`repols update <pasta>` ou `repols update --all` mostra o plano e pergunta `1` = sim, `0` ou Enter = não. `--quiet` sem `--force` para com erro. O mesmo efeito de gravar, um repo por vez, também aparece no fim do `list` e do `scan`.
+`repols update` sem pasta, dentro de um repo registrado, usa esse repo. `repols update <pasta>` ou `repols update --all` mostra o plano e pergunta `1` = sim, `0` ou Enter = não. `--quiet` sem `--force` para com erro. O mesmo efeito de gravar, um repo por vez, também aparece no fim do `list` e do `scan`.
 
 ## remove
 
-`repols remove` abre a lista interativa de repositórios para escolher quais remover usando Espaço e Enter. `repols remove <alvo>` remove o repositório diretamente do registro (`ListOnly`), sem menus.
+`repols remove` abre a lista interativa de repositórios para escolher quais remover usando Espaço e Enter. Dentro da pasta de um repo registrado, `repols remove` remove esse repo. `repols remove <alvo>` remove o repositório diretamente do registro (`ListOnly`), sem menus.
 
 ## view
 
-`repols view <alvo>` mostra a ficha de um repositório registrado. `repols show` e `repols repo` fazem o mesmo. O alvo é o nome, o caminho ou um pedaço final do caminho. Se mais de um servir, o repols lista os caminhos e para.
+`repols view <alvo>` mostra a ficha de um repositório registrado. `repols show` e `repols repo` fazem o mesmo. Sem alvo, dentro da pasta registrada, mostra esse repo. O alvo é o nome, o caminho, um pedaço final do caminho, `.` ou `..`. Se mais de um servir, o repols lista os caminhos e para.
 
 A ficha é uma tabela de duas colunas. Abaixo, `ROOT` lista as pastas e os arquivos da raiz, com data e hora. `.git` não aparece. O grupo com mais itens fica na primeira coluna. Empate deixa as pastas primeiro. Em terminal estreito, os dois blocos saem um depois do outro. A linha `llm` mostra o modelo que respondeu o prompt. O valor vem do campo `llm` do arquivo. Quem escreve é a IA do repo. A linha `agent-note` mostra o campo `observacao` do `.managed-repo`. A linha `user-notes` mostra a nota gravada com `repols note`. Em português os rótulos são `nota do agente` e `nota do usuário`.
 
@@ -52,7 +54,7 @@ As perguntas do fim do `list` também aparecem aqui, para esse repo: caminho aus
 
 ## open
 
-`repols open --default cursor` grava a ferramenta. As ferramentas são `cursor`, `grok`, `code`, `codex` e `claude`. `repols open mayte` abre o repo com a ferramenta gravada. `repols open code mayte` usa `code` só nessa vez.
+`repols open --default cursor` grava a ferramenta. As ferramentas são `cursor`, `grok`, `code`, `codex` e `claude`. `repols open mayte` abre o repo com a ferramenta gravada. `repols open code mayte` usa `code` só nessa vez. Dentro da pasta registrada, `repols open` abre esse repo com a ferramenta gravada, e `repols open code` abre esse repo no `code`.
 
 O alvo é o mesmo do `view`: nome, caminho ou pedaço final. Se mais de um servir, o repols lista os caminhos e para. Sem ferramenta gravada, pede `repols open --default cursor`.
 
@@ -62,17 +64,17 @@ Um editor que o repols não conhece entra do mesmo jeito: `repols open atom --pa
 
 ## browse
 
-`repols browse <repo>` abre a pasta numa janela nova do Explorer. O alvo é o mesmo do `view`: nome, caminho ou pedaço final. Fora do Windows, o comando para.
+`repols browse <repo>` abre a pasta numa janela nova do Explorer. Sem alvo, dentro da pasta registrada, abre esse repo. O alvo é o mesmo do `view`: nome, caminho, pedaço final, `.` ou `..`. Fora do Windows, o comando para.
 
 ## note
 
-`repols note <repo> <texto>` grava a nota do usuário daquele repositório. O texto novo substitui o anterior. A nota fica no `repols.json`, fora do `.managed-repo`. O alvo é o mesmo do `view`.
+`repols note <repo> <texto>` grava a nota do usuário daquele repositório. Sem alvo, dentro da pasta registrada, usa esse repo. O texto novo substitui o anterior. A nota fica no `repols.json`, fora do `.managed-repo`. O alvo é o mesmo do `view`.
 
 Sem texto, o terminal pede a nota. Enter sem nada, se já existir nota, pergunta se apaga a anterior. O menu é `Exit`, `No`, `Yes`. `repols note <repo> --clear` apaga sem perguntar. `--quiet`, ou a falta de terminal, não pergunta: sem texto, imprime a nota atual.
 
 ## archive
 
-`repols archive` lista os repositórios arquivados, com as mesmas colunas do `list`. `repols archive <repo>` move o repo para a pasta de arquivados e o tira do `list`. Sem pasta gravada, o terminal pede o caminho. A confirmação é `Do you confirm to send {repo} to the archive folder?`. `--force` arquiva sem perguntar. `--quiet` sem `--force` não move.
+`repols archive` lista os repositórios arquivados, com as mesmas colunas do `list`. Dentro da pasta de um repo registrado, `repols archive` arquiva esse repo. `repols archive <repo>` move o repo para a pasta de arquivados e o tira do `list`. Sem pasta gravada, o terminal pede o caminho. A confirmação é `Do you confirm to send {repo} to the archive folder?`. `--force` arquiva sem perguntar. `--quiet` sem `--force` não move.
 
 `repols archive --path <pasta>` grava a pasta. `repols archive <repo> --unarchive` devolve o repo ao caminho de origem. Se esse caminho estiver ocupado, o comando para.
 
@@ -80,7 +82,7 @@ Se houver arquivado, o `list` termina com `there are more {n} repo{s} archived n
 
 ## backup
 
-`repols backup <repo>` copia o repositório gerenciado para a pasta gravada. Sem configuração, o terminal pede o caminho, cria `.bkpignore` com `.venv/`, `target/`, `dist/` e `build/`, pergunta se apaga no destino o que saiu da fonte, e se configura os filhos. `.git` e `node_modules` não entram. O pai não copia a pasta de um filho. Arquivo gravado no destino sai em verde. Arquivo que sumiu da origem sai em amarelo, dizendo se ficou ou foi excluído. Falha de cópia sai em vermelho. O fim mostra os totais em azul claro. No terminal, a espera longa imprime pontos.
+`repols backup <repo>` copia o repositório gerenciado para a pasta gravada. Sem alvo, dentro da pasta registrada, usa esse repo. Sem configuração, o terminal pede o caminho, cria `.bkpignore` com `.venv/`, `target/`, `dist/` e `build/`, pergunta se apaga no destino o que saiu da fonte, e se configura os filhos. `.git` e `node_modules` não entram. O pai não copia a pasta de um filho. Arquivo gravado no destino sai em verde. Arquivo que sumiu da origem sai em amarelo, dizendo se ficou ou foi excluído. Falha de cópia sai em vermelho. O fim mostra os totais em azul claro. No terminal, a espera longa imprime pontos.
 
 `repols backup <repo> --path <pasta>` grava o destino. `--unregister` tira a configuração e deixa a pasta. `--pause` e `--continue` pausam e retomam. `--all` atualiza os backups configurados que não estão pausados. `--quiet` não pergunta. Filho novo sem `--force` gera `WARN` e fica de fora.
 
@@ -90,7 +92,7 @@ No Windows, `repols backup schedule on` agenda `repols backup --all` no bloqueio
 
 `repols template` mostra o template em uso. Se o remoto tiver commit novo, pergunta `Exit`, `Skip`, `Pull`. `repols template --pull` traz sem perguntar. `--quiet` só informa, e com `--pull` traz.
 
-`repols template install <repo>` entrega o template a um repo que ainda não tem versão. `repols template update <repo>` entrega a um repo atrasado. `repols template update --all` passa pelos atrasados. O menu é `Exit`, `Skip`, `Update`, `All (x)`. `All (x)` entrega aos que ainda faltam e não pergunta de novo. `--quiet` nesse lote exige `--force`. Um repo que recusou a versão atual aparece como `SKIP` e fica fora dessa conta. Se algum repo recebeu o template, o fim imprime uma vez o prompt para a IA. Ao entregar o template, o repols grava no `.managed-repo` a regra que pede à IA do repo dizer se o repo é novo ou se já tem conteúdo fim, o que disso vai para `core/`, e atualizar as referências nos objetos movidos e nos que ficam.
+`repols template install <repo>` entrega o template a um repo que ainda não tem versão. `repols template update <repo>` entrega a um repo atrasado. Sem repo e sem `--all`, dentro da pasta registrada, os dois usam esse repo. `repols template update --all` passa pelos atrasados. O menu é `Exit`, `Skip`, `Update`, `All (x)`. `All (x)` entrega aos que ainda faltam e não pergunta de novo. `--quiet` nesse lote exige `--force`. Um repo que recusou a versão atual aparece como `SKIP` e fica fora dessa conta. Se algum repo recebeu o template, o fim imprime uma vez o prompt para a IA. Ao entregar o template, o repols grava no `.managed-repo` a regra que pede à IA do repo dizer se o repo é novo ou se já tem conteúdo fim, o que disso vai para `core/`, e atualizar as referências nos objetos movidos e nos que ficam.
 
 `repols template path <dir>` passa a usar essa pasta como template. Se ela não existir, o repols copia o template atual, com o git. Se ela já tiver a estrutura do template, só muda a referência. Se tiver outra estrutura, pergunta `Exit` ou `Replace`. `Replace` troca o conteúdo. `--copy` troca sem perguntar. `--reference` só aponta para uma pasta que já é o template. `repols template path --default` volta à pasta da instalação e procura atualização nela. `--quiet` não pergunta.
 

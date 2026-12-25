@@ -15,7 +15,7 @@
 2. `Config::load` lê o registro. `live_repos()` deixa de fora o arquivado. Os caminhos vivos sem `.managed-repo` entram como ausentes. Os outros vão para `collect::load_all`.
 3. Cada pasta ausente vira `collect::not_found`: nome pelo último componente, status `NOT FOUND`, sem data, tasks zeradas. O git interno fica `NoGit`, e o render não imprime sigla.
 4. `render::sort_repos` ordena. O padrão é `updated`: data mais recente primeiro, sem data por último, nome no empate.
-5. `render::render_marked` desenha as linhas. O nome de um repo em `updates` sai amarelo (`93`). O resto da linha mantém a cor de cada campo. Sem cor, o nome fica sem escape. Se houver repo, a legenda `GIT_LEGEND` fecha a lista.
+5. `render::render_marked` desenha as linhas. O nome de um repo em `updates` sai amarelo (`93`). O resto da linha mantém a cor de cada campo. Sem cor, o nome fica sem escape. Se houver repo, a legenda `GIT_LEGEND` fecha a lista. Quando há sigla de template ou de backup, a segunda linha da legenda começa em `T template` ou em `BK backup`.
 6. Se houver arquivado, a linha depois da lista é `there are more {n} repo{s} archived not shown in this list.` Sem arquivado, a linha não aparece. O fluxo está em [`archive_flow.md`](archive_flow.md).
 7. `review_missing`. Se devolve verdadeiro, `review_updates`. `Exit` na pergunta de caminho ausente devolve falso e a de versão não abre.
 
@@ -27,13 +27,13 @@ Dois espaços entre o bloco data+disco+nome e o status. Dois espaços entre o st
 
 `NOT FOUND` pinta a linha inteira de vermelho (`31`) e não desenha git, barras nem `BK`. Sem cor, o texto `NOT FOUND` permanece e a linha não leva escape.
 
-A legenda é uma linha, sem padding até a largura do terminal:
+A legenda do git é uma linha, sem padding até a largura do terminal:
 
 `GH GitHub, GL GitLab, G2 both, GX other remote git, G! no git, R:! no remote, R: remote ahead, L: local ahead, - no upstream, * dirty`
 
-Quando o template em uso existe e tem `.template-version`, a sigla entra depois do git e antes das barras. `T^` e `T?` saem amarelos (`93`). A legenda ganha `T template up to date, T^ outdated, T? no version, T! not used`. Linha `NOT FOUND` não tem sigla. Sem template, a coluna e o acréscimo da legenda não aparecem. O `list` não pergunta sobre template e não consulta a rede por causa dele. `attach_template` preenche `ManagedRepo.template` antes do render.
+Quando o template em uso existe e tem `.template-version`, a sigla entra depois do git e antes das barras. `T^` e `T?` saem amarelos (`93`). A segunda linha da legenda começa em `T template up to date, T^ outdated, T? no version, T! not used`. Linha `NOT FOUND` não tem sigla. Sem template, a coluna e o trecho `T` da legenda não aparecem. O `list` não pergunta sobre template e não consulta a rede por causa dele. `attach_template` preenche `ManagedRepo.template` antes do render.
 
-A legenda também ganha `BK backup: none, current, outdated, paused`. `attach_backup` preenche `ManagedRepo.backup` antes do render. O atraso do backup está em [`backup_flow.md`](backup_flow.md).
+A segunda linha também leva `BK backup: none, current, outdated, paused`. Se o template não aparece, essa linha começa em `BK backup`. `attach_backup` preenche `ManagedRepo.backup` antes do render. O atraso do backup está em [`backup_flow.md`](backup_flow.md).
 
 ## Fetch
 

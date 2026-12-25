@@ -1,6 +1,6 @@
 # Organização dos repositórios e espelho ReFS
 
-Nota de 2026-12-22. Conteúdo desta pasta **não é normativo**. A spec do volume está em `specs/to-do/spec-12-volume-refs.md`. A spec do `archive` está em `specs/to-do/spec-13-archive.md`. A spec manda.
+Nota de 2026-12-22. Conteúdo desta pasta **não é normativo**. A spec do volume está em `specs/doing/spec-12-volume-refs.md`. A spec do `archive` está em `specs/to-do/spec-13-archive.md`. A spec manda.
 
 Três scripts em `scripts/infra/repo-disks/` formatam os dois discos, criam a árvore e apontam o store e o cache do pnpm. Não há comando `repols volume`. A spec 11 de backup continua à parte: ela copia repositório gerenciado para um destino. Esta nota trata do volume onde os repositórios vivos ficam.
 

@@ -36,7 +36,7 @@ Na raiz do mini-repo, `LICENSE`, `LICENSE.md`, `_LICENSE` e `_LICENSE.md` são a
 
 `repols init <pasta> --template` registra a pasta e faz a mesma entrega. `--no-template` não entrega. Sem as duas flags, o terminal pergunta; fora do terminal, a pergunta aparece e o template não entra.
 
-`repols template install <repo>` entrega para quem não tem `template_version`. `repols template update <repo>` entrega para quem está atrasado ou já tem a versão em uso em `.repols/template/`. O estado errado para e indica o outro comando. Os dois apagam a recusa.
+`repols template install <repo>` entrega para quem não tem `template_version`. `repols template update <repo>` entrega para quem está atrasado ou já tem a versão em uso em `.repols/template/`. Sem repo e sem `--all`, dentro da pasta registrada, os dois usam esse repo. `.` e `..` resolvem como no `view`. Fora dessa pasta, `install` pede o repo e `update` pede o repo ou `--all`. O estado errado para e indica o outro comando. Os dois apagam a recusa.
 
 `update --all` percorre só os atrasados. Recusa da versão em uso vira `SKIP` e não entra na conta. Com terminal, o menu é `Exit`, `Skip`, `Update`, `All (x)`. `x` é quantos atrasados ainda faltam perguntar, contando o atual. `All (x)` entrega o template a esses e não pergunta de novo. `--quiet` exige `--force`.
 

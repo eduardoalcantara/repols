@@ -74,6 +74,17 @@ pub fn prepare(
     args: &[String],
     config_path: &Path,
 ) -> Result<Outcome, String> {
+    let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    prepare_at(default, exe, args, config_path, &cwd)
+}
+
+fn prepare_at(
+    default: Option<&str>,
+    exe: Option<&str>,
+    args: &[String],
+    config_path: &Path,
+    cwd: &Path,
+) -> Result<Outcome, String> {
     if default.is_some() && exe.is_some() {
         return Err(crate::text::use_default_or_path().to_string());
     }
@@ -107,18 +118,30 @@ pub fn prepare(
         config.save_to(config_path)?;
         return Ok(Outcome::SavedPath { name: stored, exe: file });
     }
+    let config = Config::load_from(config_path)?;
+    let folder_repo = crate::view::repo_from_folder(cwd, &config.repos);
     let (chosen, target) = match args {
-        [] => return Err(crate::text::missing_repo_usage().to_string()),
-        [target] => (None, target.as_str()),
-        [name, target] => (Some(name.as_str()), target.as_str()),
+        [] => {
+            let Some(repo) = folder_repo.as_ref() else {
+                return Err(crate::text::missing_repo_usage().to_string());
+            };
+            (None, repo.display().to_string())
+        }
+        [target] => {
+            if folder_repo.is_some() && (Tool::parse(target).is_ok() || config.opener_paths.contains_key(target)) {
+                (Some(target.as_str()), folder_repo.as_ref().unwrap().display().to_string())
+            } else {
+                (None, target.clone())
+            }
+        }
+        [name, target] => (Some(name.as_str()), target.clone()),
         _ => return Err(crate::text::open_usage().to_string()),
     };
-    let config = Config::load_from(config_path)?;
     let name = match chosen {
         Some(name) => name.to_string(),
         None => config.opener.clone().ok_or_else(|| crate::text::no_default_opener().to_string())?,
     };
-    let repo = crate::view::resolve(target, &config.repos)?;
+    let repo = crate::view::resolve_in(&target, &config.repos, cwd)?;
     if !repo.is_dir() {
         return Err(crate::text::not_a_folder(&plain_path(repo).display().to_string()));
     }
@@ -286,6 +309,41 @@ mod tests {
         let (_dir, _repo, config_path) = repo_config(None);
         let error = prepare(None, None, &["mayte".into()], &config_path).unwrap_err();
         assert_eq!(error, crate::text::no_default_opener());
+    }
+
+    #[test]
+    fn omitted_repo_and_tool_use_the_current_folder() {
+        let (dir, repo, config_path) = repo_config(Some("cursor"));
+        let nested = repo.join("docs");
+        fs::create_dir(&nested).unwrap();
+        let omitted = prepare_at(None, None, &[], &config_path, &nested).unwrap();
+        let Outcome::Launch(launch) = omitted else {
+            panic!("launch esperado");
+        };
+        assert_eq!(launch.program, "cursor");
+        assert_eq!(launch.args, vec![plain_path(repo.clone()).display().to_string()]);
+        let tool = prepare_at(None, None, &["code".into()], &config_path, &repo).unwrap();
+        let Outcome::Launch(launch) = tool else {
+            panic!("launch esperado");
+        };
+        assert_eq!(launch.program, "code");
+        let dotted = prepare_at(None, None, &[".".into()], &config_path, &nested).unwrap();
+        let Outcome::Launch(launch) = dotted else {
+            panic!("launch esperado");
+        };
+        assert_eq!(launch.args, vec![plain_path(repo).display().to_string()]);
+        let outside = prepare_at(None, None, &[], &config_path, dir.path()).unwrap_err();
+        assert_eq!(outside, crate::text::missing_repo_usage());
+        let other = dir.path().join("other");
+        fs::create_dir(&other).unwrap();
+        let mut config = Config::load_from(&config_path).unwrap();
+        config.add(other.clone());
+        config.save_to(&config_path).unwrap();
+        let explicit = prepare_at(None, None, &["other".into()], &config_path, &nested).unwrap();
+        let Outcome::Launch(launch) = explicit else {
+            panic!("launch esperado");
+        };
+        assert_eq!(launch.args, vec![plain_path(other).display().to_string()]);
     }
 
     #[test]

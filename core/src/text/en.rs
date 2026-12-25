@@ -86,6 +86,7 @@ pub const USE_DEFAULT_OR_PATH: &str = "Use --default or --path, not both.";
 pub const DEFAULT_DOES_NOT_OPEN: &str = "--default saves the opener and does not open a repository.";
 pub const OPEN_USAGE_PATH: &str = "Use: repols open <tool> --path <path>";
 pub const MISSING_REPO_USAGE: &str = "Missing repository. Use: repols open <repo>";
+pub const MISSING_TARGET: &str = "Missing repository.";
 pub const OPEN_USAGE: &str = "Use: repols open <repo> or repols open <tool> <repo>";
 pub const BROWSE_WINDOWS_ONLY: &str = "browse opens a folder in Windows Explorer.";
 pub const NO_GIT: &str = "no git repository";

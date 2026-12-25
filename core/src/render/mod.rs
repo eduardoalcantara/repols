@@ -56,15 +56,21 @@ pub fn render_marked(repos: &[ManagedRepo], layout: Layout, updates: &[PathBuf])
         out.push('\n');
     }
     out.push_str(crate::text::git_legend());
-    if repos.iter().any(|repo| repo.template.is_some()) {
-        out.push_str(", ");
-        out.push_str(crate::text::template_legend());
-    }
-    if repos.iter().any(|repo| repo.backup.is_some()) {
-        out.push_str(", ");
-        out.push_str(crate::text::backup_legend());
-    }
     out.push('\n');
+    let template = repos.iter().any(|repo| repo.template.is_some());
+    let backup = repos.iter().any(|repo| repo.backup.is_some());
+    if template || backup {
+        if template {
+            out.push_str(crate::text::template_legend());
+        }
+        if backup {
+            if template {
+                out.push_str(", ");
+            }
+            out.push_str(crate::text::backup_legend());
+        }
+        out.push('\n');
+    }
     out
 }
 
@@ -630,6 +636,31 @@ mod tests {
         assert!(plain.contains("T^"));
         assert!(!plain.contains(LIGHT_YELLOW));
         assert!(plain.contains(crate::text::template_legend()));
+        let lines: Vec<_> = plain.lines().collect();
+        assert_eq!(lines[lines.len() - 2], crate::text::git_legend());
+        assert_eq!(lines[lines.len() - 1], crate::text::template_legend());
+    }
+
+    #[test]
+    fn legend_splits_template_and_backup_onto_the_second_line() {
+        let mut listed = repo(
+            "cast",
+            r"D:\proj\cast",
+            RepoStatus::Active,
+            TaskCounts::default(),
+            git(GitHost::GitHub, true, Some(0), Some(0), false),
+            Some("2026-12-11T22:15:00-03:00"),
+        );
+        listed.template = Some(TemplateSigil { text: "T", yellow: false });
+        listed.backup = Some(crate::backup::BackupState::None);
+        let text = render(&[listed], Layout { width: 160, color: false, show_drive: false });
+        let lines: Vec<_> = text.lines().collect();
+        assert_eq!(lines[lines.len() - 2], crate::text::git_legend());
+        assert_eq!(
+            lines[lines.len() - 1],
+            format!("{}, {}", crate::text::template_legend(), crate::text::backup_legend())
+        );
+        assert!(!lines[lines.len() - 2].contains("T template"));
     }
 
     #[test]

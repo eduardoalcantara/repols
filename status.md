@@ -36,9 +36,12 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas concluídas
 
-- 2026-12-24: spec 16 em `specs/to-do/spec-16-instalacao.md`. Sem `repols.json` ao lado e sem config anterior, o `repols` pergunta o local, copia o executável e grava a config. `--install-path` faz isso sem pergunta. `cargo test --offline`: 175 testes. A spec continua em `to-do` até o ensaio manual.
+- 2026-12-24: a legenda do `list` passa a duas linhas. A primeira fica com as siglas de git. A segunda começa em `T template` e segue com `BK backup`.
+- 2026-12-24: specs 11, 12, 14, 15 e 16, já implementadas e ainda com pendência, foram para `specs/doing/`.
+- 2026-12-24: spec 15 implementada em `specs/doing/spec-15-repo-da-pasta-atual.md`. Sem `<repo>`, dentro da pasta registrada, o comando cabível usa esse repo. `.` e `..` viram a pasta atual ou a pasta acima. `repols init` sem caminho usa a pasta atual. `cargo test --offline`: 177 testes. A spec continua em `doing` até o ensaio manual.
+- 2026-12-24: spec 16 em `specs/doing/spec-16-instalacao.md`. Sem `repols.json` ao lado e sem config anterior, o `repols` pergunta o local, copia o executável e grava a config. `--install-path` faz isso sem pergunta. `cargo test --offline`: 175 testes. A spec continua em `doing` até o ensaio manual.
 - 2026-12-24: o cabeçalho da tabela dos scripts passa a ser `Script` e o nome do arquivo. `Campo` e `Valor` saem. A linha `Função` continua abaixo. O template passa a `1.4.0`.
-- 2026-12-24: spec 15 em `specs/to-do/spec-15-repo-da-pasta-atual.md`. Sem `<repo>`, dentro da pasta registrada, o comando cabível usa esse repo. A implementação ainda não começou, salvo o `release` da spec 14.
+- 2026-12-24: spec 15 em `specs/to-do/spec-15-repo-da-pasta-atual.md`. Sem `<repo>`, dentro da pasta registrada, o comando cabível usa esse repo. `.` e `..` viram a pasta atual ou a pasta acima.
 - 2026-12-24: `repols release` sem alvo. Dentro da pasta registrada, usa esse repo. Fora dela, lista os repos cujo script já rodou; se nenhum rodou, configura o caminho; se o caminho já está gravado, mostra a ajuda.
 - 2026-12-24: `core/scripts/release.ps1` compila o `repols` em release e copia o executável para `--local-dest`.
 - 2026-12-24: `repols release` no crate. `--path` grava a pasta comum. O comando exige template e o script da plataforma, passa `--local-dest` e trata código `0` como sucesso. CLI e `.managed-repo` em `0.5.0`. Template em `1.3.0` com o esqueleto dos dois scripts. A spec 14 continua em `specs/to-do/` até o ensaio manual.
@@ -83,9 +86,11 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas pendentes
 
-- Spec 14 em `specs/to-do/spec-14-cli-release.md`: `repols release` implementado no crate. Falta o ensaio manual de `--path`, do script de prova e do PATH com terminal novo. Os textos da tela continuam proposta.
-- Spec 11 em `specs/to-do/spec-11-backup.md`: `repols backup` implementado. Cópia, `.bkpignore`, `BK` no `list` e linha `backup` no `view` conferidos em pasta temporária. `schedule on` e `schedule off` falharam neste processo com acesso negado do Agendador de Tarefas. A spec permanece em `to-do` até esse ensaio passar. Os textos da tela continuam proposta.
-- Spec 12 em `specs/to-do/spec-12-volume-refs.md`: os três scripts estão em `scripts/infra/repo-disks/`. O ensaio listou os dois Samsung, `--quiet` sem `--force` não formatou, e os scripts de pasta e cache pararam sem `R:`. Os discos continuam RAW. A criação de `R:` espera confirmação nova. Os textos são proposta.
+- Spec 14 em `specs/doing/spec-14-cli-release.md`: `repols release` implementado no crate. Falta o ensaio manual de `--path`, do script de prova e do PATH com terminal novo. Os textos da tela continuam proposta.
+- Spec 15 em `specs/doing/spec-15-repo-da-pasta-atual.md`: pasta atual e `.` implementados. Falta o ensaio manual dentro e fora de um repo registrado.
+- Spec 16 em `specs/doing/spec-16-instalacao.md`: instalação perguntada implementada. Falta o ensaio manual da pergunta e dos destinos ainda não conferidos.
+- Spec 11 em `specs/doing/spec-11-backup.md`: `repols backup` implementado. Cópia, `.bkpignore`, `BK` no `list` e linha `backup` no `view` conferidos em pasta temporária. `schedule on` e `schedule off` falharam neste processo com acesso negado do Agendador de Tarefas. A spec permanece em `doing` até esse ensaio passar. Os textos da tela continuam proposta.
+- Spec 12 em `specs/doing/spec-12-volume-refs.md`: os três scripts estão em `scripts/infra/repo-disks/`. O ensaio listou os dois Samsung, `--quiet` sem `--force` não formatou, e os scripts de pasta e cache pararam sem `R:`. Os discos continuam RAW. A criação de `R:` espera confirmação nova. Os textos são proposta.
 - 2026-12-16: pasta no template com opções de regras de boas práticas para mesclar no `AGENTS.md`, conforme a stack que o usuário escolher. O desenho fica para a explicação do usuário.
 - 2026-12-16: mudança de paradigma na montagem do CCIA para menor consumo de tokens. O desenho fica para a explicação do usuário.
 - Pacote do template: falta rodar `package.sh` e instalar o pacote numa máquina. A spec 08 está em `specs/done/`. O script que monta o mini-repo fica no repo do template original.

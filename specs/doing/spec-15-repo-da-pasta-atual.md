@@ -19,7 +19,8 @@ Quando o `repols` roda dentro da pasta de um repositório e o comando aceita `<r
 - `init` é a exceção de registro: a pasta ainda pode não estar gerenciada. Sem caminho, `repols init` usa a pasta atual.
 - Fora da pasta de um repo registrado, o comando sem alvo continua como hoje.
 - `repols release` sem alvo e fora de um repo segue a spec 14, não o `FALHA` atual.
-- Esta escrita não implementa. A spec 14 implementa só o `release`.
+- `.` e `..` viram o caminho absoluto da pasta atual, ou da pasta acima, e seguem a resolução de caminho. Vale para todo comando que aceita `<repo>`.
+- A spec 14 implementa só o `release`. Esta spec cobre os outros comandos cabíveis.
 
 ## Escopo
 
@@ -28,6 +29,7 @@ Quando o `repols` roda dentro da pasta de um repositório e o comando aceita `<r
 - O processo está na raiz de um repositório registrado, ou numa subpasta dessa raiz.
 - O comando foi chamado sem o argumento do repositório.
 - Um argumento explícito continua mandando. A pasta atual não troca um alvo que a pessoa passou.
+- `.` e `..` são caminho: expandem para a pasta atual ou a pasta acima e resolvem como caminho, inclusive quando essa pasta está dentro de um repo registrado.
 
 ### Comandos cabíveis
 
@@ -45,7 +47,8 @@ Quando o `repols` roda dentro da pasta de um repositório e o comando aceita `<r
 
 ### Fora da pasta de um repo
 
-- `init`, `view`, `browse`, `note`, `open`, `update`, `backup` e `template install` / `template update` sem `--all` continuam pedindo o alvo, como hoje.
+- `view`, `browse`, `note`, `open`, `update`, `backup` e `template install` / `template update` sem `--all` continuam pedindo o alvo, como hoje.
+- `init` sem caminho continua usando a pasta atual, mesmo fora do registro.
 - `remove` sem alvo continua abrindo a lista interativa.
 - `archive` sem alvo continua listando os arquivados.
 - `release` sem alvo segue a spec 14: lista os repos que já tiveram release, ou configura o caminho, ou mostra a ajuda.
@@ -57,7 +60,6 @@ Quando o `repols` roda dentro da pasta de um repositório e o comando aceita `<r
 
 ## Fora de escopo
 
-- Implementar nesta escrita.
 - Trocar um `<repo>` que a pessoa passou.
 - Adivinhar o repo pelo nome da pasta quando ela não está no registro, salvo o `init`.
 - Mudar o comportamento de `scan`.
@@ -70,6 +72,7 @@ Quando o `repols` roda dentro da pasta de um repositório e o comando aceita `<r
 4. Fora da pasta de um repo registrado, cada comando mantém o comportamento atual sem alvo, salvo o `release`, que segue a spec 14.
 5. Argumento explícito prevalece sobre a pasta atual.
 6. `--quiet` e a falta de terminal não mudam a escolha do repo. Só calam pergunta, como hoje.
+7. `.` e `..` viram o caminho da pasta atual ou da pasta acima e seguem a resolução de caminho.
 
 ## Resultado esperado
 
@@ -77,13 +80,14 @@ Dentro de `table-cli`, `repols view` mostra a ficha de `table-cli`. `repols rele
 
 ## Critérios de aceite
 
-- [ ] Cada comando cabível, sem alvo e dentro da pasta registrada, age sobre esse repo.
-- [ ] Subpasta da raiz registrada resolve para essa raiz.
-- [ ] `repols init` sem caminho usa a pasta atual.
-- [ ] Fora de um repo registrado, os comandos cabíveis mantêm o comportamento atual sem alvo, salvo o `release`.
-- [ ] Alvo explícito ignora a pasta atual.
-- [ ] Testes do crate passam em pasta temporária.
-- [ ] Documentação atualizada (`status.md`, `timeline.md` quando aplicável)
+- [x] Cada comando cabível, sem alvo e dentro da pasta registrada, age sobre esse repo.
+- [x] Subpasta da raiz registrada resolve para essa raiz.
+- [x] `repols init` sem caminho usa a pasta atual.
+- [x] Fora de um repo registrado, os comandos cabíveis mantêm o comportamento atual sem alvo, salvo o `release`.
+- [x] Alvo explícito ignora a pasta atual.
+- [x] `.` e `..` resolvem o repo da pasta atual ou da pasta acima.
+- [x] Testes do crate passam em pasta temporária.
+- [x] Documentação atualizada (`status.md`, `timeline.md` quando aplicável)
 
 ## Impacto
 
@@ -93,15 +97,15 @@ Dentro de `table-cli`, `repols view` mostra a ficha de `table-cli`. `repols rele
 
 ## Arquivos afetados
 
-- `specs/to-do/spec-15-repo-da-pasta-atual.md`
-- `specs/to-do/readme.md`
+- `specs/doing/spec-15-repo-da-pasta-atual.md`
+- `specs/doing/readme.md`
 - `status.md`
 - `timeline.md`
 - Na implementação: `core/src/cli/mod.rs`, `core/src/view/mod.rs` ou módulo novo de resolução, `docs/`
 
 ## Validações
 
-- [ ] `cargo test` com pasta temporária: raiz, subpasta, fora do registro, alvo explícito e `init` sem caminho.
+- [x] `cargo test --offline` com pasta temporária: raiz, subpasta, `.`, `..`, fora do registro, alvo explícito e `init` sem caminho.
 - [ ] Ensaio manual dentro e fora de um repo registrado.
 
 ## Riscos
@@ -112,6 +116,6 @@ Dentro de `table-cli`, `repols view` mostra a ficha de `table-cli`. `repols rele
 
 ## Próxima spec
 
-- Spec 11 de backup, em `specs/to-do/spec-11-backup.md`.
-- Spec 12 do volume, em `specs/to-do/spec-12-volume-refs.md`.
-- Spec 14 de release, em `specs/to-do/spec-14-cli-release.md`.
+- Spec 11 de backup, em `specs/doing/spec-11-backup.md`.
+- Spec 12 do volume, em `specs/doing/spec-12-volume-refs.md`.
+- Spec 14 de release, em `specs/doing/spec-14-cli-release.md`.

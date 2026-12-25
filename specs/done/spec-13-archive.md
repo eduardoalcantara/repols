@@ -171,5 +171,5 @@ No `pt-br`, `{s}` de `repo{s}` e de `arquivado{s}` entra quando `{n}` é diferen
 
 ## Próxima spec
 
-- Spec 11 de backup, já em `specs/to-do/spec-11-backup.md`.
-- Spec 12 do volume, já em `specs/to-do/spec-12-volume-refs.md`.
+- Spec 11 de backup, já em `specs/doing/spec-11-backup.md`.
+- Spec 12 do volume, já em `specs/doing/spec-12-volume-refs.md`.

@@ -14,7 +14,7 @@ A linha `template` e a pergunta de template estão em [`template_flow.md`](templ
 ## Visão geral
 
 1. `Command::View` aceita os aliases `show` e `repo`. Flags: `--fetch`, `--quiet`, `--wrap`, `--max-col-width`.
-2. `view::resolve` procura o alvo no registro. Vale o nome (último componente), o caminho completo ou um sufixo de caminho. No Windows a comparação não distingue maiúsculas. Mais de um resultado só desempatam se um caminho for exatamente o alvo. Sem isso, o erro lista os caminhos.
+2. Sem alvo, `view::cwd_repo` usa a raiz registrada da pasta atual, ou a raiz registrada mais próxima acima dela. Fora dessa pasta, o comando pede o alvo. `view::resolve` procura o alvo no registro. `.` e `..` viram o caminho absoluto da pasta atual ou da pasta acima e seguem essa resolução: se o caminho está dentro de um repo registrado, vale a raiz registrada mais próxima. Vale o nome (último componente), o caminho completo ou um sufixo de caminho. No Windows a comparação não distingue maiúsculas. Mais de um resultado só desempatam se um caminho for exatamente o alvo. Sem isso, o erro lista os caminhos. Alvo explícito ignora a pasta atual.
 3. `render::Dots` cobre a leitura. `view::render` lê o `.managed-repo`, chama `git::inspect` (com fetch só se `--fetch`) e `git::card` (branch, `%h %s`, URLs).
 4. Uma linha em branco separa o título da tabela. `render::table::render` desenha `┌ ─ ┬ ┐ │ └ ┴ ┘`. A largura visível ignora ANSI. Sem `--wrap` e sem `--max-col-width`, cada célula fica numa linha. `--wrap` limita a coluna de valor à largura do terminal. `--max-col-width` limita a essa largura e também quebra.
 5. Outra linha em branco, e `view::root_block`. Só o primeiro nível. `.git` não entra. Cada item leva `YYYY-MM-DD HH:MM` local. Ordem alfabética sem diferenciar maiúsculas. O grupo com mais itens fica na primeira coluna (`FILES` ou `FOLDERS`). Empate deixa as pastas primeiro. Se faltar um tipo, o outro ocupa a primeira coluna. Com os dois tipos e terminal menor que 70 colunas, os blocos saem um depois do outro, na mesma ordem.
@@ -33,6 +33,7 @@ Na ficha, `agent-note` é o campo `observacao` do arquivo. `user-notes` é a not
 
 ## Textos
 
-- Sem alvo: `No managed repository matches '{alvo}'.`
+- Sem alvo e fora de um repo registrado: `Missing repository.`
+- Sem correspondência: `No managed repository matches '{alvo}'.`
 - Vários: `More than one repository matches '{alvo}':`
 - Git sem remoto: `no remote configured`. Com remoto e sem upstream: `no upstream branch`.

@@ -13,7 +13,7 @@ Não ler a raiz inteira em todo prompt.
 | Scripts | `rules-scripts.md` |
 | Entrega material | `status.md`, `timeline.md` |
 | Mexer no comportamento do programa | O `docs/*_flow.md` da área, e `docs/ia.md` |
-| Spec ativa em `specs/to-do/` | A spec ativa (escopo mandatório) |
+| Spec ativa em `specs/to-do/` ou `specs/doing/` | A spec ativa (escopo mandatório) |
 
 ## Modos de tarefa
 

@@ -1,6 +1,6 @@
 # Abrir — fluxo interno
 
-`repols open` abre um repositório já registrado. O alvo resolve como no `view`: nome, caminho ou pedaço final. Mais de um resultado lista os caminhos e para. Pasta que não existe mais não abre.
+`repols open` abre um repositório já registrado. O alvo resolve como no `view`: nome, caminho ou pedaço final. `.` e `..` viram a pasta atual ou a pasta acima. Sem argumento, dentro da pasta de um repo registrado, abre esse repo com a ferramenta gravada. `repols open <ferramenta>` sem repo, dentro dessa pasta, abre esse repo nessa ferramenta. Mais de um resultado lista os caminhos e para. Pasta que não existe mais não abre.
 
 ## Comandos
 
@@ -8,6 +8,8 @@
 |---|---|
 | `repols open --default <ferramenta>` | Grava a ferramenta no config, campo `opener`. Não abre repo. |
 | `repols open <repo>` | Abre com o `opener` gravado. |
+| `repols open` | Dentro da pasta registrada, abre esse repo com o `opener` gravado. Fora dela, pede o repo. |
+| `repols open <ferramenta>` | Dentro da pasta registrada, abre esse repo nessa ferramenta. Fora dela, o argumento continua sendo o repo. |
 | `repols open <ferramenta> <repo>` | Abre com essa ferramenta só nessa vez. O `opener` fica. |
 | `repols open <ferramenta> --path <executável>` | Grava o executável no campo `opener_paths`. Não abre repo. Um nome que não está na lista também é gravado. |
 

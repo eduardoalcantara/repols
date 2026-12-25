@@ -6,7 +6,7 @@ O arquivo está em [`managed_repo_flow.md`](managed_repo_flow.md). A data, quand
 
 ## Visão geral
 
-`run_init` decide o git e o template. O registro em si é `init_with`. O `scan` chama `init_with` direto e não faz estas perguntas: a pasta que ele acha já tem `.git`.
+`run_init` decide o git e o template. Sem caminho, `init_folder` usa a pasta atual. `.` e `..` viram o caminho absoluto da pasta atual ou da pasta acima. O registro em si é `init_with`. O `scan` chama `init_with` direto e não faz estas perguntas: a pasta que ele acha já tem `.git`.
 
 ### Git
 

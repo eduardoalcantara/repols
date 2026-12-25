@@ -2,9 +2,21 @@
 
 Entrada nova no topo.
 
+## 2026-12-24 — specs implementadas com pendência em doing
+
+As specs 11, 12, 14, 15 e 16 já estavam implementadas e ainda tinham pendência, em geral ensaio manual. Os arquivos foram para `specs/doing/`. `specs/to-do/` ficou sem spec de implementação.
+
+## 2026-12-24 — legenda da lista em duas linhas
+
+A legenda do `list` deixa de caber numa linha só. A primeira linha fica com as siglas de git. A segunda começa em `T template` e segue com `BK backup`. Sem template, a segunda linha começa em `BK backup`.
+
+## 2026-12-24 — pasta atual e alvo `.`
+
+Sem `<repo>`, dentro da pasta de um repo registrado ou de uma subpasta, o comando cabível usa esse repo. `.` e `..` viram o caminho da pasta atual ou da pasta acima e seguem a resolução de caminho. `repols init` sem caminho usa a pasta atual. Fora do registro, cada comando mantém o comportamento anterior sem alvo. A spec 15 continua em `specs/doing/` até o ensaio manual.
+
 ## 2026-12-24 — instalação do executável
 
-Sem `repols.json` ao lado e sem config anterior da plataforma, o `repols` pergunta o local, copia o executável e grava a config. Pasta com `download` ou `document` no nome é recusada. `--install-path` instala sem pergunta. Config anterior em `%APPDATA%\repols\` ou `~/.config/repols/` dispensa a pergunta. A spec 16 continua em `specs/to-do/` até o ensaio manual.
+Sem `repols.json` ao lado e sem config anterior da plataforma, o `repols` pergunta o local, copia o executável e grava a config. Pasta com `download` ou `document` no nome é recusada. `--install-path` instala sem pergunta. Config anterior em `%APPDATA%\repols\` ou `~/.config/repols/` dispensa a pergunta. A spec 16 continua em `specs/doing/` até o ensaio manual.
 
 ## 2026-12-24 — cabeçalho da tabela dos scripts
 
@@ -12,7 +24,7 @@ O cabeçalho da tabela dos scripts passa a ser `Script` e o nome do arquivo. `Ca
 
 ## 2026-12-24 — release sem alvo e spec 15
 
-`repols release` sem repositório, dentro da pasta registrada, usa esse repo. Fora dela, lista os repos cujo script já rodou; se nenhum rodou, configura o caminho; se o caminho já está gravado, mostra a ajuda. A spec 15 descreve o mesmo substituto de `<repo>` para os outros comandos cabíveis e ainda não foi implementada.
+`repols release` sem repositório, dentro da pasta registrada, usa esse repo. Fora dela, lista os repos cujo script já rodou; se nenhum rodou, configura o caminho; se o caminho já está gravado, mostra a ajuda. A spec 15 descreve o mesmo substituto de `<repo>` para os outros comandos cabíveis.
 
 ## 2026-12-24 — release.ps1 do repols
 
