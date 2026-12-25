@@ -18,7 +18,7 @@ A obrigação de manter estes arquivos no mesmo trabalho que muda o comportament
 |---|---|
 | [`saida_flow.md`](saida_flow.md) | Título, linha em branco final, cor |
 | [`lang_flow.md`](lang_flow.md) | Idioma da tela, `en` e `pt-br` |
-| [`bootstrap_flow.md`](bootstrap_flow.md) | Executável solto copia a si mesmo e baixa o template |
+| [`bootstrap_flow.md`](bootstrap_flow.md) | Instalação do executável, pergunta do local e template |
 | [`list_flow.md`](list_flow.md) | `list`: carga, ordem, linha, legenda |
 | [`missing_flow.md`](missing_flow.md) | Caminho registrado que não é mais pasta |
 | [`update_flow.md`](update_flow.md) | Versão do `.managed-repo` e `observacao` |

@@ -116,6 +116,13 @@ s! {
     no_git_templates => NO_GIT_TEMPLATES,
     template_try_later => TEMPLATE_TRY_LATER,
     new_terminal => NEW_TERMINAL,
+    install_where => INSTALL_WHERE,
+    install_user => INSTALL_USER,
+    install_other => INSTALL_OTHER,
+    install_path_prompt => INSTALL_PATH_PROMPT,
+    install_path_required => INSTALL_PATH_REQUIRED,
+    quiet_not_installed => QUIET_NOT_INSTALLED,
+    help_install_path => HELP_INSTALL_PATH,
     not_implemented => NOT_IMPLEMENTED,
     not_versioned => NOT_VERSIONED,
     not_used => NOT_USED,
@@ -380,6 +387,9 @@ fwd!(write_file(path: &str, error: &str) -> String);
 fwd!(remove_dir(path: &str, error: &str) -> String);
 fwd!(git_failed(args: &str) -> String);
 fwd!(copied_to(path: &str) -> String);
+fwd!(install_forbidden(path: &str) -> String);
+fwd!(quiet_path_missing(path: &str) -> String);
+fwd!(add_path_yourself(path: &str) -> String);
 fwd!(config_created(path: &str) -> String);
 fwd!(template_downloaded(path: &str) -> String);
 fwd!(template_download_failed(error: &str) -> String);

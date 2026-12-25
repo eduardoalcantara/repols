@@ -1,14 +1,12 @@
-//! Copia um executável solto para a pasta de config e coloca essa pasta no PATH do usuário.
-//!
-//! Um binário dentro do código-fonte do repols não se instala: o `cargo` do autor
-//! também não tem `repols.json` ao lado.
+//! Instala o executável quando ainda não há `repols.json` ao lado nem config anterior.
 
 use std::fs::{self, OpenOptions};
-use std::io::Write;
+use std::io::{self, IsTerminal, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use crate::config::Config;
+use crate::menu;
 use crate::template::{self, Download};
 use crate::text::{self, en, pt_br};
 
@@ -16,36 +14,179 @@ const CONFIG_FILE: &str = "repols.json";
 const PROFILE_START: &str = "# repols user path start";
 const PROFILE_END: &str = "# repols user path end";
 
-/// Instala quando o executável em uso não tem `repols.json` na mesma pasta.
-/// O binário do `target/` deste repositório não entra aqui.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct InstallDest {
+    pub exe_dir: PathBuf,
+    pub config_path: PathBuf,
+}
+
+/// Instala quando ainda não há config. `--install-path` dispensa a pergunta.
 pub fn install_if_loose() -> Result<(), String> {
+    let quiet = std::env::args().any(|arg| arg == "--quiet");
+    let install_path = install_path_arg();
+    ensure_installed(install_path.as_deref(), quiet)
+}
+
+pub fn ensure_installed(install_path: Option<&str>, quiet: bool) -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|error| both(&en::could_not_copy(&error.to_string()), &pt_br::could_not_copy(&error.to_string())))?;
-    if !loose_exe(&exe) {
+    let platform = Config::platform_path();
+    if already_installed(&exe, &platform) {
+        if quiet && install_path.is_none() {
+            require_process_path(&exe)?;
+        }
         return Ok(());
     }
-    let install_dir = config_install_dir().ok_or_else(|| {
-        both(
-            &en::could_not_copy("the config folder was not found"),
-            &pt_br::could_not_copy("a pasta de configuração não foi encontrada"),
-        )
-    })?;
-    if !can_edit_user_path(&install_dir)? {
-        return Err(denied_message());
+    if let Some(path) = install_path {
+        let dest = dest_for_install_path(path)?;
+        return install_to(&exe, &dest, &platform);
     }
-    let added = add_user_path(&install_dir)?;
-    fs::create_dir_all(&install_dir).map_err(|error| both(&en::could_not_copy(&error.to_string()), &pt_br::could_not_copy(&error.to_string())))?;
-    let dest = install_dir.join(exe_name(&exe));
-    if !same_file(&exe, &dest) {
-        fs::copy(&exe, &dest).map_err(|error| both(&en::could_not_copy(&error.to_string()), &pt_br::could_not_copy(&error.to_string())))?;
+    let interactive = io::stdout().is_terminal() && io::stdin().is_terminal() && !quiet;
+    if !interactive {
+        return Err(quiet_missing_message(&exe));
     }
-    say(&en::copied_to(&dest.display().to_string()), &pt_br::copied_to(&dest.display().to_string()));
-    let config_path = install_dir.join(CONFIG_FILE);
-    if !config_path.is_file() {
-        Config::default().save()?;
-        say(&en::config_created(&config_path.display().to_string()), &pt_br::config_created(&config_path.display().to_string()));
+    let dest = ask_dest()?;
+    install_to(&exe, &dest, &platform)
+}
+
+fn install_path_arg() -> Option<String> {
+    let mut args = std::env::args().skip(1);
+    while let Some(arg) = args.next() {
+        if arg == "--install-path" {
+            return args.next();
+        }
+        if let Some(value) = arg.strip_prefix("--install-path=") {
+            return Some(value.to_string());
+        }
     }
-    if added {
-        say(en::NEW_TERMINAL, pt_br::NEW_TERMINAL);
+    None
+}
+
+fn already_installed(exe: &Path, platform: &Path) -> bool {
+    if exe.parent().map(|dir| dir.join(CONFIG_FILE).is_file()).unwrap_or(false) {
+        return true;
+    }
+    platform.is_file()
+}
+
+fn require_process_path(exe: &Path) -> Result<(), String> {
+    let Some(dir) = exe.parent() else {
+        return Ok(());
+    };
+    if process_path_contains(dir) {
+        return Ok(());
+    }
+    let path = dir.display().to_string();
+    Err(both(&en::quiet_path_missing(&path), &pt_br::quiet_path_missing(&path)))
+}
+
+fn quiet_missing_message(exe: &Path) -> String {
+    if already_installed(exe, &Config::platform_path()) {
+        let path = exe.parent().map(|dir| dir.display().to_string()).unwrap_or_default();
+        both(&en::quiet_path_missing(&path), &pt_br::quiet_path_missing(&path))
+    } else {
+        both(en::QUIET_NOT_INSTALLED, pt_br::QUIET_NOT_INSTALLED)
+    }
+}
+
+fn ask_dest() -> Result<InstallDest, String> {
+    println!();
+    println!("{}", both(en::INSTALL_WHERE, pt_br::INSTALL_WHERE));
+    println!();
+    let actions = [
+        both(en::EXIT, pt_br::EXIT),
+        both(en::INSTALL_USER, pt_br::INSTALL_USER),
+        both(en::INSTALL_OTHER, pt_br::INSTALL_OTHER),
+    ];
+    let labels: Vec<&str> = actions.iter().map(String::as_str).collect();
+    match menu::ask_install(&labels, true)? {
+        menu::InstallChoice::Exit => std::process::exit(0),
+        menu::InstallChoice::User => user_dest(),
+        menu::InstallChoice::Other => {
+            print!("{}", both(en::INSTALL_PATH_PROMPT, pt_br::INSTALL_PATH_PROMPT));
+            let _ = io::stdout().flush();
+            let typed = read_line()?;
+            dest_for_other(typed.trim())
+        }
+    }
+}
+
+fn user_dest() -> Result<InstallDest, String> {
+    if cfg!(windows) {
+        let dir = platform_dir()?;
+        Ok(InstallDest {
+            config_path: dir.join(CONFIG_FILE),
+            exe_dir: dir,
+        })
+    } else {
+        linux_user_dest()
+    }
+}
+
+fn linux_user_dest() -> Result<InstallDest, String> {
+    let exe_dir = linux_user_bin()?;
+    let config_path = platform_dir()?.join(CONFIG_FILE);
+    Ok(InstallDest { exe_dir, config_path })
+}
+
+fn dest_for_install_path(path: &str) -> Result<InstallDest, String> {
+    let expanded = expand_home(path);
+    if !cfg!(windows) {
+        if let (Ok(chosen), Ok(dir)) = (normalize(&expanded), linux_user_bin()) {
+            if let Ok(user_bin) = normalize(&dir) {
+                if chosen == user_bin {
+                    return linux_user_dest();
+                }
+            }
+        }
+    }
+    dest_for_other(&expanded.display().to_string())
+}
+
+fn dest_for_other(path: &str) -> Result<InstallDest, String> {
+    if path.is_empty() {
+        return Err(both(en::INSTALL_PATH_REQUIRED, pt_br::INSTALL_PATH_REQUIRED));
+    }
+    let dir = PathBuf::from(path);
+    if forbidden_folder(&dir) {
+        let shown = dir.display().to_string();
+        return Err(both(&en::install_forbidden(&shown), &pt_br::install_forbidden(&shown)));
+    }
+    Ok(InstallDest {
+        config_path: dir.join(CONFIG_FILE),
+        exe_dir: dir,
+    })
+}
+
+fn install_to(exe: &Path, dest: &InstallDest, platform: &Path) -> Result<(), String> {
+    if forbidden_folder(&dest.exe_dir) {
+        let shown = dest.exe_dir.display().to_string();
+        return Err(both(&en::install_forbidden(&shown), &pt_br::install_forbidden(&shown)));
+    }
+    fs::create_dir_all(&dest.exe_dir).map_err(|error| both(&en::could_not_copy(&error.to_string()), &pt_br::could_not_copy(&error.to_string())))?;
+    if let Some(parent) = dest.config_path.parent() {
+        fs::create_dir_all(parent).map_err(|error| both(&en::could_not_copy(&error.to_string()), &pt_br::could_not_copy(&error.to_string())))?;
+    }
+    let target = dest.exe_dir.join(exe_name(exe));
+    if !same_file(exe, &target) {
+        fs::copy(exe, &target).map_err(|error| both(&en::could_not_copy(&error.to_string()), &pt_br::could_not_copy(&error.to_string())))?;
+    }
+    say(&en::copied_to(&target.display().to_string()), &pt_br::copied_to(&target.display().to_string()));
+    if !dest.config_path.is_file() {
+        if dest.config_path != platform && platform.is_file() {
+            fs::copy(platform, &dest.config_path).map_err(|error| both(&en::could_not_copy(&error.to_string()), &pt_br::could_not_copy(&error.to_string())))?;
+        } else {
+            Config::default().save_to(&dest.config_path)?;
+            say(&en::config_created(&dest.config_path.display().to_string()), &pt_br::config_created(&dest.config_path.display().to_string()));
+        }
+    }
+    Config::set_active_path(dest.config_path.clone());
+    match ensure_user_path(&dest.exe_dir) {
+        Ok(true) => say(en::NEW_TERMINAL, pt_br::NEW_TERMINAL),
+        Ok(false) => {}
+        Err(_) => {
+            let path = dest.exe_dir.display().to_string();
+            say(&en::add_path_yourself(&path), &pt_br::add_path_yourself(&path));
+        }
     }
     offer_template();
     Ok(())
@@ -73,31 +214,71 @@ fn offer_template() {
     }
 }
 
-/// `true` quando este executável deve se instalar.
-pub(crate) fn loose_exe(exe: &Path) -> bool {
-    if repols_source(exe) {
+/// `true` quando o nome da pasta, sem caixa, contém `download` ou `document`.
+pub(crate) fn forbidden_folder(dir: &Path) -> bool {
+    let Some(name) = dir.file_name().and_then(|name| name.to_str()) else {
         return false;
+    };
+    let lower = name.to_ascii_lowercase();
+    lower.contains("download") || lower.contains("document")
+}
+
+pub(crate) fn process_path_contains(dir: &Path) -> bool {
+    let Some(path) = std::env::var_os("PATH") else {
+        return false;
+    };
+    let sep = if cfg!(windows) { ';' } else { ':' };
+    std::env::split_paths(&path).any(|entry| same_dir(&entry, dir))
+        || path.to_string_lossy().split(sep).any(|entry| !entry.is_empty() && same_dir(Path::new(entry), dir))
+}
+
+fn same_dir(left: &Path, right: &Path) -> bool {
+    if left == right {
+        return true;
     }
-    match exe.parent() {
-        Some(dir) => !dir.join(CONFIG_FILE).is_file(),
-        None => false,
+    match (normalize(left), normalize(right)) {
+        (Ok(left), Ok(right)) => left == right,
+        _ => {
+            let left = left.to_string_lossy();
+            let right = right.to_string_lossy();
+            if cfg!(windows) {
+                left.trim_end_matches(['\\', '/']).eq_ignore_ascii_case(right.trim_end_matches(['\\', '/']))
+            } else {
+                left.trim_end_matches('/') == right.trim_end_matches('/')
+            }
+        }
     }
 }
 
-fn repols_source(exe: &Path) -> bool {
-    let mut dir = exe.parent();
-    while let Some(current) = dir {
-        let cargo = current.join("Cargo.toml");
-        if cargo.is_file() {
-            if let Ok(text) = fs::read_to_string(&cargo) {
-                if text.lines().any(|line| line.trim() == "name = \"repols\"") {
-                    return true;
-                }
-            }
+fn normalize(path: &Path) -> Result<PathBuf, ()> {
+    fs::canonicalize(path).map(crate::config::plain_path).map_err(|_| ())
+}
+
+fn expand_home(path: &str) -> PathBuf {
+    if let Some(rest) = path.strip_prefix("~/").or_else(|| path.strip_prefix("~\\")) {
+        if let Some(home) = dirs::home_dir() {
+            return home.join(rest);
         }
-        dir = current.parent();
     }
-    false
+    if path == "~" {
+        if let Some(home) = dirs::home_dir() {
+            return home;
+        }
+    }
+    PathBuf::from(path)
+}
+
+fn platform_dir() -> Result<PathBuf, String> {
+    Config::platform_path()
+        .parent()
+        .map(Path::to_path_buf)
+        .ok_or_else(|| both(&en::could_not_copy("the config folder was not found"), &pt_br::could_not_copy("a pasta de configuração não foi encontrada")))
+}
+
+fn linux_user_bin() -> Result<PathBuf, String> {
+    dirs::home_dir()
+        .map(|home| home.join(".local").join("bin"))
+        .ok_or_else(|| both(&en::could_not_copy("the user folder was not found"), &pt_br::could_not_copy("a pasta do usuário não foi encontrada")))
 }
 
 fn exe_name(exe: &Path) -> std::ffi::OsString {
@@ -110,10 +291,6 @@ fn exe_name(exe: &Path) -> std::ffi::OsString {
     })
 }
 
-fn config_install_dir() -> Option<PathBuf> {
-    Some(dirs::config_dir()?.join("repols"))
-}
-
 fn same_file(left: &Path, right: &Path) -> bool {
     if left == right {
         return true;
@@ -122,6 +299,12 @@ fn same_file(left: &Path, right: &Path) -> bool {
         (Ok(left), Ok(right)) => left == right,
         _ => false,
     }
+}
+
+fn read_line() -> Result<String, String> {
+    let mut line = String::new();
+    io::stdin().read_line(&mut line).map_err(|error| both(&en::could_not_copy(&error.to_string()), &pt_br::could_not_copy(&error.to_string())))?;
+    Ok(line)
 }
 
 fn say(en: &str, pt: &str) {
@@ -137,14 +320,6 @@ fn denied_message() -> String {
         both(en::PATH_DENIED_WINDOWS, pt_br::PATH_DENIED_WINDOWS)
     } else {
         both(en::PATH_DENIED_LINUX, pt_br::PATH_DENIED_LINUX)
-    }
-}
-
-fn can_edit_user_path(install_dir: &Path) -> Result<bool, String> {
-    if cfg!(windows) {
-        can_edit_windows_path(install_dir)
-    } else {
-        Ok(can_edit_profile())
     }
 }
 
@@ -196,6 +371,9 @@ fn profile_path() -> Option<PathBuf> {
 }
 
 fn add_profile_path(install_dir: &Path) -> Result<bool, String> {
+    if !can_edit_profile() {
+        return Err(denied_message());
+    }
     let Some(profile) = profile_path() else {
         return Err(denied_message());
     };
@@ -249,24 +427,9 @@ foreach ($entry in ($cur -split ';')) {
 }
 Write-Output 'ABSENT'
 "#;
-    let output = Command::new("powershell")
-        .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "-"])
-        .env("REPOLS_INSTALL_DIR", dir)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .and_then(|mut child| {
-            if let Some(stdin) = child.stdin.as_mut() {
-                stdin.write_all(script.as_bytes())?;
-            }
-            child.wait_with_output()
-        });
-    match output {
-        Ok(output) if output.status.success() => {
-            String::from_utf8_lossy(&output.stdout).lines().any(|line| line.trim() == "PRESENT")
-        }
-        _ => false,
+    match run_windows_script(script, dir, None) {
+        Ok(text) => text.lines().any(|line| line.trim() == "PRESENT"),
+        Err(_) => false,
     }
 }
 
@@ -279,13 +442,6 @@ fn profile_contains(dir: &Path) -> bool {
     };
     let export = format!("export PATH=\"{}:$PATH\"", dir.display());
     existing.lines().any(|line| line.trim() == export)
-}
-
-fn can_edit_windows_path(install_dir: &Path) -> Result<bool, String> {
-    match windows_path_script(install_dir, false)? {
-        WindowsPath::Denied => Ok(false),
-        WindowsPath::Present | WindowsPath::Added => Ok(true),
-    }
 }
 
 fn add_windows_path(install_dir: &Path) -> Result<bool, String> {
@@ -320,6 +476,7 @@ if (-not $key) {
 }
 $key.Close()
 if ($write -ne '1') {
+  if ([Environment]::GetEnvironmentVariable('Path', 'User')) { }
   Write-Output 'PRESENT'
   exit 0
 }
@@ -340,34 +497,36 @@ try {
   Write-Output 'DENIED'
 }
 "#;
-    let output = Command::new("powershell")
-        .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "-"])
-        .env("REPOLS_INSTALL_DIR", install_dir)
-        .env("REPOLS_PATH_WRITE", write_flag)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .and_then(|mut child| {
-            if let Some(stdin) = child.stdin.as_mut() {
-                stdin.write_all(script.as_bytes())?;
-            }
-            child.wait_with_output()
-        });
-    let output = match output {
-        Ok(output) => output,
-        Err(_) => return Ok(WindowsPath::Denied),
-    };
-    if !output.status.success() {
-        return Ok(WindowsPath::Denied);
-    }
-    let text = String::from_utf8_lossy(&output.stdout);
+    let text = run_windows_script(script, install_dir, Some(write_flag)).unwrap_or_default();
     let token = text.lines().map(str::trim).find(|line| !line.is_empty()).unwrap_or("");
     Ok(match token {
         "ADDED" => WindowsPath::Added,
         "PRESENT" => WindowsPath::Present,
         _ => WindowsPath::Denied,
     })
+}
+
+fn run_windows_script(script: &str, dir: &Path, write: Option<&str>) -> Result<String, String> {
+    let file = std::env::temp_dir().join(format!("repols-path-{}.ps1", std::process::id()));
+    fs::write(&file, script).map_err(|error| error.to_string())?;
+    let mut command = Command::new("powershell");
+    command
+        .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
+        .arg(&file)
+        .env("REPOLS_INSTALL_DIR", dir)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    if let Some(write) = write {
+        command.env("REPOLS_PATH_WRITE", write);
+    }
+    let output = command.output();
+    let _ = fs::remove_file(&file);
+    let output = output.map_err(|error| error.to_string())?;
+    if !output.status.success() {
+        return Err(String::from_utf8_lossy(&output.stderr).into_owned());
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
 /// Baixa o template padrão quando `repols template` não acha a pasta.
@@ -402,24 +561,56 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_loose_exe_installs_and_a_source_build_does_not() {
+    fn forbidden_folder_matches_download_and_document_in_any_case() {
+        assert!(forbidden_folder(Path::new(r"C:\Users\ana\Downloads")));
+        assert!(forbidden_folder(Path::new(r"C:\Users\ana\downloads")));
+        assert!(forbidden_folder(Path::new("/home/ana/My Documents")));
+        assert!(forbidden_folder(Path::new("/tmp/download-old")));
+        assert!(forbidden_folder(Path::new("/tmp/DOCUMENT")));
+        assert!(!forbidden_folder(Path::new(r"R:\cli")));
+        assert!(!forbidden_folder(Path::new("/home/ana/.local/bin")));
+    }
+
+    #[test]
+    fn previous_platform_config_counts_as_installed() {
         let root = tempfile::tempdir().unwrap();
-        let loose = root.path().join("Downloads");
-        fs::create_dir_all(&loose).unwrap();
-        let loose_exe = loose.join("repols.exe");
-        fs::write(&loose_exe, b"exe").unwrap();
-        assert!(loose_exe.is_file());
-        assert!(super::loose_exe(&loose_exe));
+        let exe_dir = root.path().join("cli");
+        fs::create_dir_all(&exe_dir).unwrap();
+        let exe = exe_dir.join("repols.exe");
+        fs::write(&exe, b"exe").unwrap();
+        let platform = root.path().join("platform").join(CONFIG_FILE);
+        fs::create_dir_all(platform.parent().unwrap()).unwrap();
+        assert!(!already_installed(&exe, &platform));
+        fs::write(&platform, b"{}\n").unwrap();
+        assert!(already_installed(&exe, &platform));
+        fs::write(exe_dir.join(CONFIG_FILE), b"{}\n").unwrap();
+        assert!(already_installed(&exe, &platform));
+    }
 
-        fs::write(loose.join(CONFIG_FILE), b"{}").unwrap();
-        assert!(!super::loose_exe(&loose_exe));
+    #[test]
+    fn other_path_installs_together() {
+        let dest = dest_for_other(r"R:\cli").unwrap();
+        assert_eq!(dest.exe_dir, PathBuf::from(r"R:\cli"));
+        assert_eq!(dest.config_path, PathBuf::from(r"R:\cli").join(CONFIG_FILE));
+        assert!(dest_for_other(r"C:\Users\ana\Downloads").is_err());
+    }
 
-        let source = root.path().join("core");
-        fs::create_dir_all(source.join("target").join("release")).unwrap();
-        fs::write(source.join("Cargo.toml"), "name = \"repols\"\n").unwrap();
-        let built = source.join("target").join("release").join("repols.exe");
-        fs::write(&built, b"exe").unwrap();
-        assert!(!super::loose_exe(&built));
+    #[test]
+    fn install_copies_exe_and_writes_config_beside_it() {
+        let root = tempfile::tempdir().unwrap();
+        let source = root.path().join("from");
+        fs::create_dir_all(&source).unwrap();
+        let exe = source.join(if cfg!(windows) { "repols.exe" } else { "repols" });
+        fs::write(&exe, b"exe").unwrap();
+        let dest_dir = root.path().join("cli");
+        let dest = InstallDest {
+            exe_dir: dest_dir.clone(),
+            config_path: dest_dir.join(CONFIG_FILE),
+        };
+        let platform = root.path().join("platform").join(CONFIG_FILE);
+        install_files(&exe, &dest, &platform).unwrap();
+        assert!(dest_dir.join(exe.file_name().unwrap()).is_file());
+        assert!(dest.config_path.is_file());
     }
 
     #[test]
@@ -429,4 +620,25 @@ mod tests {
         assert!(first.contains("export PATH=\"C:\\Users\\ana\\AppData\\Roaming\\repols:$PATH\""));
         assert!(profile_with_dir(&first, r"C:\Users\ana\AppData\Roaming\repols").is_none());
     }
+}
+
+/// Copia o executável e grava a config, sem PATH e sem template. Os testes usam isto.
+#[cfg(test)]
+fn install_files(exe: &Path, dest: &InstallDest, platform: &Path) -> Result<(), String> {
+    fs::create_dir_all(&dest.exe_dir).map_err(|error| error.to_string())?;
+    if let Some(parent) = dest.config_path.parent() {
+        fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+    }
+    let target = dest.exe_dir.join(exe_name(exe));
+    if !same_file(exe, &target) {
+        fs::copy(exe, &target).map_err(|error| error.to_string())?;
+    }
+    if !dest.config_path.is_file() {
+        if dest.config_path != platform && platform.is_file() {
+            fs::copy(platform, &dest.config_path).map_err(|error| error.to_string())?;
+        } else {
+            Config::default().save_to(&dest.config_path)?;
+        }
+    }
+    Ok(())
 }

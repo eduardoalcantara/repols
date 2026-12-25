@@ -26,6 +26,9 @@ pub struct Cli {
     /// Prints without color. The bars show their width with |.
     #[arg(long, global = true)]
     pub no_color: bool,
+    /// Installs repols into this folder without asking.
+    #[arg(long, global = true, value_name = "PATH")]
+    pub install_path: Option<String>,
     #[command(subcommand)]
     pub command: Option<Command>,
 }
@@ -461,6 +464,7 @@ fn ask_and_save_lang(config: &mut Config, color: bool) -> Result<Option<crate::t
 fn localized_command() -> clap::Command {
     let mut cmd = Cli::command().about(crate::text::about());
     cmd = cmd.mut_arg("no_color", |arg| arg.help(crate::text::help_no_color()));
+    cmd = cmd.mut_arg("install_path", |arg| arg.help(crate::text::help_install_path()));
     cmd = help_sub(cmd, "list", crate::text::help_list(), &[
         ("fetch", crate::text::help_fetch()),
         ("sort", crate::text::help_sort()),
@@ -1883,6 +1887,13 @@ mod tests {
         crate::text::set_lang(crate::text::Lang::En);
         assert!(help.contains("Lista os repositórios gerenciados."));
         assert!(help.contains("Define o idioma do repols."));
+    }
+
+    #[test]
+    fn install_path_parses() {
+        let cli = Cli::try_parse_from(["repols", "--install-path", r"R:\cli"]).unwrap();
+        assert_eq!(cli.install_path.as_deref(), Some(r"R:\cli"));
+        assert!(cli.command.is_none());
     }
 
     #[test]

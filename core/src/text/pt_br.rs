@@ -41,6 +41,13 @@ pub const PATH_DENIED_LINUX: &str = "o repols não pode alterar o PATH do usuár
 pub const NO_GIT_TEMPLATES: &str = "o git não foi encontrado, então o repols ainda não pode instalar templates nos seus repositórios.";
 pub const TEMPLATE_TRY_LATER: &str = "Mais tarde, `repols template` verifica de novo a pasta do template e baixa quando o git estiver disponível.";
 pub const NEW_TERMINAL: &str = "Abra um terminal novo para usar o comando `repols`.";
+pub const INSTALL_WHERE: &str = "Você deseja instalar o repols em qual local?";
+pub const INSTALL_USER: &str = "Pasta do usuário";
+pub const INSTALL_OTHER: &str = "Outra pasta";
+pub const INSTALL_PATH_PROMPT: &str = "Caminho da instalação: ";
+pub const INSTALL_PATH_REQUIRED: &str = "O caminho da instalação é obrigatório.";
+pub const QUIET_NOT_INSTALLED: &str = "o repols não está instalado. Use --install-path.";
+pub const HELP_INSTALL_PATH: &str = "Instala o repols nesta pasta sem perguntar.";
 pub const NOT_IMPLEMENTED: &str = "(não implementado)";
 pub const NOT_VERSIONED: &str = "sem versão (parece o template)";
 pub const NOT_USED: &str = "não usa";
@@ -554,6 +561,18 @@ pub fn git_failed(args: &str) -> String {
 
 pub fn copied_to(path: &str) -> String {
     format!("o repols foi copiado para {path}.")
+}
+
+pub fn install_forbidden(path: &str) -> String {
+    format!("{path} não pode receber a instalação do repols.")
+}
+
+pub fn quiet_path_missing(path: &str) -> String {
+    format!("{path} não está no PATH. Use --install-path.")
+}
+
+pub fn add_path_yourself(path: &str) -> String {
+    format!("Coloque {path} no seu PATH.")
 }
 
 pub fn config_created(path: &str) -> String {

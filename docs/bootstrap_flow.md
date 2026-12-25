@@ -1,4 +1,4 @@
-# BOOTSTRAP_FLOW — executável solto
+# BOOTSTRAP_FLOW — instalação do executável
 
 ## Relação
 
@@ -6,10 +6,14 @@ O idioma ainda não foi escolhido, então cada aviso sai nas duas línguas, como
 
 ## Visão geral
 
-1. Vale quando o executável em uso não tem `repols.json` na mesma pasta. É o caso de um `repols.exe` aberto em `Downloads`.
-2. Não vale para o binário compilado dentro deste repositório. O `target/` fica debaixo do `Cargo.toml` com `name = "repols"`, e esse executável segue direto para o comando.
-3. O repols tenta alterar o PATH do usuário. No Windows isso é a variável de ambiente do usuário. No Linux, um bloco em `~/.profile`. Se essa gravação não for permitida, o programa para e pede para executar de novo como administrador, no Windows, ou com `sudo`, no Linux. Nada é copiado antes disso.
-4. Com permissão, copia o executável para a pasta da config: `%APPDATA%\repols\` no Windows e `~/.config/repols/` no Linux. Cria `repols.json` nessa pasta quando ele ainda não existe. Um arquivo que já tenha repositórios registrados permanece.
-5. Se o git estiver no PATH e a pasta padrão do template ainda não existir, clona `https://github.com/eduardoalcantara/repols-template.git`. Sem git, avisa que os templates ainda não podem ser instalados nos repositórios e que `repols template` tenta de novo.
-6. `repols template`, quando não há pasta de template e a config não aponta outra, repete essa verificação: baixa se o git existir, ou avisa e para se não existir.
-7. A pasta entra no PATH do usuário. Um terminal já aberto continua com o PATH antigo. O aviso pede um terminal novo quando a pasta foi acrescentada agora.
+1. `cli::run` chama `bootstrap::install_if_loose` antes do comando. `Config::path` lê `repols.json` ao lado do executável. Sem esse arquivo, usa `%APPDATA%\repols\repols.json` no Windows ou `~/.config/repols/repols.json` no Linux, quando o arquivo existe.
+2. Se a config ao lado ou a config anterior da plataforma existir, a instalação já foi feita. O programa segue. `--quiet` ainda exige que a pasta do executável esteja no PATH do processo.
+3. Sem as duas configs, o terminal pergunta `Where do you want to install repols? / Você deseja instalar o repols em qual local?`. O menu é `Exit / Sair`, `User folder / Pasta do usuário`, `Other folder / Outra pasta`. Esc sai.
+4. Pasta cujo nome, sem caixa, contém `download` ou `document` não recebe instalação. `Downloads`, `My Documents` e `download-old` entram.
+5. Windows, pasta do usuário: `%APPDATA%\repols\`, executável e config juntos. Linux, pasta do usuário: executável em `~/.local/bin`, config em `~/.config/repols/`. Outra pasta pede o caminho absoluto e instala junto.
+6. `--install-path <pasta>` instala sem pergunta. No Linux, `~/.local/bin` instala separado. Qualquer outro caminho instala junto.
+7. `--quiet` sem `--install-path`, sem instalação, para e pede `--install-path`. Sem terminal, vale o mesmo.
+8. O binário compilado dentro deste repositório também se copia.
+9. A pasta do executável entra no PATH do usuário se ainda não estiver. No Windows o script vai para um arquivo temporário e o PowerShell roda com `-File`. Falha na gravação pede para o usuário colocar a pasta no PATH e segue.
+10. Se o git estiver no PATH e a pasta padrão do template ainda não existir, clona `https://github.com/eduardoalcantara/repols-template.git`. Sem git, avisa que os templates ainda não podem ser instalados e que `repols template` tenta de novo.
+11. `repols template`, quando não há pasta de template e a config não aponta outra, repete essa verificação.

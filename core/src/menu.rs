@@ -495,6 +495,26 @@ pub fn ask_template(actions: &[&str], color: bool) -> Result<TemplateChoice, Str
     Ok(template_choice(action, entered))
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InstallChoice {
+    Exit,
+    User,
+    Other,
+}
+
+/// Menu da instalação: Sair, pasta do usuário, outra pasta. Esc sai.
+pub fn ask_install(actions: &[&str], color: bool) -> Result<InstallChoice, String> {
+    let (action, entered) = ask_index(actions, color)?;
+    if !entered {
+        return Ok(InstallChoice::Exit);
+    }
+    Ok(match action {
+        1 => InstallChoice::User,
+        2 => InstallChoice::Other,
+        _ => InstallChoice::Exit,
+    })
+}
+
 fn ask_index(actions: &[&str], color: bool) -> Result<(usize, bool), String> {
     let mut ui = Ui::enter(color)?;
     let mut action = 0usize;

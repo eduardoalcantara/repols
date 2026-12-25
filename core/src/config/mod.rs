@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 
@@ -84,9 +85,42 @@ impl Default for Config {
     }
 }
 
+static ACTIVE_PATH: Mutex<Option<PathBuf>> = Mutex::new(None);
+
 impl Config {
-    pub fn path() -> PathBuf {
+    /// Config da plataforma: `%APPDATA%\repols\repols.json` ou `~/.config/repols/repols.json`.
+    pub fn platform_path() -> PathBuf {
         config_dir().join("repols").join("repols.json")
+    }
+
+    /// Depois da instalação, o restante da execução lê este arquivo.
+    pub fn set_active_path(path: PathBuf) {
+        if let Ok(mut slot) = ACTIVE_PATH.lock() {
+            *slot = Some(path);
+        }
+    }
+
+    pub fn path() -> PathBuf {
+        if let Ok(slot) = ACTIVE_PATH.lock() {
+            if let Some(path) = slot.as_ref() {
+                return path.clone();
+            }
+        }
+        let exe = std::env::current_exe().ok();
+        Self::resolve_path(exe.as_deref(), &Self::platform_path())
+    }
+
+    /// `repols.json` ao lado do executável; senão a config da plataforma, se o arquivo existir; senão a da plataforma.
+    pub fn resolve_path(exe: Option<&Path>, platform: &Path) -> PathBuf {
+        if let Some(beside) = exe.and_then(|exe| exe.parent()).map(|dir| dir.join("repols.json")) {
+            if beside.is_file() {
+                return beside;
+            }
+        }
+        if platform.is_file() {
+            return platform.to_path_buf();
+        }
+        platform.to_path_buf()
     }
 
     pub fn load() -> Result<Self, String> {
@@ -381,12 +415,36 @@ mod tests {
 
     #[test]
     fn path_ends_at_repols_json() {
-        let path = Config::path();
+        let path = Config::platform_path();
         assert_eq!(path.file_name().and_then(|n| n.to_str()), Some("repols.json"));
         assert_eq!(
             path.parent().and_then(|p| p.file_name()).and_then(|n| n.to_str()),
             Some("repols")
         );
+    }
+
+    #[test]
+    fn beside_exe_wins_over_platform_config() {
+        let dir = tempfile::tempdir().unwrap();
+        let exe = dir.path().join("repols.exe");
+        fs::write(&exe, b"exe").unwrap();
+        let beside = dir.path().join("repols.json");
+        fs::write(&beside, b"{}\n").unwrap();
+        let platform = dir.path().join("platform").join("repols.json");
+        fs::create_dir_all(platform.parent().unwrap()).unwrap();
+        fs::write(&platform, b"{}\n").unwrap();
+        assert_eq!(Config::resolve_path(Some(&exe), &platform), beside);
+    }
+
+    #[test]
+    fn platform_config_is_used_when_exe_has_no_json() {
+        let dir = tempfile::tempdir().unwrap();
+        let exe = dir.path().join("repols.exe");
+        fs::write(&exe, b"exe").unwrap();
+        let platform = dir.path().join("platform").join("repols.json");
+        fs::create_dir_all(platform.parent().unwrap()).unwrap();
+        fs::write(&platform, b"{}\n").unwrap();
+        assert_eq!(Config::resolve_path(Some(&exe), &platform), platform);
     }
 
     #[test]

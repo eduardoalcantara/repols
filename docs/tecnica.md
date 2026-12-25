@@ -8,7 +8,7 @@ Não há `chrono`. Data local no Windows usa `GetLocalTime` ou `FileTime`. Git �
 
 | Módulo | Fluxo | Papel |
 |---|---|---|
-| `bootstrap` | [`bootstrap_flow.md`](bootstrap_flow.md) | Executável sem `repols.json` ao lado copia-se para a pasta da config, ajusta o PATH e baixa o template |
+| `bootstrap` | [`bootstrap_flow.md`](bootstrap_flow.md) | Sem `repols.json` ao lado e sem config anterior, pergunta o local, copia o executável, ajusta o PATH e baixa o template |
 | `cli` | todos | Comandos, perguntas do fim do `list`, do `scan` e do `view`, linha em branco |
 | `main` | [`saida_flow.md`](saida_flow.md) | `FAIL` e a linha em branco quando a saída não é terminal |
 | `render` | [`list_flow.md`](list_flow.md) | Linha, barras, legenda, pontos de espera, título |
@@ -22,7 +22,7 @@ Não há `chrono`. Data local no Windows usa `GetLocalTime` ou `FileTime`. Git �
 | `release` | [`release_flow.md`](release_flow.md) | Garante a pasta comum, executa o script de release do repo com `--local-dest` e registra o repo em `released` |
 | `template` | [`template_flow.md`](template_flow.md) | Template em uso, detecção, entrega, recusa, pull e `path` |
 | `collect` | [`list_flow.md`](list_flow.md) | Monta `ManagedRepo`; `not_found` para pasta ausente |
-| `config` | [`missing_flow.md`](missing_flow.md) | `repols.json`, `missing()`, a nota do usuário, o backup, o arquivo e `released` |
+| `config` | [`missing_flow.md`](missing_flow.md) | `repols.json` ao lado do executável ou na pasta da plataforma, `missing()`, a nota do usuário, o backup, o arquivo e `released` |
 | `managed` | [`managed_repo_flow.md`](managed_repo_flow.md) | Leitura, criação, `replace_rules`, `update_note` |
 | `update` | [`update_flow.md`](update_flow.md) | Plano e `apply` do comando `update` |
 | `init` | [`init_flow.md`](init_flow.md) | Cria o arquivo, data inicial, registro |

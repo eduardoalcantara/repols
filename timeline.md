@@ -2,6 +2,10 @@
 
 Entrada nova no topo.
 
+## 2026-12-24 — instalação do executável
+
+Sem `repols.json` ao lado e sem config anterior da plataforma, o `repols` pergunta o local, copia o executável e grava a config. Pasta com `download` ou `document` no nome é recusada. `--install-path` instala sem pergunta. Config anterior em `%APPDATA%\repols\` ou `~/.config/repols/` dispensa a pergunta. A spec 16 continua em `specs/to-do/` até o ensaio manual.
+
 ## 2026-12-24 — cabeçalho da tabela dos scripts
 
 O cabeçalho da tabela dos scripts passa a ser `Script` e o nome do arquivo. `Campo` e `Valor` saem. A linha `Função` continua abaixo. A regra muda em `rules-scripts.md` e no template. O template passa a `1.4.0`.
