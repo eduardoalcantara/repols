@@ -36,6 +36,7 @@ Subpastas opcionais (quando fizer sentido): `automation/`, `maintenance/`, `boot
 
 | Script | Função |
 |---|---|
+| `release.ps1` / `release.sh` | Release local. `repols release` chama com `--local-dest`. O esqueleto falha até o repo preencher as regras. |
 | _(preencher ao criar o produto)_ | |
 
 ## Wrappers na raiz (opcional)

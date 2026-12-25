@@ -27,7 +27,7 @@ Se `AGENTS.md` ainda tiver a seção "Gatilho — sair do modo template", execut
 2. Ler só o necessário (tabela acima).
 3. Executar só o escopo confirmado (sem refactor espontâneo).
 4. Validar ou declarar limitação. Não executar `scripts/validation/validate-structure.ps1` nem `scripts/validation/validate-structure.sh`, salvo pedido explícito do usuário.
-5. Atualizar `status.md` / `timeline.md` se material. Se o comportamento de uma área mudou, atualizar o `docs/*_flow.md` dessa área e o guia do público afetado, como manda `rules.md`.
+5. Atualizar `status.md` / `timeline.md` se material. Se o comportamento de uma área mudou, atualizar o `docs/*_flow.md` dessa área e o guia do público afetado, como manda `rules.md`. Se o usuário pediu um relatório, grave o arquivo em `reports/` antes da resposta. O chat informa o caminho. A resposta no chat não substitui o arquivo.
 6. Ao fim do turno, gravar no CCIA deste chat o prompt literal e a resposta final literal. Não resumir, não inventar e não reconstituir o diálogo depois. Commit+Push exclusivo não grava.
 7. Responder com dados mínimos + DoD.
 

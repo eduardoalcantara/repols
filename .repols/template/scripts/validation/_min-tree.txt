@@ -44,6 +44,8 @@ resources/readme.md
 resources/downloads/.gitkeep
 core/readme.md
 core/scripts/readme.md
+core/scripts/release.ps1
+core/scripts/release.sh
 
 docs/
 ideas/

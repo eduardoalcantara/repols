@@ -1,5 +1,23 @@
 # template-changes.md
 
+## 1.4.0 — 2026-12-24
+
+- **Versão:** 1.4.0
+- **Data:** 2026-12-24
+- **O que mudou:** o cabeçalho da tabela dos scripts passa a ser `Script` e o nome do arquivo. As colunas `Campo` e `Valor` saem. A linha `Função` continua abaixo.
+- **Por quê:** `Script` e o nome do arquivo já eram a primeira linha do corpo. O `table-cli` trata a primeira linha do Markdown como cabeçalho da tabela.
+- **Arquivos afetados:** `rules-scripts.md`, `AGENTS.md`.
+- **O que a IA do repo alvo deve fazer:** em `rules-scripts.md`, trocar a identificação para o cabeçalho `Script` e o nome do arquivo, com a linha `Função` abaixo. Nos scripts que desenham a tabela, a primeira linha do Markdown passa a ser `| Script | <nome do arquivo> |`. Mostrar o que vai mudar e aplicar só depois de um sim.
+
+## 1.3.0 — 2026-12-24
+
+- **Versão:** 1.3.0
+- **Data:** 2026-12-24
+- **O que mudou:** o template entrega `core/scripts/release.ps1` e `core/scripts/release.sh`. `repols release` chama o script da plataforma com `--local-dest`.
+- **Por quê:** cada repo define o próprio release. O esqueleto falha até o repo preencher as regras.
+- **Arquivos afetados:** `core/scripts/release.ps1`, `core/scripts/release.sh`, `core/scripts/readme.md`, `scripts/validation/min-tree.txt`.
+- **O que a IA do repo alvo deve fazer:** copiar os dois scripts, tirando o `_` do nome. Preencher as regras de release deste produto. O script aceita `--local-dest` e `--quiet`. Pode ignorar `--local-dest` quando o produto não copia nada para essa pasta. Sai 0 no sucesso. Mostrar o que vai mudar e aplicar só depois de um sim.
+
 ## 1.2.0 — 2026-12-15
 
 - **Versão:** 1.2.0

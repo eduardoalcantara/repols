@@ -21,7 +21,7 @@ No início da execução interativa, o script pode limpar a tela (`clear` no bas
 
 No início, texto puro, sem cor e sem bordas: nome do script e propósito. Sem tabela, sem ciano e sem linhas de desenho.
 
-No início do projeto derivado, a IA pergunta uma vez se os scripts usam o `table-cli` e oferece `https://github.com/eduardoalcantara/table-cli.git`. Sim: a identificação passa a ser a tabela `Campo`/`Valor` e `Script`/`Função`, gerada com `table-cli --format md --style single --no-color --align left --width auto`. Sem o binário no `PATH`, o script termina em `FAIL`. Não: o cabeçalho permanece em texto puro. Não perguntar de novo. A saída do modo template não apaga esta regra.
+No início do projeto derivado, a IA pergunta uma vez se os scripts usam o `table-cli` e oferece `https://github.com/eduardoalcantara/table-cli.git`. Sim: a identificação passa a ser a tabela com o cabeçalho `Script` e o nome do arquivo, e a linha `Função` abaixo, gerada com `table-cli --format md --style single --no-color --align left --width auto`. Sem o binário no `PATH`, o script termina em `FAIL`. Não: o cabeçalho permanece em texto puro. Não perguntar de novo. A saída do modo template não apaga esta regra.
 
 ## Modos ativo e passivo
 

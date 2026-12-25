@@ -4,7 +4,7 @@ Pendências e estado deste repositório.
 
 ## Última atualização
 
-2026-12-24
+2026-12-25
 
 ## Resumo do estado atual
 
@@ -36,6 +36,7 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas concluídas
 
+- 2026-12-25: o template 1.4.0 foi aplicado neste repo. `spec-root.md`, `setup.md`, `flow.md` e `reports/readme.md` passam a gravar o CCIA literal e o relatório pedido em `reports/`. `core/scripts/release.sh` compila o `repols` e copia o binário para `--local-dest`. A árvore mínima inclui os dois scripts de release. `specs/optional/` continua de fora.
 - 2026-12-24: a legenda do `list` passa a duas linhas. A primeira fica com as siglas de git. A segunda começa em `T template` e segue com `BK backup`.
 - 2026-12-24: specs 11, 12, 14, 15 e 16, já implementadas e ainda com pendência, foram para `specs/doing/`.
 - 2026-12-24: spec 15 implementada em `specs/doing/spec-15-repo-da-pasta-atual.md`. Sem `<repo>`, dentro da pasta registrada, o comando cabível usa esse repo. `.` e `..` viram a pasta atual ou a pasta acima. `repols init` sem caminho usa a pasta atual. `cargo test --offline`: 177 testes. A spec continua em `doing` até o ensaio manual.

@@ -26,19 +26,19 @@ Compatibility rules for repols.
 """
 
 [data]
-updated_at = "2026-12-24T23:38:00-03:00"
-prompt = "faça commits, depois, analise a nova estrutura para se adaptar as regras template versionado do repols."
+updated_at = "2026-12-25T00:17:18-03:00"
+prompt = "commit"
 llm = "Grok 4.7"
-started_at = "2026-12-24T23:33:00-03:00"
-finished_at = ""
-duration = ""
+started_at = "2026-12-25T00:17:00-03:00"
+finished_at = "2026-12-25T00:17:18-03:00"
+duration = "1 min"
 container = "specs"
 custom_status = ""
 stack = "rust"
 description = "visão global dos repositórios locais"
 observacao = ""
-template_version = ""
-implemented = false
-implemented_version = ""
+template_version = "1.4.0"
+implemented = true
+implemented_version = "0.5.0"
 
 [data.extra]

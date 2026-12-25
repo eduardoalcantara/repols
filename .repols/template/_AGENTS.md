@@ -82,7 +82,7 @@ Se ela já não existir, pergunte uma vez. Atenda o pedido do usuário mesmo ass
 Sim:
 
 - Apague só esta seção.
-- Em `rules-scripts.md`, a identificação passa a exigir a tabela `Campo`/`Valor` e `Script`/`Função`, com `table-cli --format md --style single --no-color --align left --width auto`. Sem o binário no `PATH`, o script termina em `FAIL`.
+- Em `rules-scripts.md`, a identificação passa a exigir a tabela com o cabeçalho `Script` e o nome do arquivo, e a linha `Função` abaixo, com `table-cli --format md --style single --no-color --align left --width auto`. Sem o binário no `PATH`, o script termina em `FAIL`.
 
 Não:
 

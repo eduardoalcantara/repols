@@ -2,6 +2,10 @@
 
 Entrada nova no topo.
 
+## 2026-12-25 — template 1.4.0 aplicado neste repo
+
+O template instalado passou a 1.4.0 e foi reentregue em `.repols/template/`. A adaptação conservou o `AGENTS.md` local e o desenho com `specs/doing/`, sem recriar `specs/optional/`. O CCIA literal e o relatório em `reports/` entram nos documentos que ainda falavam em gravação relevante. `core/scripts/release.sh` faz no Linux o mesmo release que `release.ps1` faz no Windows.
+
 ## 2026-12-24 — specs implementadas com pendência em doing
 
 As specs 11, 12, 14, 15 e 16 já estavam implementadas e ainda tinham pendência, em geral ensaio manual. Os arquivos foram para `specs/doing/`. `specs/to-do/` ficou sem spec de implementação.
