@@ -1,6 +1,6 @@
 # Usuário — o que o repols faz na tela
 
-O binário é `repols`. Sem comando, mostra a ajuda e sai 0. Toda tela abre com `MANAGED REPOSITORIES` em inglês, ou `REPOSITÓRIOS GERENCIADOS` em português. Depois do título vem uma linha em branco.
+O binário é `repols`. Sem comando, mostra a ajuda e sai 0. Toda tela abre com `MANAGED REPOSITORIES` em inglês, ou `REPOSITÓRIOS GERENCIADOS` em português. Depois do título vem uma linha em branco. Cada pergunta começa com uma linha em branco. O menu vem na linha seguinte à pergunta.
 
 `repols lang en` e `repols lang pt-br` gravam o idioma. Se a config ainda não tem essa escolha, o repols pergunta antes de continuar, com os botões `en` e `pt-br`. As frases deste guia são as do inglês. No `pt-br`, a mesma tela usa o texto de `core/src/text/pt_br.rs`.
 
@@ -82,7 +82,7 @@ Se houver arquivado, o `list` termina com `there are more {n} repo{s} archived n
 
 ## backup
 
-`repols backup <repo>` copia o repositório gerenciado para a pasta gravada. Sem alvo, dentro da pasta registrada, usa esse repo. Sem configuração, o terminal pede o caminho, cria `.bkpignore` com `.venv/`, `target/`, `dist/` e `build/`, pergunta se apaga no destino o que saiu da fonte, e se configura os filhos. A linha de `.bkpignore` criado sai em azul. Cada pergunta começa com uma linha em branco. `.git` e `node_modules` não entram. O pai não copia a pasta de um filho. Arquivo gravado no destino sai em verde. Arquivo que sumiu da origem sai em amarelo, dizendo se ficou ou foi excluído. Falha de cópia sai em vermelho. O fim mostra os totais em azul claro. No terminal, a espera longa imprime pontos.
+`repols backup <repo>` copia o repositório gerenciado para a pasta gravada. Sem alvo, dentro da pasta registrada, usa esse repo. Sem configuração, o terminal pede o caminho, cria `.bkpignore` com `.venv/`, `target/`, `dist/` e `build/`, pergunta se apaga no destino o que saiu da fonte, e se configura os filhos. A linha de `.bkpignore` criado sai em azul. Cada pergunta começa com uma linha em branco. O menu vem na linha seguinte à pergunta. `.git` e `node_modules` não entram. O pai não copia a pasta de um filho. Arquivo gravado no destino sai em verde. Arquivo que sumiu da origem sai em amarelo, dizendo se ficou ou foi excluído. Falha de cópia sai em vermelho. O fim mostra os totais em azul claro. No terminal, a espera longa imprime pontos.
 
 `repols backup <repo> --path <pasta>` grava o destino. `--unregister` tira a configuração e deixa a pasta. `--pause` e `--continue` pausam e retomam. `--all` atualiza os backups configurados que não estão pausados. `--quiet` não pergunta. Filho novo sem `--force` gera `WARN` e fica de fora.
 

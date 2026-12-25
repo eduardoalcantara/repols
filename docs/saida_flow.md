@@ -7,13 +7,13 @@ Todo comando passa por aqui antes e depois da área dele. A lista em si está em
 ## Visão geral
 
 1. `cli::run` resolve o idioma em [`lang_flow.md`](lang_flow.md) e depois chama `render::print_opening`. Em `en`, a primeira linha é `MANAGED REPOSITORIES`. Em `pt-br`, é `REPOSITÓRIOS GERENCIADOS`.
-2. Depois do título, `render::leading_blank` imprime uma linha em branco. O bloco do comando começa nessa linha. Os pontos de espera do `list`, do `scan` e do `view` saem depois dessa linha em branco.
+2. Depois do título, a tela ou a pergunta imprime a linha em branco. `cli::run` não imprime outra. `render::begin_body` abre o corpo quando a primeira saída ainda não começou. Os pontos de espera do `list`, do `scan` e do `view` saem depois dessa linha em branco.
 3. Sem argumentos, `render_help` já termina com uma quebra. O código imprime com `print!`, não com `println!`.
 4. Erro de parse do clap: `print_opening(false)`, `leading_blank()`, `err.print()`, `trailing_blank()`, `process::exit`. Esse caminho não volta ao `main`.
-5. `main`, no sucesso e no erro, chama `cli::trailing_blank`. No erro, imprime `FAIL {err}` em vermelho (`31`) e depois a linha em branco.
+5. `main`, no sucesso e no erro, chama `cli::trailing_blank`. No erro, imprime `FAIL {err}` em vermelho (`31`) e depois a linha em branco. Se o título já saiu e o corpo ainda não começou, `begin_body` abre a linha antes do `FAIL`.
 6. `trailing_blank` é o fim da execução. Sempre imprime uma linha em branco.
 7. `scan`, `remove` e a entrega de template, quando falham no meio e chamam `process::exit(1)`, chamam `trailing_blank` antes, porque o `main` não corre.
-8. Cada pergunta começa com `leading_blank`. A pergunta seguinte não fica colada no menu da anterior.
+8. Cada pergunta começa com `leading_blank`. A pergunta não imprime linha em branco depois de si. O menu vem na linha seguinte. A pergunta seguinte não fica colada no menu da anterior.
 
 ## Cor
 

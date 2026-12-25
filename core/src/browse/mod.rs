@@ -25,6 +25,7 @@ pub fn explorer_switch(path: &Path) -> String {
 
 pub fn run(target: &str, config_path: &Path) -> Result<(), String> {
     let path = prepare(target, config_path)?;
+    crate::render::begin_body("browse: antes do aviso de abertura");
     println!("{}", crate::text::opening_explorer(&path.display().to_string()));
     open_explorer(&path)
 }

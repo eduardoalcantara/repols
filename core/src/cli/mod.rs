@@ -276,8 +276,8 @@ pub enum TemplateCommand {
 }
 
 /// Fim da execução. Sempre imprime uma linha em branco.
-pub fn trailing_blank() {
-    println!();
+pub fn trailing_blank(label: &str) {
+    crate::render::blank_mark(label);
 }
 
 pub fn run() -> Result<(), String> {
@@ -292,14 +292,14 @@ pub fn run() -> Result<(), String> {
                     return Ok(());
                 }
                 render::print_opening(no_color);
-                render::leading_blank();
+                render::leading_blank("cli: ajuda depois do titulo");
                 print!("{}", localized_help());
                 return Ok(());
             }
             render::print_opening(false);
-            render::leading_blank();
+            render::leading_blank("cli: erro de parse depois do titulo");
             err.print().map_err(|e| format!("write message: {e}"))?;
-            trailing_blank();
+            trailing_blank("cli: fim do erro de parse");
             std::process::exit(err.exit_code());
         }
     };
@@ -308,17 +308,19 @@ pub fn run() -> Result<(), String> {
         return Ok(());
     }
     render::print_opening(cli.no_color);
-    render::leading_blank();
     match cli.command {
         None => {
+            render::begin_body("cli: ajuda depois do titulo");
             print!("{}", localized_help());
             Ok(())
         }
         Some(Command::Lang { .. }) => {
+            render::begin_body("cli: idioma gravado depois do titulo");
             println!("{}", render::paint_info(&crate::text::language_set(crate::text::lang().code()), color));
             Ok(())
         }
         Some(Command::List { fetch, sort }) => {
+            render::begin_body("list: antes da lista");
             let (mut repos, missing, outdated) = {
                 let _dots = render::Dots::start();
                 let config = Config::load()?;
@@ -445,9 +447,8 @@ fn ask_and_save_lang(config: &mut Config, color: bool) -> Result<Option<crate::t
     if !io::stdout().is_terminal() {
         return Err(crate::text::lang_required().to_string());
     }
-    println!();
+    render::blank_mark("cli: idioma antes da pergunta");
     println!("{}", paint_question(&crate::text::language_question(), color));
-    println!();
     let Some(lang) = menu::ask_lang(color)? else {
         return Ok(None);
     };
@@ -606,13 +607,13 @@ fn take_step(step: OptionalStep, question: &str, color: bool) -> Result<Take, St
         OptionalStep::Do => Ok(Take::Go(true)),
         OptionalStep::Skip => Ok(Take::Go(false)),
         OptionalStep::Inform => {
+            render::begin_body("cli: passo opcional informado depois do titulo");
             println!("{question}");
             Ok(Take::Go(false))
         }
         OptionalStep::Ask => {
-            println!();
+            render::blank_mark("cli: passo opcional antes da pergunta");
             println!("{}", paint_question(question, color));
-            println!();
             match menu::ask_yes_no(color)? {
                 menu::YesNo::Yes => Ok(Take::Go(true)),
                 menu::YesNo::No => Ok(Take::Go(false)),
@@ -690,6 +691,7 @@ fn run_init(path: &str, git: bool, no_git: bool, template: bool, no_template: bo
         crate::git::init_repo(folder)?;
     }
     let registered = init_with(folder, &Config::path())?;
+    render::begin_body("init: antes do caminho registrado");
     println!("{}", crate::text::ok_path(&registered.display().to_string()));
     let template_step = optional_step(false, template, no_template, interactive);
     let install = match take_step(template_step, crate::text::init_template_question(), color)? {
@@ -706,6 +708,7 @@ fn run_init(path: &str, git: bool, no_git: bool, template: bool, no_template: bo
 }
 
 fn run_scan(path: Option<String>, quiet: bool, force: bool, color: bool) -> Result<(), String> {
+    render::begin_body("scan: antes da procura");
     let (found, missing, outdated) = {
         let _dots = render::Dots::start();
         let found = if let Some(path) = path {
@@ -734,7 +737,7 @@ fn run_scan(path: Option<String>, quiet: bool, force: bool, color: bool) -> Resu
     } else {
         let choice = ask_scan(&found, color)?;
         if !matches!(choice, Choice::Stop) {
-            println!();
+            render::blank_mark("cli: scan depois do menu");
         }
         choice
     };
@@ -751,7 +754,7 @@ fn run_scan(path: Option<String>, quiet: bool, force: bool, color: bool) -> Resu
         print_management_prompt(&updated);
     }
     if failed {
-        trailing_blank();
+        trailing_blank("cli: scan fim com falha");
         std::process::exit(1);
     }
     Ok(())
@@ -763,22 +766,22 @@ fn review_missing(missing: &[std::path::PathBuf], color: bool, ask: bool) -> Res
     }
     if !ask {
         for path in missing {
+            render::begin_body("cli: missing antes do aviso sem menu");
             println!("{}", missing_prompt(path));
         }
         return Ok(true);
     }
-    println!();
+    render::blank_mark("cli: missing antes da primeira pergunta");
     for (index, path) in missing.iter().enumerate() {
         if index > 0 {
-            println!();
+            render::blank_mark("cli: missing entre perguntas");
         }
         println!("{}", paint_question(&missing_prompt(path), color));
-        println!();
         match menu::ask_missing(color)? {
             MissingChoice::Exit => return Ok(false),
             MissingChoice::Maintain => {}
             MissingChoice::Remove => {
-                println!();
+                render::blank_mark("cli: missing depois do menu antes do resultado");
                 let error = drop_registered(path).err();
                 for line in remove::lines(path, Mode::ListOnly, error.as_deref()) {
                     println!("{}", paint_outcome(&line, error.is_none(), color));
@@ -796,20 +799,20 @@ fn review_updates(outdated: &[Outdated], color: bool, ask: bool) -> Result<(bool
     }
     if !ask {
         for item in outdated {
+            render::begin_body("cli: update antes do aviso sem menu");
             println!("{}", update_prompt(&item.path, &item.from, CLI_VERSION));
         }
         return Ok((true, updated));
     }
-    println!();
+    render::blank_mark("cli: update antes da primeira pergunta");
     let mut index = 0;
     while index < outdated.len() {
         if index > 0 {
-            println!();
+            render::blank_mark("cli: update entre perguntas");
         }
         let path = outdated[index].path.clone();
         let remaining = outdated.len() - index;
         println!("{}", paint_question(&update_prompt(&path, &outdated[index].from, CLI_VERSION), color));
-        println!();
         match menu::ask_update(remaining, color)? {
             UpdateChoice::Exit => return Ok((false, updated)),
             UpdateChoice::Skip => index += 1,
@@ -833,7 +836,7 @@ fn review_updates(outdated: &[Outdated], color: bool, ask: bool) -> Result<(bool
 }
 
 fn apply_management(path: &std::path::Path, color: bool) -> bool {
-    println!();
+    render::blank_mark("cli: update depois do menu antes do resultado");
     let marker = path.join(".managed-repo");
     match managed::ManagedFile::apply_version(&marker, CLI_VERSION) {
         Ok(_) => {
@@ -943,6 +946,7 @@ fn paint_question(text: &str, color: bool) -> String {
 fn run_remove(target: Option<String>, color: bool) -> Result<(), String> {
     let config = Config::load()?;
     if config.repos.is_empty() {
+        render::begin_body("remove: antes da lista vazia");
         println!("{}", render::paint_info(crate::text::no_managed(), color));
         return Ok(());
     }
@@ -953,17 +957,18 @@ fn run_remove(target: Option<String>, color: bool) -> Result<(), String> {
     };
     if let Some(target) = target {
         let path = crate::view::resolve(&target, &config.repos)?;
+        render::begin_body("remove: antes do resultado");
         let error = drop_registered(&path).err();
         for line in remove::lines(&path, Mode::ListOnly, error.as_deref()) {
             println!("{}", paint_outcome(&line, error.is_none(), color));
         }
         if error.is_some() {
-            trailing_blank();
+            trailing_blank("cli: remove com alvo fim com falha");
             std::process::exit(1);
         }
         return Ok(());
     }
-    render::leading_blank();
+    render::leading_blank("cli: remove antes do menu");
     let (mode, picks) = match menu::ask_remove(&config.repos, color)? {
         RemoveChoice::Cancel => {
             return Ok(());
@@ -971,7 +976,7 @@ fn run_remove(target: Option<String>, color: bool) -> Result<(), String> {
         RemoveChoice::ListOnly(picks) => (Mode::ListOnly, picks),
         RemoveChoice::ListAndFolder(picks) => (Mode::ListAndFolder, picks),
     };
-    println!();
+    render::blank_mark("cli: remove depois do menu");
     let mut failed = false;
     remove::execute(&config.repos, &picks, mode, &Config::path(), |path, error| {
         for line in remove::lines(path, mode, error) {
@@ -982,14 +987,14 @@ fn run_remove(target: Option<String>, color: bool) -> Result<(), String> {
         }
     })?;
     if failed {
-        trailing_blank();
+        trailing_blank("cli: remove fim com falha");
         std::process::exit(1);
     }
     Ok(())
 }
 
 fn ask_scan(found: &scan::Discovery, color: bool) -> Result<Choice, String> {
-    render::leading_blank();
+    render::leading_blank("cli: scan antes do menu");
     match menu::ask_outside(&found.outsiders, color)? {
         MenuChoice::Exit => Ok(Choice::Stop),
         MenuChoice::ManageAll => Ok(Choice::InitAll),
@@ -1010,9 +1015,11 @@ fn run_view(
     let config = Config::load()?;
     let path = crate::view::resolve(&target, &config.repos)?;
     if last_prompt {
+        render::begin_body("view: antes do ultimo prompt");
         println!("{}", crate::view::stored_prompt(&path));
         return Ok(());
     }
+    render::begin_body("view: antes da ficha");
     let (text, missing) = {
         let _dots = render::Dots::start();
         let missing = !path.join(".managed-repo").is_file();
@@ -1054,6 +1061,7 @@ fn run_view(
 }
 
 fn run_release(target: Option<String>, path: Option<String>, quiet: bool, color: bool) -> Result<(), String> {
+    render::begin_body("release: antes da saida");
     match crate::release::run(crate::release::Request {
         target: target.as_deref(),
         path: path.as_deref(),
@@ -1124,9 +1132,11 @@ fn list_archived(color: bool) -> Result<(), String> {
     let config = Config::load()?;
     let archived = config.archived_repos();
     if archived.is_empty() {
+        render::begin_body("archive: antes da lista vazia");
         println!("{}", render::paint_info(crate::text::archive_empty(), color));
         return Ok(());
     }
+    render::begin_body("archive: antes da lista");
     let missing: Vec<_> = archived.iter().filter(|path| !path.join(".managed-repo").is_file()).cloned().collect();
     let present: Vec<_> = archived.iter().filter(|path| path.join(".managed-repo").is_file()).cloned().collect();
     let mut repos = load_all(&present, false);
@@ -1267,12 +1277,12 @@ fn review_template(path: &std::path::Path, color: bool, ask: bool) -> Result<boo
         return Ok(false);
     };
     if !ask {
+        render::begin_body("cli: template antes do aviso sem menu");
         println!("{prompt}");
         return Ok(false);
     }
-    println!();
+    render::blank_mark("cli: template antes da pergunta");
     println!("{}", paint_question(&prompt, color));
-    println!();
     let update_labels = menu::template_update_actions(1);
     let actions: Vec<&str> = if matches!(state, crate::template::State::Unused) {
         menu::template_implement_actions().to_vec()
@@ -1286,7 +1296,7 @@ fn review_template(path: &std::path::Path, color: bool, ask: bool) -> Result<boo
             Ok(false)
         }
         menu::TemplateChoice::Apply | menu::TemplateChoice::All => {
-            println!();
+            render::blank_mark("cli: template depois do menu antes da entrega");
             Ok(report_delivery(path, &folder, color)?)
         }
     }
@@ -1311,11 +1321,13 @@ fn report_delivery(repo: &std::path::Path, template: &std::path::Path, color: bo
         Ok(version) => {
             crate::template::clear_decline(&Config::path(), repo)?;
             let line = crate::text::received_template(&repo.display().to_string(), &version);
+            render::begin_body("template: antes do resultado da entrega");
             println!("{}", paint_outcome(&line, true, color));
             Ok(true)
         }
         Err(error) => {
             let line = crate::text::could_not_receive(&repo.display().to_string());
+            render::begin_body("template: antes da falha da entrega");
             println!("{}", paint_outcome(&line, false, color));
             println!("{}", paint_outcome(&format!("[{error}]"), false, color));
             Ok(false)
@@ -1393,9 +1405,8 @@ fn run_template_path(
                 return Err(crate::text::path_quiet_needs_copy().to_string());
             }
             let prompt = crate::text::template_mismatch_prompt(&dest.display().to_string());
-            println!();
+            render::blank_mark("cli: template caminho antes da pergunta");
             println!("{}", paint_question(&prompt, color));
-            println!();
             if matches!(menu::ask_path(color)?, menu::PathChoice::Replace) {
                 let source = source.ok_or_else(|| crate::text::template_not_found().to_string())?;
                 crate::template::copy_tree(&source, &dest)?;
@@ -1413,6 +1424,7 @@ fn run_template_path(
 fn save_template_at(dest: &std::path::Path, color: bool) -> Result<(), String> {
     crate::template::drop_license(dest)?;
     crate::template::write_template_path(&Config::path(), dest)?;
+    render::begin_body("template: antes do caminho gravado");
     println!("{}", paint_outcome(&crate::text::template_is_at(&dest.display().to_string()), true, color));
     Ok(())
 }
@@ -1430,16 +1442,19 @@ fn folder_path(text: &str) -> std::path::PathBuf {
 fn show_template(pull_now: bool, quiet: bool, color: bool) -> Result<(), String> {
     let config = Config::load()?;
     let Some(folder) = crate::template::use_template(&config)? else {
+        render::begin_body("template: antes do aviso de pasta ausente");
         println!("{}", crate::text::template_not_found());
         return Ok(());
     };
     if pull_now {
         if let Err(error) = crate::template::pull(&folder) {
+            render::begin_body("template: antes da falha de pull");
             println!("{}", paint_outcome(crate::text::template_pull_failed(), false, color));
             println!("{}", paint_outcome(&format!("[{error}]"), false, color));
         }
     }
     let info = crate::template::info(&folder);
+    render::begin_body("template: antes da ficha");
     println!("{} {}", crate::text::template_label(), info.path.display());
     println!("{} {}", crate::text::version_label(), info.version.as_deref().unwrap_or_else(|| crate::text::unknown()));
     println!("{} {}", crate::text::commit_label(), info.short.as_deref().unwrap_or_else(|| crate::text::none()));
@@ -1462,9 +1477,8 @@ fn show_template(pull_now: bool, quiet: bool, color: bool) -> Result<(), String>
     if newer && !pull_now {
         let prompt = crate::text::template_remote_ask();
         if ask {
-            println!();
+            render::blank_mark("cli: template remoto antes da pergunta");
             println!("{}", paint_question(prompt, color));
-            println!();
             if matches!(menu::ask_pull(color)?, menu::PullChoice::Pull) {
                 match crate::template::pull(&folder) {
                     Ok(()) => {
@@ -1505,7 +1519,7 @@ fn deliver_named(target: &str, purpose: crate::template::Purpose, color: bool) -
         return Err(reason.to_string());
     }
     if !report_delivery(&repo, &folder, color)? {
-        trailing_blank();
+        trailing_blank("cli: entrega de template fim com falha");
         std::process::exit(1);
     }
     print_template_prompt(std::slice::from_ref(&repo));
@@ -1554,6 +1568,7 @@ fn update_template(
         }
         considered = true;
         if config.template_declined(path, &version) {
+            render::begin_body("template: antes do caminho pulado");
             println!("{}", crate::text::skip_path(&path.display().to_string()));
             continue;
         }
@@ -1568,9 +1583,8 @@ fn update_template(
                 index += 1;
                 continue;
             };
-            println!();
+            render::blank_mark("cli: template update antes da pergunta");
             println!("{}", paint_question(&prompt, color));
-            println!();
             match menu::ask_update(pending.len() - index, color)? {
                 UpdateChoice::Exit => {
                     print_template_prompt(&delivered);
@@ -1578,7 +1592,7 @@ fn update_template(
                 }
                 UpdateChoice::Skip => index += 1,
                 UpdateChoice::Update => {
-                    println!();
+                    render::blank_mark("cli: template update depois do menu");
                     if report_delivery(&path, &folder, color)? {
                         delivered.push(path);
                     } else {
@@ -1588,7 +1602,7 @@ fn update_template(
                 }
                 UpdateChoice::All => {
                     for path in &pending[index..] {
-                        println!();
+                        render::blank_mark("cli: template update all antes da entrega");
                         if report_delivery(path, &folder, color)? {
                             delivered.push(path.clone());
                         } else {
@@ -1610,10 +1624,11 @@ fn update_template(
     }
     print_template_prompt(&delivered);
     if !considered {
+        render::begin_body("template: antes do aviso de nada a atualizar");
         println!("{}", crate::text::no_template_update());
     }
     if failed {
-        trailing_blank();
+        trailing_blank("cli: template update fim com falha");
         std::process::exit(1);
     }
     Ok(())
@@ -1624,9 +1639,11 @@ fn run_update(path: Option<String>, all: bool, quiet: bool, force: bool, color: 
     let selected = update::select_paths(path.as_deref().map(std::path::Path::new), all, &Config::path())?;
     let plans = update::plan(&selected, crate::domain::CLI_VERSION)?;
     if plans.is_empty() {
+        render::begin_body("update: antes do aviso de nada a atualizar");
         println!("{}", crate::text::no_managed_update());
         return Ok(());
     }
+    render::begin_body("update: antes do plano");
     for plan in &plans {
         println!("{}", crate::text::plan_line(&plan.path.display().to_string(), &plan.from, &plan.to));
         if plan.fresh {
@@ -1660,7 +1677,7 @@ fn print_management_prompt(updated: &[std::path::PathBuf]) {
     if updated.is_empty() {
         return;
     }
-    println!();
+    render::blank_mark("cli: antes do prompt de gerenciamento");
     println!("{}", management_ai_prompt());
 }
 
@@ -1668,7 +1685,7 @@ fn print_template_prompt(delivered: &[std::path::PathBuf]) {
     if delivered.is_empty() {
         return;
     }
-    println!();
+    render::blank_mark("cli: antes do prompt de template");
     println!("{}", template_ai_prompt());
 }
 
@@ -1682,7 +1699,7 @@ fn template_ai_prompt() -> String {
 
 fn ask_confirm(color: bool) -> Result<bool, String> {
     loop {
-        render::leading_blank();
+        render::leading_blank("cli: confirmacao de regras");
         println!("{}", paint_question(crate::text::confirm_rules(), color));
         if let Some(answer) = update::parse_confirm(&read_line()?) {
             return Ok(answer);

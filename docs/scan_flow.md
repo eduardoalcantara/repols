@@ -10,7 +10,7 @@ O que acontece com cada pasta de fora é [`init_flow.md`](init_flow.md). As perg
 
 Entra na conta quem tem `.git` e não é atalho. Pula diretório de nome `.git`, `node_modules` ou `target`. Quem já tem `.managed-repo` vai para `managed`. Os outros, para `outsiders`. Os dois vetores saem ordenados.
 
-A tela, ainda sob os pontos de espera, imprime `Managed: N` e os caminhos, depois `Not Managed: N`. O nome de um caminho `Managed` cujo `.managed-repo` está atrasado sai amarelo (`93`).
+Depois do título, `run_scan` abre o corpo com `render::begin_body`. A tela, ainda sob os pontos de espera, imprime `Managed: N` e os caminhos, depois `Not Managed: N`. O nome de um caminho `Managed` cujo `.managed-repo` está atrasado sai amarelo (`93`).
 
 ## Menu
 

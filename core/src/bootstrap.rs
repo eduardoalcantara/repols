@@ -89,9 +89,8 @@ fn quiet_missing_message(exe: &Path) -> String {
 }
 
 fn ask_dest() -> Result<InstallDest, String> {
-    println!();
+    println!("$$bootstrap: antes da pergunta de instalacao$$");
     println!("{}", both(en::INSTALL_WHERE, pt_br::INSTALL_WHERE));
-    println!();
     let actions = [
         both(en::EXIT, pt_br::EXIT),
         both(en::INSTALL_USER, pt_br::INSTALL_USER),

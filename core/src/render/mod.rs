@@ -14,6 +14,9 @@ use crate::domain::{GitHost, GitInfo, ManagedRepo, RepoStatus, TaskCounts};
 
 pub mod table;
 
+static OPENING_PRINTED: AtomicBool = AtomicBool::new(false);
+static BODY_STARTED: AtomicBool = AtomicBool::new(false);
+
 pub(crate) const RESET: &str = "\u{1b}[0m";
 const BRIGHT_WHITE: &str = "\u{1b}[97m";
 const DARK_GRAY: &str = "\u{1b}[90m";
@@ -139,16 +142,35 @@ fn accepts_color(no_color: bool, is_tty: bool, term: Option<&str>) -> bool {
     is_tty && !no_color && term != Some("dumb")
 }
 
-/// Cabeçalho de toda tela. A linha seguinte é em branco; os pontos de espera vêm depois dela.
+/// Cabeçalho de toda tela. O título fica sozinho; a linha em branco vem da tela ou da pergunta.
 pub fn print_opening(no_color: bool) {
     let color = color_enabled(no_color || std::env::var_os("NO_COLOR").is_some(), io::stdout().is_terminal());
     print!("{}", opening(color));
     let _ = io::stdout().flush();
+    OPENING_PRINTED.store(true, AtomicOrdering::SeqCst);
+    BODY_STARTED.store(false, AtomicOrdering::SeqCst);
+}
+
+pub fn opening_printed() -> bool {
+    OPENING_PRINTED.load(AtomicOrdering::SeqCst)
+}
+
+/// Diagnóstico temporário: a linha em branco sai com o nome do ponto que a imprimiu.
+pub fn blank_mark(label: &str) {
+    println!("$${label}$$");
+    BODY_STARTED.store(true, AtomicOrdering::SeqCst);
 }
 
 /// Primeira linha de um bloco de várias linhas, e de cada pergunta.
-pub fn leading_blank() {
-    println!();
+pub fn leading_blank(label: &str) {
+    blank_mark(label);
+}
+
+/// Abre o corpo depois do título. Só imprime se nenhuma tela ou pergunta ainda começou.
+pub fn begin_body(label: &str) {
+    if !BODY_STARTED.swap(true, AtomicOrdering::SeqCst) {
+        println!("$${label}$$");
+    }
 }
 
 pub fn paint_info(text: &str, color: bool) -> String {
@@ -217,7 +239,7 @@ impl Drop for Dots {
             let _ = handle.join();
         }
         if self.printed.load(AtomicOrdering::Relaxed) > 0 {
-            println!();
+            blank_mark("render: pontos de espera fecham a linha");
             let _ = io::stdout().flush();
         }
     }

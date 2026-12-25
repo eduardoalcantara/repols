@@ -195,14 +195,17 @@ pub fn execute(launch: &Launch) -> Result<(), String> {
 pub fn run(default: Option<&str>, exe: Option<&str>, args: &[String], config_path: &Path) -> Result<(), String> {
     match prepare(default, exe, args, config_path)? {
         Outcome::Saved { name } => {
+            crate::render::begin_body("open: antes da ferramenta gravada");
             println!("{}", crate::text::default_opener_is(&name));
             Ok(())
         }
         Outcome::SavedPath { name, exe } => {
+            crate::render::begin_body("open: antes do caminho da ferramenta");
             println!("{}", crate::text::opener_path_is(&name, &exe.display().to_string()));
             Ok(())
         }
         Outcome::Launch(launch) => {
+            crate::render::begin_body("open: antes do aviso de abertura");
             println!("{}", crate::text::opening_with(&launch.dir.display().to_string(), &launch.program));
             execute(&launch)
         }

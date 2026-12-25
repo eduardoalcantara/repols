@@ -15,8 +15,10 @@ O título não leva nome de pessoa.
 
 ## Linha em branco
 
+- O título fica sozinho. A linha em branco depois do título é a primeira linha da tela ou da pergunta. O CLI não imprime outra linha em branco depois do título.
 - Cada função que escreve várias linhas no terminal começa com uma linha em branco. `list` começa assim. Cada pergunta também.
-- A pergunta seguinte não fica colada no menu da pergunta anterior.
+- A pergunta não imprime linha em branco depois de si. O menu vem na linha seguinte.
+- A pergunta seguinte começa com uma linha em branco e não fica colada no menu da pergunta anterior.
 - O fim da execução passa por uma função só, chamada sempre que o programa termina. Essa função imprime uma linha em branco.
 
 ## Cores

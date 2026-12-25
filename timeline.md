@@ -2,6 +2,10 @@
 
 Entrada nova no topo.
 
+## 2026-12-25 — branco só antes da pergunta e da tela
+
+O CLI deixa de imprimir uma linha em branco própria depois do título. A tela ou a pergunta abre essa linha. A pergunta não imprime branco depois de si, para duas perguntas não ficarem separadas por duas linhas. Os marcadores de diagnóstico `$$...$$` seguem no código até o fim dessa leitura. O `repols` instalado em `R:\cli` não foi trocado enquanto esses marcadores existem.
+
 ## 2026-12-25 — CCIA sem repetir a resposta no chat
 
 A resposta no chat sai uma vez. O CCIA é gravado antes dessa única resposta. Gravar o CCIA não abre outra resposta. A regra entra neste repo e no template. O template passa a `1.5.0`.

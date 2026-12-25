@@ -66,27 +66,32 @@ pub fn run(
     if clear {
         let had = delete_note(config_path, &repo)?;
         if had {
+            crate::render::begin_body("note: antes do aviso de nota apagada");
             println!("{}", crate::text::note_deleted(&shown));
         } else {
+            crate::render::begin_body("note: antes do aviso de nota ausente");
             println!("{}", crate::text::note_missing(&shown));
         }
         return Ok(());
     }
     if !note.is_empty() {
         save_note(config_path, &repo, &note)?;
+        crate::render::begin_body("note: antes do aviso de nota gravada");
         println!("{}", crate::text::note_saved(&shown));
         return Ok(());
     }
     let ask = io::stdout().is_terminal() && !quiet;
     if !ask {
         if current.is_empty() {
+            crate::render::begin_body("note: antes do aviso de nota ausente");
             println!("{}", crate::text::note_missing(&shown));
         } else {
+            crate::render::begin_body("note: antes da nota");
             println!("{current}");
         }
         return Ok(());
     }
-    crate::render::leading_blank();
+    crate::render::leading_blank("note: antes da pergunta de texto");
     println!("{}", paint_question(crate::text::note_input(), color));
     let typed = read_line()?;
     match after_input(&typed, !current.is_empty()) {
@@ -95,9 +100,8 @@ pub fn run(
             println!("{}", crate::render::paint_info(&crate::text::note_saved(&shown), color));
         }
         AfterInput::AskDelete => {
-            crate::render::leading_blank();
+            crate::render::leading_blank("note: antes da pergunta de apagar");
             println!("{}", paint_question(crate::text::note_delete(), color));
-            println!();
             match crate::menu::ask_yes_no(color)? {
                 crate::menu::YesNo::Yes => {
                     delete_note(config_path, &repo)?;

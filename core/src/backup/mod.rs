@@ -71,6 +71,7 @@ pub fn run(req: Request<'_>) -> Result<(), String> {
     if req.unregister {
         config.clear_backup(&repo);
         config.save_to(req.config_path)?;
+        crate::render::begin_body("backup: antes do aviso de registro tirado");
         println!("{}", crate::render::paint_info(&crate::text::backup_unregistered(&repo.display().to_string()), req.color));
         return Ok(());
     }
@@ -78,6 +79,7 @@ pub fn run(req: Request<'_>) -> Result<(), String> {
         let entry = config.backup_mut(&repo).ok_or_else(|| crate::text::backup_missing(&repo.display().to_string()))?;
         entry.paused = true;
         config.save_to(req.config_path)?;
+        crate::render::begin_body("backup: antes do aviso de pausa");
         println!("{}", crate::render::paint_info(&crate::text::backup_paused(&repo.display().to_string()), req.color));
         return Ok(());
     }
@@ -85,6 +87,7 @@ pub fn run(req: Request<'_>) -> Result<(), String> {
         let entry = config.backup_mut(&repo).ok_or_else(|| crate::text::backup_missing(&repo.display().to_string()))?;
         entry.paused = false;
         config.save_to(req.config_path)?;
+        crate::render::begin_body("backup: antes do aviso de continuacao");
         println!("{}", crate::render::paint_info(&crate::text::backup_continued(&repo.display().to_string()), req.color));
         return Ok(());
     }
@@ -105,6 +108,7 @@ pub fn run(req: Request<'_>) -> Result<(), String> {
     }
     let config_only = req.dest.is_some() || req.delete_missing.is_some() || req.include_children.is_some();
     if req.dest.is_some() {
+        crate::render::begin_body("backup: antes do caminho gravado");
         println!("{}", crate::render::paint_info(&crate::text::backup_path_saved(&repo.display().to_string()), req.color));
     }
     if config_only {
@@ -164,6 +168,7 @@ fn configure(
     } else if let Some(existing) = config.backup(repo) {
         existing.dest.clone()
     } else if interactive {
+        crate::render::leading_blank("backup: antes do caminho");
         print!("{}", crate::text::backup_path_prompt());
         let _ = io::stdout().flush();
         let typed = read_line()?;
@@ -210,13 +215,14 @@ fn configure(
         let mut pending = Vec::new();
         for child in children {
             if !config.contains(&child) && !config.repos.iter().any(|item| same_path(item, &child)) {
+                crate::render::begin_body("backup: antes do aviso de filho fora do registro");
                 println!("{}", crate::render::paint_info(&crate::text::backup_child_unmanaged(&child.display().to_string()), req.color));
                 continue;
             }
             let relative = child.strip_prefix(repo).unwrap_or(&child);
             let suggested = dest.join(relative);
             let child_dest = if ask_path {
-                crate::render::leading_blank();
+                crate::render::leading_blank("backup: antes do caminho do filho");
                 print!("{}", crate::text::backup_child_path(&child.display().to_string()));
                 let _ = io::stdout().flush();
                 let typed = read_line()?;
@@ -246,11 +252,12 @@ fn register_child(
     color: bool,
 ) -> Result<(), String> {
     if !config.contains(child) && !config.repos.iter().any(|repo| same_path(repo, child)) {
+        crate::render::begin_body("backup: antes do aviso de filho fora do registro");
         println!("{}", crate::render::paint_info(&crate::text::backup_child_unmanaged(&child.display().to_string()), color));
         return Ok(());
     }
     let dest = if ask_path {
-        crate::render::leading_blank();
+        crate::render::leading_blank("backup: antes do caminho do filho registrado");
         print!("{}", crate::text::backup_child_path(&child.display().to_string()));
         let _ = io::stdout().flush();
         let typed = read_line()?;
@@ -289,6 +296,7 @@ fn copy_repo(config: &mut Config, repo: &Path, req: &Request<'_>) -> Result<(), 
     let children = find_children(repo);
     warn_new_children(config, repo, &children, &entry.dest, req)?;
     let files = eligible_files(repo, &ignore, &children)?;
+    crate::render::begin_body("backup: antes da copia");
     let screen = CopyScreen::start(req.color);
     let mut checked = 0usize;
     let mut updated = 0usize;
@@ -396,6 +404,7 @@ fn warn_new_children(
             continue;
         }
         if req.quiet && !req.force {
+            crate::render::begin_body("backup: antes do aviso de filho quiet");
             println!(
                 "{}",
                 paint_warn(&crate::text::backup_child_quiet(&child.display().to_string()), req.color)
@@ -518,7 +527,7 @@ impl CopyScreen {
                     continue;
                 }
                 if !screen.dots_open {
-                    println!();
+                    crate::render::blank_mark("backup: copia abre linha dos pontos");
                     screen.dots_open = true;
                 }
                 print!(".");
@@ -539,7 +548,7 @@ impl CopyScreen {
             return;
         };
         if screen.dots_open {
-            println!();
+            crate::render::blank_mark("backup: copia fecha linha dos pontos antes do texto");
             screen.dots_open = false;
         }
         println!("{text}");
@@ -556,7 +565,7 @@ impl Drop for CopyScreen {
         }
         if let Ok(mut screen) = self.state.lock() {
             if screen.dots_open {
-                println!();
+                crate::render::blank_mark("backup: copia fecha linha dos pontos no fim");
                 screen.dots_open = false;
             }
         }
@@ -721,6 +730,7 @@ fn ensure_bkpignore(repo: &Path, color: bool) -> Result<(), String> {
         return Ok(());
     }
     fs::write(&path, DEFAULT_IGNORE).map_err(|e| e.to_string())?;
+    crate::render::begin_body("backup: antes do aviso de .bkpignore");
     println!("{}", crate::render::paint_info(crate::text::backup_created_ignore(), color));
     Ok(())
 }
@@ -751,6 +761,7 @@ fn windows_schedule(on: bool) -> Result<(), String> {
         if !output.status.success() {
             return Err(schedule_error(&output));
         }
+        crate::render::begin_body("backup: antes do aviso de agenda desligada");
         println!("{}", crate::render::paint_info(crate::text::backup_schedule_off(), schedule_color()));
         return Ok(());
     }
@@ -803,6 +814,7 @@ fn windows_schedule(on: bool) -> Result<(), String> {
     if !output.status.success() {
         return Err(schedule_error(&output));
     }
+    crate::render::begin_body("backup: antes do aviso de agenda ligada");
     println!("{}", crate::render::paint_info(crate::text::backup_schedule_on(), schedule_color()));
     Ok(())
 }
@@ -838,9 +850,8 @@ fn xml_escape(text: &str) -> String {
 }
 
 fn ask_yes(question: &str, color: bool) -> Result<bool, String> {
-    crate::render::leading_blank();
+    crate::render::leading_blank("backup: antes da pergunta");
     println!("{}", paint_question(question, color));
-    println!();
     Ok(matches!(menu::ask_yes_no(color)?, YesNo::Yes))
 }
 
