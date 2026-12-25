@@ -276,6 +276,8 @@ s! {
     help_backup_no_delete => HELP_BACKUP_NO_DELETE,
     help_backup_quiet => HELP_BACKUP_QUIET,
     help_backup_force => HELP_BACKUP_FORCE,
+    help_backup_schedule => HELP_BACKUP_SCHEDULE,
+    help_backup_schedule_state => HELP_BACKUP_SCHEDULE_STATE,
     help_release => HELP_RELEASE,
     help_release_path => HELP_RELEASE_PATH,
     help_release_quiet => HELP_RELEASE_QUIET,

@@ -293,7 +293,7 @@ pub fn run() -> Result<(), String> {
                 }
                 render::print_opening(no_color);
                 render::leading_blank("cli: ajuda depois do titulo");
-                print!("{}", localized_help());
+                print!("{}", localized_help_for_args(std::env::args()));
                 return Ok(());
             }
             render::print_opening(false);
@@ -529,6 +529,12 @@ fn localized_command() -> clap::Command {
         ("quiet", crate::text::help_backup_quiet()),
         ("force", crate::text::help_backup_force()),
     ]);
+    cmd = cmd.mut_subcommand("backup", |sub| {
+        sub.mut_subcommand("schedule", |mut schedule| {
+            schedule = schedule.about(crate::text::help_backup_schedule());
+            schedule.mut_arg("state", |arg| arg.help(crate::text::help_backup_schedule_state()))
+        })
+    });
     cmd = help_sub(cmd, "release", crate::text::help_release(), &[
         ("target", crate::text::help_target()),
         ("path", crate::text::help_release_path()),
@@ -556,6 +562,45 @@ fn localized_command() -> clap::Command {
 
 fn localized_help() -> String {
     localized_command().render_help().to_string()
+}
+
+fn localized_help_for_args<I, S>(args: I) -> String
+where
+    I: IntoIterator<Item = S>,
+    S: AsRef<str>,
+{
+    let mut cmd = localized_command();
+    cmd.build();
+    let mut path = Vec::new();
+    let mut node = &cmd;
+    for arg in args.into_iter().skip(1) {
+        let arg = arg.as_ref();
+        if arg == "--" {
+            break;
+        }
+        if arg.starts_with('-') {
+            continue;
+        }
+        let Some(sub) = node.find_subcommand(arg) else {
+            break;
+        };
+        path.push(sub.get_name().to_string());
+        node = sub;
+    }
+    if path.is_empty() {
+        return cmd.render_help().to_string();
+    }
+    let mut current = &cmd;
+    for name in &path {
+        current = current.find_subcommand(name).expect("subcommand");
+    }
+    let mut help_cmd = current.clone();
+    help_cmd = help_cmd.bin_name(format!("repols {}", path.join(" ")));
+    let mut text = help_cmd.render_help().to_string();
+    if !text.ends_with('\n') {
+        text.push('\n');
+    }
+    text
 }
 
 fn release_help() -> String {
@@ -1962,6 +2007,25 @@ mod tests {
         crate::text::set_lang(crate::text::Lang::En);
         assert!(help.contains("Lista os repositórios gerenciados."));
         assert!(help.contains("Define o idioma do repols."));
+    }
+
+    #[test]
+    fn command_help_lists_that_command_options() {
+        crate::text::set_lang(crate::text::Lang::PtBr);
+        let backup = localized_help_for_args(["repols", "backup", "--help"]);
+        let nested = localized_help_for_args(["repols", "template", "update", "-h"]);
+        let alias = localized_help_for_args(["repols", "show", "--help"]);
+        let global = localized_help_for_args(["repols", "--help"]);
+        crate::text::set_lang(crate::text::Lang::En);
+        assert!(backup.contains("Usage: repols backup"));
+        assert!(backup.contains("--path"));
+        assert!(backup.contains("--unregister"));
+        assert!(!backup.contains("Lista os repositórios gerenciados."));
+        assert!(nested.contains("Usage: repols template update"));
+        assert!(nested.contains("--all"));
+        assert!(alias.contains("Usage: repols view"));
+        assert!(global.contains("Usage: repols [OPTIONS] [COMMAND]"));
+        assert!(global.contains("Lista os repositórios gerenciados.") || global.contains("Lists the managed repositories."));
     }
 
     #[test]

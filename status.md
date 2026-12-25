@@ -36,6 +36,7 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas concluídas
 
+- 2026-12-25: `repols <comando> --help` e `-h` mostram a ajuda daquele comando. Sem comando, a ajuda continua a lista geral. `cargo test --offline`: 180 testes.
 - 2026-12-25: o título fica sozinho. A linha em branco depois dele sai da tela ou da pergunta. Cada pergunta tem branco só antes; o menu vem na linha seguinte. Os marcadores `$$...$$` continuam no código para a leitura da tela.
 - 2026-12-25: a resposta no chat sai uma vez. O CCIA é gravado antes dessa resposta. O template passa a `1.5.0`.
 - 2026-12-25: depois de modificar este repositório, o agente executa `repols release`. O append do CCIA, sozinho, não dispara o release.

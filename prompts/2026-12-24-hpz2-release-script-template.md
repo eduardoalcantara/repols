@@ -986,3 +986,17 @@ repols init --no-color
 ```
 
 Não rode `repols scan` sem pasta: isso percorre o disco. `repols backup schedule on` pede terminal administrador; para esta leitura das linhas em branco, os outros comandos bastam.
+
+## Turno 45 — 2026-12-25 16:47 (hpz2)
+
+### Prompt
+de imediato, percebi que só existe uma tela de help. nenhum comando tem seu próprio help, mesmo que tenha várias opções de parâmetros. Precisamos de help específico para cada comando, como por exemplo `repols backup --help`.
+
+### Resposta
+`repols backup --help` mostra agora a ajuda do backup: uso, `schedule` e as flags `--path`, `--all`, `--unregister`, `--pause`, `--continue`, `--include-children`, `--delete-missing`, `--quiet` e `--force`. `-h` faz o mesmo.
+
+Sem comando, e em `repols --help`, a tela continua a lista geral. Cada comando de primeiro nível tem a própria ajuda. Os subcomandos também: `repols backup schedule --help`, `repols template update --help` e `repols template path --help`. `repols show --help` e `repols repo --help` abrem a ajuda de `view`. Os textos seguem o idioma gravado.
+
+`cargo test --offline` passou 180 testes. O release compilou `core\target\release\repols.exe`. A cópia para `R:\cli\repols.exe` falhou porque esse arquivo está em uso, então o `repols` do PATH ainda é o binário anterior. Os marcadores `$$...$$` continuam no código.
+
+Feche o processo que segura `R:\cli\repols.exe` e rode `repols release` de novo para instalar esta ajuda.

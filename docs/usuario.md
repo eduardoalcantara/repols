@@ -1,6 +1,6 @@
 # Usuário — o que o repols faz na tela
 
-O binário é `repols`. Sem comando, mostra a ajuda e sai 0. Toda tela abre com `MANAGED REPOSITORIES` em inglês, ou `REPOSITÓRIOS GERENCIADOS` em português. Depois do título vem uma linha em branco. Cada pergunta começa com uma linha em branco. O menu vem na linha seguinte à pergunta.
+O binário é `repols`. Sem comando, mostra a ajuda geral e sai 0. `repols --help` faz o mesmo. `repols <comando> --help` e `repols <comando> -h` mostram a ajuda daquele comando, com os parâmetros dele. O mesmo vale para um subcomando, como `repols backup schedule --help` e `repols template update --help`. `show` e `repo` abrem a ajuda de `view`. Toda tela abre com `MANAGED REPOSITORIES` em inglês, ou `REPOSITÓRIOS GERENCIADOS` em português. Depois do título vem uma linha em branco. Cada pergunta começa com uma linha em branco. O menu vem na linha seguinte à pergunta.
 
 `repols lang en` e `repols lang pt-br` gravam o idioma. Se a config ainda não tem essa escolha, o repols pergunta antes de continuar, com os botões `en` e `pt-br`. As frases deste guia são as do inglês. No `pt-br`, a mesma tela usa o texto de `core/src/text/pt_br.rs`.
 
