@@ -10,7 +10,7 @@ Cursor, OpenCode e Codex leem este arquivo. Claude Code entra por `CLAUDE.md` (`
 - Se faltar contexto, houver contradição ou escopo indefinido: pause e peça esclarecimento.
 - Não use `.prompt-status`. O mecanismo está desativado. Não crie, não leia e não atualize esse arquivo.
 - Não leia CCIA/handoff sem pedido explícito do usuário (`@arquivo`). Não ler não dispensa gravar.
-- Enquanto a seção `Gatilho — CCIA` existir, não grave CCIA. Quando ela já não existir e as regras de gravar CCIA continuarem: ao fim de cada turno, grave no CCIA deste chat o prompt literal e a resposta final literal. Grave o CCIA antes da única resposta no chat. A resposta no chat sai uma vez. Gravar o CCIA não é uma nova resposta: depois do append, não repita o texto no chat. Não resuma, não invente e não reconstituta o diálogo depois. Commit+Push exclusivo não grava.
+- Enquanto a seção `Gatilho — CCIA` existir, não grave CCIA. Quando ela já não existir e as regras de gravar CCIA continuarem: ao fim de cada turno, grave no CCIA deste chat o prompt literal e a resposta final literal. Grave o CCIA antes da única resposta no chat. Quando o turno incluir commit, grave o CCIA atual antes do commit e inclua esse arquivo no mesmo commit. Não grave o CCIA de novo depois do commit. A resposta no chat sai uma vez. Gravar o CCIA não é uma nova resposta: depois do append, não repita o texto no chat. Não resuma, não invente e não reconstituta o diálogo depois. Commit+Push exclusivo não grava.
 
 ## Onde está cada norma
 

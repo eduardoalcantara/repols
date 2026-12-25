@@ -36,6 +36,7 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas concluídas
 
+- 2026-12-25: quando o turno inclui commit, o CCIA atual é gravado antes do commit e entra no mesmo commit. O template passa a `1.6.0`.
 - 2026-12-25: o título da tela passa a `GERENCIADOR DE REPOSITÓRIOS` / `REPOSITORY MANAGER`.
 - 2026-12-25: os marcadores `$$...$$` saíram. As telas sem pergunta voltam a ter só a linha em branco. As telas com pergunta ficam com o espaçamento já corrigido, ainda sem o ensaio manual.
 - 2026-12-25: `repols <comando> --help` e `-h` mostram a ajuda daquele comando. Sem comando, a ajuda continua a lista geral. `cargo test --offline`: 180 testes.

@@ -23,7 +23,7 @@ A espinha dorsal de governança está nos arquivos de regra da raiz (`AGENTS.md`
 4. **Formato universal, conteúdo adaptável** — espinha dorsal fixa; interior muda por domínio.
 5. **`/core` é o essencial do produto** — o que bastaria copiar sozinho para continuar a manutenção (alterar, compilar, rodar, gerar instalador), inclusive scripts de produto em `core/scripts/`; e o que se salvaria “no incêndio” se não desse tempo de salvar tudo. Script de repositório fica em `scripts/` na raiz e **não** entra em `/core`.
 6. **Nomenclatura com hífen** — arquivos Markdown de governança na raiz usam `-`, nunca `_`.
-7. **CCIA** — 1 arquivo por chat, transcrição literal prompt↔resposta ao fim de cada turno; a resposta no chat sai uma vez, depois da gravação; gravar o CCIA não é uma nova resposta; não é resumo de entrega (`timeline.md` / `status.md`); ler só sob pedido explícito. `.prompt-status` está desativado.
+7. **CCIA** — 1 arquivo por chat, transcrição literal prompt↔resposta ao fim de cada turno; a resposta no chat sai uma vez, depois da gravação; gravar o CCIA não é uma nova resposta; quando o turno incluir commit, o CCIA atual é gravado antes do commit e entra no mesmo commit; não gravar o CCIA de novo depois do commit; não é resumo de entrega (`timeline.md` / `status.md`); ler só sob pedido explícito. `.prompt-status` está desativado.
 
 ## Escopo
 

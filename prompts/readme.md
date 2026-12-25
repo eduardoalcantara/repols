@@ -13,6 +13,7 @@ Objetivo: em outra máquina, o Cursor (sob `@` explícito) recupera **o que foi 
 - **1 arquivo por chat aberto** (criar no 1º turno; **append** ao fim de cada turno seguinte do mesmo chat, antes da única resposta no chat).
 - Conteúdo = transcrição **literal** do prompt do usuário e da resposta final do agente.
 - A resposta no chat sai **uma vez**. Gravar o CCIA não é uma nova resposta. Depois do append, não repetir o texto no chat.
+- Quando o turno incluir commit, gravar o CCIA atual **antes** do commit e incluir esse arquivo no mesmo commit. Não gravar o CCIA de novo depois do commit.
 - **Proibido** usar CCIA como resumo de “o que foi feito” — isso é papel de `timeline.md` / `status.md`.
 - **Proibido** deixar a gravação para o fim da sessão e reconstituir turnos antigos. Não inventar prompt. Não condensar resposta.
 

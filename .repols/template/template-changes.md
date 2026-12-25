@@ -1,5 +1,14 @@
 # template-changes.md
 
+## 1.6.0 — 2026-12-25
+
+- **Versão:** 1.6.0
+- **Data:** 2026-12-25
+- **O que mudou:** quando o turno inclui commit, o CCIA atual é gravado antes do commit e entra no mesmo commit. O CCIA não é gravado de novo depois do commit.
+- **Por quê:** gravar o CCIA depois do commit deixava o arquivo do CCIA sujo no repositório.
+- **Arquivos afetados:** `AGENTS.md`, `rules.md`, `flow.md`, `prompts/readme.md`, `spec-root.md`, `setup.md`.
+- **O que a IA do repo alvo deve fazer:** se o CCIA está ativo, atualizar esses arquivos com a ordem de gravar o CCIA antes do commit. Não apagar a gravação literal do CCIA. Mostrar o que vai mudar e aplicar só depois de um sim.
+
 ## 1.5.0 — 2026-12-25
 
 - **Versão:** 1.5.0

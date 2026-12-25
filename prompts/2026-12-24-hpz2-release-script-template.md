@@ -1014,3 +1014,59 @@ Conferi `list`, `archive`, `lang`, `template`, a ajuda geral e `repols backup --
 Nas telas com pergunta, o mesmo marcador também saiu e a linha em branco voltou. O espaçamento continua o da correção anterior: branco só antes da pergunta, menu na linha seguinte. Esse ensaio fica com você.
 
 O release compilou `core\target\release\repols.exe`. A cópia para `R:\cli\repols.exe` falhou de novo porque o arquivo está em uso. O `repols` do PATH ainda é o binário anterior.
+
+## Turno 47 — 2026-12-25 16:54 (hpz2)
+
+### Prompt
+- troque o título, de ´repositórios gerenciados´ para `gerenciador de repositórios`
+- troque o commit o nome `full help` por uma descrição em portugues
+- faça commit e push das pendencias.
+
+### Resposta
+O título da tela passou a `GERENCIADOR DE REPOSITÓRIOS` em português e `REPOSITORY MANAGER` em inglês. O `list` no binário novo abre com esses títulos.
+
+As pendências foram no commit `2436d57` (`Tira os marcadores de linha em branco e troca o título da tela.`), e o push para `origin/main` concluiu.
+
+O commit `full help` já está em `origin/main`. Trocar esse nome reescreve o histórico e pede force push em `main`. Não fiz isso. Se quiser, confirme o force push e eu troco por uma descrição em português, por exemplo `Ajuda própria de cada comando.`
+
+`cargo test --offline` passou 180 testes. O release compilou `core\target\release\repols.exe`. A cópia para `R:\cli\repols.exe` falhou porque esse arquivo está em uso.
+
+## Turno 48 — 2026-12-25 16:57 (hpz2)
+
+### Prompt
+Percebi que depois de um comando do tipo `faça commit` sempre sobre o CCIA que é atualizado depois do commit. tem como ajustar as regras de template para especificar que o CCIA atual seja gravado antes do commit, pois se não sempre fica um arquivo sujo no repo.
+
+### Resposta
+Sim. A regra agora diz: quando o turno inclui commit, o CCIA atual é gravado antes do commit e entra no mesmo commit. Depois do commit o CCIA não é gravado de novo.
+
+A ordem ficou neste repo e no template: `AGENTS.md`, `rules.md`, `flow.md`, `prompts/readme.md`, `spec-root.md` e `setup.md`. O template passa a `1.6.0`. A seção nova está em `core/template/template-changes.md`. Este repo gravou `template_version = "1.6.0"`.
+
+O `.repols/template/_rules.md` instalado estava zerado. Recoloquei o arquivo a partir de `core/template/_rules.md`, já com a regra nova.
+
+O repositório aninhado `core/template` ficou com essas alterações ainda sem commit. Os outros repos recebem a regra quando o template `1.6.0` for entregue.
+
+O release compilou. A cópia para `R:\cli\repols.exe` falhou porque esse arquivo está em uso.
+
+## Turno 49 — 2026-12-25 16:58 (hpz2)
+
+### Prompt
+ok, você não conseguiu mudar a mensagem do commit `full help`?
+
+### Resposta
+Não. O commit `f83fe59` continua com a mensagem `full help`. Ele já está em `origin/main`, atrás do commit seguinte `2436d57 Tira os marcadores de linha em branco e troca o título da tela.`
+
+Trocar essa mensagem reescreve o histórico de `main` e exige force push. No turno em que você pediu a troca, eu parei nesse ponto e pedi confirmação. A confirmação não veio, então a mensagem ficou como está.
+
+Se quiser, posso reescrever a mensagem para uma descrição em português e fazer o force push em `main`. Preciso do seu sim explícito para isso.
+
+## Turno 50 — 2026-12-25 17:00 (hpz2)
+
+### Prompt
+sim
+
+### Resposta
+Sim. A mensagem de `full help` passou a ser `Mostra o help de cada comando.` O commit novo é `b0c607f`. O commit seguinte, do título, passou a `a8e4991` porque o pai mudou. O conteúdo dos dois commits ficou o mesmo.
+
+Fiz force push em `main` com a sua confirmação. `origin/main` aponta para `a8e4991`.
+
+As alterações locais do template `1.6.0` continuam sem commit.

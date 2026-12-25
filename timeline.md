@@ -2,6 +2,10 @@
 
 Entrada nova no topo.
 
+## 2026-12-25 — CCIA gravado antes do commit
+
+Quando o turno inclui commit, o CCIA atual é gravado antes do commit e entra no mesmo commit. Depois do commit o CCIA não é gravado de novo. A regra entra neste repo e no template. O template passa a `1.6.0`.
+
 ## 2026-12-25 — título gerenciador de repositórios
 
 A primeira linha de toda tela passa a `GERENCIADOR DE REPOSITÓRIOS` em `pt-br` e `REPOSITORY MANAGER` em `en`.
