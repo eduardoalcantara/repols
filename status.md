@@ -36,8 +36,10 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas concluídas
 
+- 2026-12-25: o título da tela passa a `GERENCIADOR DE REPOSITÓRIOS` / `REPOSITORY MANAGER`.
+- 2026-12-25: os marcadores `$$...$$` saíram. As telas sem pergunta voltam a ter só a linha em branco. As telas com pergunta ficam com o espaçamento já corrigido, ainda sem o ensaio manual.
 - 2026-12-25: `repols <comando> --help` e `-h` mostram a ajuda daquele comando. Sem comando, a ajuda continua a lista geral. `cargo test --offline`: 180 testes.
-- 2026-12-25: o título fica sozinho. A linha em branco depois dele sai da tela ou da pergunta. Cada pergunta tem branco só antes; o menu vem na linha seguinte. Os marcadores `$$...$$` continuam no código para a leitura da tela.
+- 2026-12-25: o título fica sozinho. A linha em branco depois dele sai da tela ou da pergunta. Cada pergunta tem branco só antes; o menu vem na linha seguinte.
 - 2026-12-25: a resposta no chat sai uma vez. O CCIA é gravado antes dessa resposta. O template passa a `1.5.0`.
 - 2026-12-25: depois de modificar este repositório, o agente executa `repols release`. O append do CCIA, sozinho, não dispara o release.
 - 2026-12-25: a tela ganhou `rules-ui-ux.md`. O título ficou só `REPOSITÓRIOS GERENCIADOS` / `MANAGED REPOSITORIES`. Cada bloco de várias linhas e cada pergunta começa com linha em branco. `trailing_blank` fecha toda execução. INFO azul, WARN amarelo, erro vermelho, menu ciano. Acesso negado no agendamento pede terminal administrador e `repols backup schedule on`. A config do backup grava antes dessa pergunta.

@@ -26,11 +26,11 @@ Compatibility rules for repols.
 """
 
 [data]
-updated_at = "2026-12-25T12:22:49-03:00"
-prompt = "commi + push"
+updated_at = "2026-12-25T16:54:13-03:00"
+prompt = "- troque o título, de ´repositórios gerenciados´ para `gerenciador de repositórios`\n- troque o commit o nome `full help` por uma descrição em portugues\n- faça commit e push das pendencias."
 llm = "Grok 4.7"
-started_at = "2026-12-25T12:22:00-03:00"
-finished_at = "2026-12-25T12:22:49-03:00"
+started_at = "2026-12-25T16:53:00-03:00"
+finished_at = "2026-12-25T16:54:13-03:00"
 duration = "1 min"
 container = "specs"
 custom_status = ""

@@ -2,13 +2,21 @@
 
 Entrada nova no topo.
 
+## 2026-12-25 — título gerenciador de repositórios
+
+A primeira linha de toda tela passa a `GERENCIADOR DE REPOSITÓRIOS` em `pt-br` e `REPOSITORY MANAGER` em `en`.
+
+## 2026-12-25 — marcadores de linha em branco retirados
+
+Os `$$...$$` saíram do código. Cada ponto que imprimia o marcador volta a imprimir a linha em branco. Nas telas sem pergunta isso já pode ser conferido. As telas com pergunta mantêm branco só antes da pergunta e ainda esperam o ensaio manual.
+
 ## 2026-12-25 — ajuda de cada comando
 
-`repols backup --help` e os outros comandos deixam de repetir a ajuda geral. O CLI lê o comando pedido e imprime o uso e os parâmetros dele, no idioma da tela. Subcomandos como `backup schedule` e `template update` têm a própria ajuda. `show` e `repo` abrem a ajuda de `view`. Os marcadores de diagnóstico `$$...$$` seguem no código. O `repols` instalado em `R:\cli` não foi trocado enquanto esses marcadores existem.
+`repols backup --help` e os outros comandos deixam de repetir a ajuda geral. O CLI lê o comando pedido e imprime o uso e os parâmetros dele, no idioma da tela. Subcomandos como `backup schedule` e `template update` têm a própria ajuda. `show` e `repo` abrem a ajuda de `view`.
 
 ## 2026-12-25 — branco só antes da pergunta e da tela
 
-O CLI deixa de imprimir uma linha em branco própria depois do título. A tela ou a pergunta abre essa linha. A pergunta não imprime branco depois de si, para duas perguntas não ficarem separadas por duas linhas. Os marcadores de diagnóstico `$$...$$` seguem no código até o fim dessa leitura. O `repols` instalado em `R:\cli` não foi trocado enquanto esses marcadores existem.
+O CLI deixa de imprimir uma linha em branco própria depois do título. A tela ou a pergunta abre essa linha. A pergunta não imprime branco depois de si, para duas perguntas não ficarem separadas por duas linhas.
 
 ## 2026-12-25 — CCIA sem repetir a resposta no chat
 

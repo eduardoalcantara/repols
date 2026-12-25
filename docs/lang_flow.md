@@ -16,7 +16,7 @@ O título que abre toda tela está em [`saida_flow.md`](saida_flow.md). Os texto
 
 ## O que muda de idioma
 
-Rótulos, menus, perguntas, status, legenda, ficha, ajuda dos comandos e as frases de erro que o repols escreve. O título passa a `REPOSITÓRIOS GERENCIADOS` em `pt-br`.
+Rótulos, menus, perguntas, status, legenda, ficha, ajuda dos comandos e as frases de erro que o repols escreve. O título passa a `GERENCIADOR DE REPOSITÓRIOS` em `pt-br`.
 
 O que o repols grava dentro de um repositório (regras do `.managed-repo`, regra de saída, regra de agente) continua no texto fixo do arquivo. Não segue o idioma da tela.
 

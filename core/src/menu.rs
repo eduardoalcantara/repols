@@ -647,7 +647,7 @@ impl Ui {
         }
         stdout.queue(MoveToColumn(0)).map_err(term)?;
         stdout.queue(Clear(ClearType::CurrentLine)).map_err(term)?;
-        stdout.queue(Print("$$menu: linha depois da lista$$\r\n")).map_err(term)?;
+        stdout.queue(Print("\r\n")).map_err(term)?;
         stdout.flush().map_err(term)?;
         Ok(())
     }
@@ -682,7 +682,7 @@ impl Ui {
 
     fn end_line(&mut self) -> Result<(), String> {
         let mut stdout = io::stdout();
-        stdout.queue(Print("\r\n$$menu: fim da linha do menu$$\r\n")).map_err(term)?;
+        stdout.queue(Print("\r\n")).map_err(term)?;
         stdout.flush().map_err(term)?;
         Ok(())
     }

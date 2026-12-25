@@ -90,12 +90,12 @@ pub(crate) fn run_with(req: Request<'_>, path_ctl: &dyn UserPath) -> Result<Outc
     config.save_to(req.config_path)?;
     if code != 0 {
         if path_denied {
-            crate::render::begin_body("release: antes do aviso de PATH");
+            crate::render::begin_body();
             println!("{}", crate::text::release_path_denied(&dest.display().to_string()));
         }
         return Err(crate::text::release_failed(&shown, code));
     }
-    crate::render::begin_body("release: antes do aviso de sucesso");
+    crate::render::begin_body();
     println!("{}", crate::text::release_ok(&shown));
     if path_denied {
         println!("{}", crate::text::release_path_denied(&dest.display().to_string()));
@@ -139,7 +139,7 @@ fn set_path(config: &mut Config, req: &Request<'_>, path_ctl: &dyn UserPath, ann
     config.release_path = Some(folder.clone());
     config.save_to(req.config_path)?;
     if announce_saved {
-        crate::render::begin_body("release: antes do caminho gravado");
+        crate::render::begin_body();
         println!("{}", crate::text::release_path_saved());
     }
     match path_ctl.add(&folder) {
@@ -207,7 +207,7 @@ fn run_script(repo: &Path, script: &Path, dest: &Path, quiet: bool) -> Result<i3
 }
 
 fn ask_path(color: bool) -> Result<PathBuf, String> {
-    crate::render::leading_blank("release: antes do caminho");
+    crate::render::leading_blank();
     print!("{}", paint_question(crate::text::release_path_prompt(), color));
     io::stdout().flush().map_err(|e| crate::text::read_answer(&e.to_string()))?;
     let mut line = String::new();

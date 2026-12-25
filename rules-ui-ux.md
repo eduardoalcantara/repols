@@ -8,8 +8,8 @@ Quando uma alteração de tela conflitar com um pedido pontual, estas regras per
 
 Toda tela abre com o título sozinho:
 
-- `en`: `MANAGED REPOSITORIES`
-- `pt-br`: `REPOSITÓRIOS GERENCIADOS`
+- `en`: `REPOSITORY MANAGER`
+- `pt-br`: `GERENCIADOR DE REPOSITÓRIOS`
 
 O título não leva nome de pessoa.
 

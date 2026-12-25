@@ -8,11 +8,11 @@ fn main() {
         );
         let line = format!("{} {err}", repols::text::fail());
         if repols::render::opening_printed() {
-            repols::render::begin_body("main: antes do FAIL");
+            repols::render::begin_body();
         }
         eprintln!("{}", repols::render::paint_error(&line, color));
-        repols::cli::trailing_blank("main: fim depois do FAIL");
+        repols::cli::trailing_blank();
         std::process::exit(1);
     }
-    repols::cli::trailing_blank("main: fim do sucesso");
+    repols::cli::trailing_blank();
 }

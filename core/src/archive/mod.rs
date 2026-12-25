@@ -55,7 +55,7 @@ fn set_path(config: &mut Config, req: &Request<'_>) -> Result<(), String> {
     fs::create_dir_all(&folder).map_err(|e| crate::text::archive_path_failed(&folder.display().to_string(), &e.to_string()))?;
     config.archive_path = Some(plain_path(folder));
     config.save_to(req.config_path)?;
-    crate::render::begin_body("archive: antes do caminho gravado");
+    crate::render::begin_body();
     println!("{}", crate::text::archive_path_saved());
     Ok(())
 }
@@ -78,7 +78,7 @@ fn archive_repo(config: &mut Config, repo: &Path, req: &Request<'_>) -> Result<(
             fs::create_dir_all(&folder).map_err(|e| crate::text::archive_path_failed(&folder.display().to_string(), &e.to_string()))?;
             config.archive_path = Some(plain_path(folder));
             config.save_to(req.config_path)?;
-            crate::render::begin_body("archive: antes do caminho gravado");
+            crate::render::begin_body();
             println!("{}", crate::text::archive_path_saved());
         }
     }
@@ -109,7 +109,7 @@ fn archive_repo(config: &mut Config, repo: &Path, req: &Request<'_>) -> Result<(
     config.relocate(repo, &dest);
     config.set_archived(&dest, repo);
     config.save_to(req.config_path)?;
-    crate::render::begin_body("archive: antes do aviso de arquivado");
+    crate::render::begin_body();
     println!("{}", crate::text::archive_done(&shown));
     Ok(())
 }
@@ -141,7 +141,7 @@ fn restore(config: &mut Config, repo: &Path, req: &Request<'_>) -> Result<(), St
     config.relocate(repo, &origin);
     config.clear_archive(&origin);
     config.save_to(req.config_path)?;
-    crate::render::begin_body("archive: antes do aviso de restaurado");
+    crate::render::begin_body();
     println!("{}", crate::text::archive_restored(&shown));
     Ok(())
 }
@@ -173,7 +173,7 @@ fn copy_tree(from: &Path, to: &Path) -> Result<(), String> {
 }
 
 fn ask_path() -> Result<PathBuf, String> {
-    crate::render::leading_blank("archive: antes do caminho");
+    crate::render::leading_blank();
     print!("{}", crate::text::archive_path_prompt());
     let _ = io::stdout().flush();
     let typed = read_line()?;
@@ -185,7 +185,7 @@ fn ask_path() -> Result<PathBuf, String> {
 }
 
 fn ask_yes(question: &str, color: bool) -> Result<bool, String> {
-    crate::render::leading_blank("archive: antes da pergunta");
+    crate::render::leading_blank();
     println!("{}", paint_question(question, color));
     Ok(matches!(menu::ask_yes_no(color)?, YesNo::Yes))
 }

@@ -184,7 +184,7 @@ pub fn render(path: &Path, input: &Input) -> String {
         .collect();
     let table = table::render(&rows, &options);
     let root = root_block(if exists { plain.as_path() } else { path }, input.width);
-    format!("{table}\n$$view: linha entre tabela e raiz$$\n{root}\n")
+    format!("{table}\n\n{root}\n")
 }
 
 fn rows(
@@ -358,7 +358,7 @@ pub fn root_block(path: &Path, width: usize) -> String {
         column(crate::text::folders_header(), &folders).join("\n")
     } else if width < 70 {
         let (first, second) = ordered_columns(&folders, &files);
-        format!("{}\n$$view: linha entre colunas da raiz$$\n{}", first.join("\n"), second.join("\n"))
+        format!("{}\n\n{}", first.join("\n"), second.join("\n"))
     } else {
         let (left, right) = ordered_columns(&folders, &files);
         side_by_side(&left, &right)
@@ -366,7 +366,7 @@ pub fn root_block(path: &Path, width: usize) -> String {
     if body.is_empty() {
         title
     } else {
-        format!("{title}\n$$view: linha depois do titulo da raiz$$\n{body}")
+        format!("{title}\n\n{body}")
     }
 }
 

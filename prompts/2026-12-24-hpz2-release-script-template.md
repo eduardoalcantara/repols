@@ -1000,3 +1000,17 @@ Sem comando, e em `repols --help`, a tela continua a lista geral. Cada comando d
 `cargo test --offline` passou 180 testes. O release compilou `core\target\release\repols.exe`. A cópia para `R:\cli\repols.exe` falhou porque esse arquivo está em uso, então o `repols` do PATH ainda é o binário anterior. Os marcadores `$$...$$` continuam no código.
 
 Feche o processo que segura `R:\cli\repols.exe` e rode `repols release` de novo para instalar esta ajuda.
+
+## Turno 46 — 2026-12-25 16:51 (hpz2)
+
+### Prompt
+pode retirar os $$ voltando a serem apenas linhas em branco nas telas sem pergunta. ainda não testei as telas com pergunta.
+
+### Resposta
+Os `$$` saíram. Nas telas sem pergunta, cada um voltou a ser linha em branco.
+
+Conferi `list`, `archive`, `lang`, `template`, a ajuda geral e `repols backup --help`. Depois do título há uma linha em branco, e o fim também. `cargo test --offline` passou 180 testes.
+
+Nas telas com pergunta, o mesmo marcador também saiu e a linha em branco voltou. O espaçamento continua o da correção anterior: branco só antes da pergunta, menu na linha seguinte. Esse ensaio fica com você.
+
+O release compilou `core\target\release\repols.exe`. A cópia para `R:\cli\repols.exe` falhou de novo porque o arquivo está em uso. O `repols` do PATH ainda é o binário anterior.

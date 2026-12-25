@@ -155,21 +155,16 @@ pub fn opening_printed() -> bool {
     OPENING_PRINTED.load(AtomicOrdering::SeqCst)
 }
 
-/// Diagnóstico temporário: a linha em branco sai com o nome do ponto que a imprimiu.
-pub fn blank_mark(label: &str) {
-    println!("$${label}$$");
+/// Primeira linha de um bloco de várias linhas, e de cada pergunta.
+pub fn leading_blank() {
+    println!();
     BODY_STARTED.store(true, AtomicOrdering::SeqCst);
 }
 
-/// Primeira linha de um bloco de várias linhas, e de cada pergunta.
-pub fn leading_blank(label: &str) {
-    blank_mark(label);
-}
-
 /// Abre o corpo depois do título. Só imprime se nenhuma tela ou pergunta ainda começou.
-pub fn begin_body(label: &str) {
+pub fn begin_body() {
     if !BODY_STARTED.swap(true, AtomicOrdering::SeqCst) {
-        println!("$${label}$$");
+        println!();
     }
 }
 
@@ -239,7 +234,7 @@ impl Drop for Dots {
             let _ = handle.join();
         }
         if self.printed.load(AtomicOrdering::Relaxed) > 0 {
-            blank_mark("render: pontos de espera fecham a linha");
+            println!();
             let _ = io::stdout().flush();
         }
     }
@@ -785,14 +780,14 @@ mod tests {
     fn opening_is_the_title_line() {
         let text = opening(true);
         let header = text.lines().next().unwrap();
-        let managed = header.find("MANAGED REPOSITORIES").unwrap();
+        let managed = header.find("REPOSITORY MANAGER").unwrap();
         assert!(header.find(BRIGHT_WHITE).unwrap() < managed);
         assert!(!header.contains("Eduardo"));
         assert!(!header.contains(" by "));
         assert_eq!(text.lines().nth(1), None);
         assert!(text.ends_with('\n'));
         assert!(!text.ends_with("\n\n"));
-        assert_eq!(opening(false), "MANAGED REPOSITORIES\n");
+        assert_eq!(opening(false), "REPOSITORY MANAGER\n");
     }
 
     #[test]

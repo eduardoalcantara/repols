@@ -6,7 +6,7 @@ Todo comando passa por aqui antes e depois da área dele. A lista em si está em
 
 ## Visão geral
 
-1. `cli::run` resolve o idioma em [`lang_flow.md`](lang_flow.md) e depois chama `render::print_opening`. Em `en`, a primeira linha é `MANAGED REPOSITORIES`. Em `pt-br`, é `REPOSITÓRIOS GERENCIADOS`.
+1. `cli::run` resolve o idioma em [`lang_flow.md`](lang_flow.md) e depois chama `render::print_opening`. Em `en`, a primeira linha é `REPOSITORY MANAGER`. Em `pt-br`, é `GERENCIADOR DE REPOSITÓRIOS`.
 2. Depois do título, a tela ou a pergunta imprime a linha em branco. `cli::run` não imprime outra. `render::begin_body` abre o corpo quando a primeira saída ainda não começou. Os pontos de espera do `list`, do `scan` e do `view` saem depois dessa linha em branco.
 3. Sem argumentos, `localized_help` imprime a ajuda geral. Com `--help` ou `-h`, `localized_help_for_args` lê os argumentos e imprime a ajuda do comando ou do subcomando pedido. Sem comando nesse caminho, continua a ajuda geral. `render_help` já termina com uma quebra. O código imprime com `print!`, não com `println!`.
 4. Erro de parse do clap: `print_opening(false)`, `leading_blank()`, `err.print()`, `trailing_blank()`, `process::exit`. Esse caminho não volta ao `main`.
