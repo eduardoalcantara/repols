@@ -524,3 +524,125 @@ Commit `41c96fb` foi para `origin/main`.
 Neste host não há `R:\cli\repols.json` nem `%APPDATA%\repols\repols.json`. A primeira execução de `R:\cli\repols.exe` no terminal deve perguntar o local. `--version` daqui falhou com `repols is not installed. Use --install-path.`, porque esta sessão não é terminal e o quiet trata isso como instalação ausente.
 
 A spec 16 continua em `to-do` até esse ensaio manual.
+
+## Turno 29 — 2026-12-24 21:32 (hpz2)
+
+### Prompt
+pronto, feito, repols configurado para R:\cli, agora podemos fazer os testes necessários.
+
+### Resposta
+A instalação em `R:\cli` está no disco: `repols.exe`, `repols.json` com `lang` `pt-br`, e `R:\cli` no PATH do usuário. `%APPDATA%\repols\` não existe. `repols --version` responde `0.5.0`. Sem comando, a ajuda sai em português. `repols list` abre a lista vazia.
+
+`repols release --path R:\cli` gravou o caminho e disse que `R:\cli` já está no PATH do usuário.
+
+Num repo temporário, o primeiro `init --no-template` registrou e o segundo também saiu `OK`, sem pergunta extra. Sem `template_version`, o `release` parou. Sem `core/scripts/release.ps1`, parou. Com um script de prova, o release gravou `R:\cli` e saiu `0`. Dentro da pasta do repo, `repols release` sem alvo rodou o mesmo script. Fora dela, listou o repo cujo script já tinha rodado.
+
+No próprio `repols`, o primeiro `init --no-template` criou `.managed-repo` e acrescentou a regra em `AGENTS.md` e `CLAUDE.md`. O segundo `init` saiu `OK` de novo. O `release` parou porque o template ainda não foi implementado.
+
+Um executável solto com `--quiet` parou com `repols is not installed. Use --install-path.` `--install-path` para uma pasta `Downloads` foi recusado. O binário de `core/target/release` copiou-se para uma pasta temporária com `--install-path`. Essa pasta temporária entrou no PATH do usuário durante o teste e foi retirada em seguida. `R:\cli` permanece no PATH.
+
+O repo temporário saiu da lista. Ficou registrado `R:\repos\infra-local\core\tools\repols`. O template instalado em `%LOCALAPPDATA%\repols\template` está em `1.2.0`; o template deste repo está em `1.4.0`.
+
+Não rodei o menu da pergunta de instalação, a pasta do usuário no Windows, nem o Linux. `.managed-repo`, `AGENTS.md` e `CLAUDE.md` deste repo ficaram alterados pelo `init` e ainda não foram commitados.
+
+## Turno 30 — 2026-12-24 21:38 (hpz2)
+
+### Prompt
+Teste dentro deste repo para ver como o repols responde no próprio repo que já segue o modelo de template mas não tem os arquivos de versionamento e gerenciamento.
+
+### Resposta
+O ensaio começou com este repo sem `.managed-repo`, sem `.template-version` na raiz e fora da lista. A árvore segue o modelo do template. `core/template/.template-version` está em `1.4.0`.
+
+Dentro da pasta, sem registro:
+
+- `repols list` abre a lista vazia.
+- `repols view .` e `repols view repols` param: nenhum repositório gerenciado corresponde ao alvo.
+- `repols update` pede um caminho ou `--all`. `repols update .` para: sem `.managed-repo`.
+- `repols release` sem alvo mostra a ajuda de `repols release`, porque a pasta não é de um repo registrado, nenhum script ainda rodou e o caminho já está gravado.
+- `repols release .` para: nenhum repositório gerenciado corresponde a `.`.
+- `repols init` sem caminho pede `<PATH>`.
+- `repols scan . --quiet` conta 0 gerenciados e 2 não gerenciados. Os dois `.git` são este repo e `core/template`.
+- `repols template --quiet` mostra o template instalado em `%LOCALAPPDATA%\repols\template`, versão `1.2.0`, e avisa que o remoto tem versão nova.
+- `repols template install .` para: nenhum repositório gerenciado corresponde a `.`.
+
+`repols init . --no-template` registrou o repo, criou `.managed-repo` com `template_version` vazio e acrescentou a regra em `AGENTS.md` e `CLAUDE.md`. Depois disso, `repols list` mostrou `T?`. `repols view repols --quiet` mostrou `sem versão (parece o template)` e a pergunta `parece usar o template sem versão`. `repols view .` continuou sem achar o alvo. `repols release` sem alvo, já dentro do repo registrado, parou: `repols ainda não implementou o template do repols.`
+
+`repols template install repols` entregou o template `1.2.0` em `.repols/template` e imprimiu o prompt da IA.
+
+No fim do ensaio tirei o registro, `.managed-repo`, `.repols/`, e devolvi `AGENTS.md` e `CLAUDE.md`. O repo voltou a ficar sem os arquivos de gerenciamento. O `repols.json` guardou `template_seen_head` da consulta ao template.
+## Turno 31 — 2026-12-24 22:36 (hpz2)
+
+### Prompt
+Spec 15: pasta atual e alvo `.`
+
+Implement the plan as specified, it is attached for your reference. Do NOT edit the plan file itself.
+
+To-do's from the plan have already been created. Do not create them again. Mark them as in_progress as you work, starting with the first one. Don't stop until you have completed all the to-dos.
+
+### Resposta
+A spec 15 está implementada. Sem `<repo>`, dentro da pasta de um repositório registrado ou de uma subpasta, o comando cabível usa esse repo. Vale a raiz registrada mais próxima.
+
+`.` e `..` viram o caminho absoluto da pasta atual ou da pasta acima e seguem a resolução de caminho. Um alvo explícito continua mandando. `repols init` sem caminho usa a pasta atual, mesmo sem registro. Fora de um repo registrado, cada comando mantém o comportamento anterior sem alvo.
+
+`cargo test --offline`: 177 testes passaram. A spec continua em `specs/to-do/` até o ensaio manual dentro e fora de um repo registrado. Nada foi commitado.
+
+
+## Turno 32 — 2026-12-24 23:21 (hpz2)
+
+### Prompt
+Pesquise: Ao inicializar um repo como o repols, que já tem o template antigo, o repols detecta a estrutura e aproveita ou colocar o mini-template mesmo assim?
+
+### Resposta
+O `init` detecta a estrutura antiga só depois do registro, e mesmo assim coloca o mini-template se a entrega for aceita. A árvore que já está na raiz não vira o template gerenciado.
+
+No `repols init`, a pergunta do template não olha a pasta. `run_init` chama `optional_step(false, ...)`. Sem `--template` e sem `--no-template`, o terminal pergunta `Install the template into this repository?`. `--template` entrega direto. `--no-template` não entrega. A presença de `flow.md`, `rules.md`, `core/`, `docs/` e o resto da lista não pula essa pergunta.
+
+A detecção entra em `template::detect`, depois que o `.managed-repo` existe. Sem `template_version`, `looks_like` confere nove arquivos e as pastas `core/`, `docs/`, `specs/` e `scripts/`. Se todos estão lá, o estado é `Unversioned`: no `list` sai `T?`, no `view` sai `not versioned (looks like the template)`. Isso classifica o repo. Não reaproveita os arquivos da raiz como mini-repo.
+
+Se a entrega acontece — `Yes` no `init`, `--template`, `repols template install`, ou `Update` no `view` — `template::deliver` copia o mini-repo para `.repols/template/`, sem `.git`. Os arquivos que o repo já tem na raiz ficam. O prompt da IA pede para comparar `.repols/template/` com o repo e aplicar só depois de um sim. `install` aceita o estado `Unversioned`; `update` recusa e manda usar `install`.
+
+Resumo: o repols reconhece que o repo parece o template antigo, mas não adota essa árvore. Com a entrega aceita, grava o mini-template em `.repols/template/` do mesmo jeito.
+
+
+## Turno 33 — 2026-12-24 23:23 (hpz2)
+
+### Prompt
+Então inicialize esse repo, com gerenciamento e template, sem desfazer depois.
+
+### Resposta
+O repositório foi inicializado e ficou assim. `repols init R:\repos\infra-local\core\tools\repols --template` registrou o repo, criou o `.managed-repo` e entregou o template `1.2.0` em `.repols/template/`.
+
+`AGENTS.md` e `CLAUDE.md` receberam a regra para ler o `.managed-repo`. O `list` mostra `repols` com `T^`. A ficha mostra template `1.2.0 (não implementado)` e `template_version` ainda vazio. Nada foi desfeito e nada foi commitado.
+
+O template instalado em uso é `1.2.0`. O `core/template` deste repo está em `1.4.0`. A aplicação do mini-template nos arquivos da raiz não foi feita: o prompt pede comparação e um sim antes disso.
+
+
+## Turno 34 — 2026-12-24 23:27 (hpz2)
+
+### Prompt
+@c:\Users\ed0\.cursor\projects\r-repos-infra-local-core-tools-repols\terminals\1.txt:16-20 
+
+As legendas quebraram uma linha, então divida as legendas em duas linhas, para não quebrar mais, a partir de "T template...".
+
+### Resposta
+A legenda do `list` agora sai em duas linhas. A primeira fica com as siglas de git. A segunda começa em `T template` e segue com `BK backup`. Sem template, a segunda linha começa em `BK backup`.
+
+`cargo test --offline`: 178 testes passaram. O `repols` de `R:\cli` ainda é o binário anterior, então o `repols list` desse executável continua com a legenda numa linha só até uma nova instalação. Nada foi commitado.
+
+
+## Turno 35 — 2026-12-24 23:28 (hpz2)
+
+### Prompt
+as specs que foram implementadas mas ainda tem pendencias por favor mova para `doing`
+
+### Resposta
+As specs 11, 12, 14, 15 e 16 já estavam implementadas e ainda tinham pendência. Os arquivos foram para `specs/doing/`. `specs/to-do/` ficou só com o `readme.md`.
+
+- `specs/doing/spec-11-backup.md`
+- `specs/doing/spec-12-volume-refs.md`
+- `specs/doing/spec-14-cli-release.md`
+- `specs/doing/spec-15-repo-da-pasta-atual.md`
+- `specs/doing/spec-16-instalacao.md`
+
+Os índices, `status.md`, `timeline.md` e os caminhos atuais dessas specs acompanharam a mudança. Nada foi commitado.
+
