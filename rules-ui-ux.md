@@ -13,6 +13,8 @@ Toda tela abre com o título sozinho:
 
 O título não leva nome de pessoa.
 
+Toda tela abre com o título, inclusive erro de parse, `--version`, `--help` e idioma inválido. O título segue o idioma da config.
+
 ## Linha em branco
 
 - O título fica sozinho. A linha em branco depois do título é a primeira linha da tela ou da pergunta. O CLI não imprime outra linha em branco depois do título.
@@ -22,6 +24,7 @@ O título não leva nome de pessoa.
 - A mensagem de resultado depois de um menu começa com uma linha em branco.
 - A função que imprime a entrega do template começa com uma linha em branco.
 - O fim da execução passa por uma função só, chamada sempre que o programa termina. Essa função imprime uma linha em branco.
+- Se o corpo já começou, a linha de `FAIL` / `FALHA` começa com uma linha em branco.
 
 ## Cores
 
@@ -44,5 +47,9 @@ Na lista, a coluna de git tem a largura do git mais largo daquela lista. A linha
 ## Erro com correção
 
 Quando a falha tem correção conhecida, a mensagem de erro diz o que aconteceu e o que a pessoa faz em seguida.
+
+Erro de parse da linha de comando sai como `FAIL` / `FALHA`, no idioma da config, depois do título e da linha em branco. A ajuda usa o mesmo idioma nos títulos `Usage` / `Uso`, `Arguments` / `Argumentos`, `Options` / `Opções`, `Commands` / `Comandos`, em `[OPTIONS]` / `[OPÇÕES]`, `[COMMAND]` / `[COMANDO]`, e nos textos de `--help` e `--version`.
+
+`repols <comando> --help` lista as opções daquele comando e `--no-color`. Não lista `--install-path` nem `--install-git`. `repols --help` lista as duas.
 
 No Windows, se o Agendador recusar a tarefa de bloqueio do backup com acesso negado, a mensagem pede para abrir o terminal como administrador e executar `repols backup schedule on`.

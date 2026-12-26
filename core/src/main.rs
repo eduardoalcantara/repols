@@ -8,7 +8,11 @@ fn main() {
         );
         let line = format!("{} {err}", repols::text::fail());
         if repols::render::opening_printed() {
-            repols::render::begin_body();
+            if repols::render::body_started() {
+                repols::render::leading_blank();
+            } else {
+                repols::render::begin_body();
+            }
         }
         eprintln!("{}", repols::render::paint_error(&line, color));
         repols::cli::trailing_blank();

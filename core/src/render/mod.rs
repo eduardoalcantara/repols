@@ -221,6 +221,10 @@ pub fn opening_printed() -> bool {
     OPENING_PRINTED.load(AtomicOrdering::SeqCst)
 }
 
+pub fn body_started() -> bool {
+    BODY_STARTED.load(AtomicOrdering::SeqCst)
+}
+
 /// Primeira linha de um bloco de várias linhas, e de cada pergunta.
 pub fn leading_blank() {
     println!();

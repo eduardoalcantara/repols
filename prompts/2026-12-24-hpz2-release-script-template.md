@@ -1786,3 +1786,169 @@ A spec 18 está em `specs/done/`. O ensaio numa máquina Windows sem git ficou f
 Este repositório ainda tem `.managed-repo` em `0.5.0`. `repols update` oferece a troca para `0.6.0` quando for pedido.
 
 `repols release` compilou e parou na cópia porque o `repols.exe` em execução era o destino. `core/scripts/release.ps1 --local-dest R:\cli` copiou o executável e o template. `R:\cli\repols.exe --version` responde `repols 0.6.0`.
+
+## Turno 86 — 2026-12-26 14:07 (hpz2)
+
+### Prompt
+-- ainda temos muitas inconsistencias de UI, veja que em alguns comandos o erro aparece sem o título do programa, em outros sem título, em alguns separase com linha em branco, e em outros vem junto a mensagem de erro. num aparece em pt-br nouto em english.
+---
+PS R:\repos\games> repols cursor
+REPOSITORY MANAGER
+
+error: unrecognized subcommand 'cursor'
+
+Usage: repols.exe [OPTIONS] [COMMAND]
+
+For more information, try '--help'.
+
+PS R:\repos\games> repols open
+GERENCIADOR DE REPOSITÓRIOS
+
+FALHA Falta o repositório. Use: repols open <repo>
+
+PS R:\repos\games> cd .\nfs-hp2\
+PS R:\repos\games\nfs-hp2> repols open cursor
+GERENCIADOR DE REPOSITÓRIOS
+
+Abrindo R:\repos\games\nfs-hp2 com cursor.
+FALHA cursor não foi encontrado.
+
+PS R:\repos\games\nfs-hp2> repols open --help
+GERENCIADOR DE REPOSITÓRIOS
+
+Abre um repositório gerenciado num editor ou agente.
+
+Usage: repols open [OPTIONS] [TOOL_OR_REPO] [REPO]
+
+Arguments:
+  [TOOL_OR_REPO]  Um repositório, ou uma ferramenta quando um repositório vem depois.
+  [REPO]          Repositório, quando o argumento anterior é a ferramenta.
+
+Options:
+      --default <TOOL>       Grava a ferramenta usada por `repols open <repo>`.
+      --no-color             Imprime sem cor. As barras mostram a largura com |.
+      --install-path <PATH>  Instala o repols nesta pasta sem perguntar.
+      --path <EXE>           Grava o executável deste nome. Um nome novo vira uma ferramenta.
+      --install-git          Instala o git na primeira instalação, sem perguntar.
+  -h, --help                 Print help
+
+PS R:\repos\games\nfs-hp2> repols open --default cursor --path C:\Users\ed0\AppData\Local\Programs\cursor\Cursor.exe
+GERENCIADOR DE REPOSITÓRIOS
+
+FALHA Use --default ou --path, não os dois.
+
+PS R:\repos\games\nfs-hp2> repols open --default cursor
+GERENCIADOR DE REPOSITÓRIOS
+
+A ferramenta padrão é cursor.
+
+PS R:\repos\games\nfs-hp2> repols open cursor --path C:\Users\ed0\AppData\Local\Programs\cursor\Cursor.exe
+GERENCIADOR DE REPOSITÓRIOS
+
+A ferramenta cursor é C:\Users\ed0\AppData\Local\Programs\cursor\Cursor.exe.
+
+PS R:\repos\games\nfs-hp2>
+
+### Resposta
+A tela de erro, da ajuda e de `--version` agora abre com o título no idioma da config, com uma linha em branco, e com a mensagem no mesmo idioma.
+
+`repols cursor` passa a mostrar `GERENCIADOR DE REPOSITÓRIOS` e `FALHA Subcomando 'cursor' não reconhecido. Use --help.`
+
+`repols open` e `repols open --default cursor --path ...` mostram o título, a linha em branco e o `FALHA`.
+
+`repols open grok` mostra `Abrindo ...` e, na linha seguinte em branco, `FALHA grok não foi encontrado.`
+
+`repols open --help` usa `Uso`, `Argumentos`, `Opções`, `[OPÇÕES]` e `Imprime a ajuda`.
+
+Os nomes de valor da ajuda, como `TOOL_OR_REPO`, `REPO`, `TOOL`, `PATH` e `EXE`, continuam iguais nos dois idiomas.
+
+`cargo test --offline`: 202 testes.
+
+`repols release` compilou e parou na cópia porque `R:\cli\repols.exe` estava em uso por um `repols open` iniciado às 14:00. Renomeei o arquivo em uso para `R:\cli\repols.exe.old` e copiei o executável novo. `R:\cli\repols.exe --version` responde com o título em português e `repols 0.6.0`.
+
+Nada foi commitado.
+
+## Turno 87 — 2026-12-26 14:31 (hpz2)
+
+### Prompt
+- achei que o help do comando open é tem coisas que não fazem parte do open
+- também acho que --default e --path poderiam ser usados juntos, um define por exemplo, o cursor como default, e o outro já define qual o path do cursor.
+
+### Resposta
+`repols open --help` agora lista só o que é do `open`, mais `--no-color`. `--install-path` e `--install-git` saíram da ajuda de todos os comandos. Continuam em `repols --help`. As duas flags seguem globais: valem antes ou depois do comando.
+
+A combinação `repols open --default cursor --path <exe>` ficou registrada em `specs/doing/spec-10-abrir-repo.md`. Ela grava o caminho do cursor e torna o cursor o padrão, sem abrir repo. O código ainda para e diz `Use --default ou --path, não os dois.` A implementação espera o sim.
+
+`cargo test --offline`: 202 testes.
+
+`repols release` compilou e parou na cópia porque o destino estava em uso. `core/scripts/release.ps1 --local-dest R:\cli` copiou o executável e o template.
+
+Nada foi commitado.
+
+## Turno 88 — 2026-12-26 14:32 (hpz2)
+
+### Prompt
+Continue with the questionnaire results.
+
+### Resposta
+Os resultados do questionário já estão aplicados.
+
+`repols open --help` lista `--default`, `--path`, `--no-color` e `--help`. `--install-path` e `--install-git` saíram da ajuda de todos os comandos e continuam em `repols --help`.
+
+A combinação `repols open --default <ferramenta> --path <executável>` está registrada em `specs/doing/spec-10-abrir-repo.md`. O código ainda para com `Use --default ou --path, não os dois.` A implementação espera o sim.
+
+Nada novo foi alterado neste turno. Nada foi commitado.
+
+## Turno 89 — 2026-12-26 14:49 (hpz2)
+
+### Prompt
+O help hoje como está não ajuda. usar `repols <comando> --help` tem que mostrar as opções específicas para AQUELE comando.
+Do jeito que está não consigo nem saber sozinho como faço para ver os repos que tem e que não tem backup. não tem uma opção para ativar ou não o backup para cada um item da lista.
+```
+PS R:\> repols backup --help
+GERENCIADOR DE REPOSITÓRIOS
+
+Copia um repositório gerenciado para uma pasta de backup.
+
+Uso: repols backup [OPÇÕES] [TARGET] [COMANDO]
+
+Comandos:
+  schedule  Liga ou desliga o agendamento no bloqueio do Windows.
+
+Argumentos:
+  [TARGET]  Name or path of the repository
+
+Opções:
+      --no-color             Imprime sem cor. As barras mostram a largura com |.
+      --path <FOLDER>        Grava ou troca a pasta de backup.
+      --all                  Atualiza todo backup configurado que não está pausado.
+      --install-path <PATH>  Instala o repols nesta pasta sem perguntar.
+      --install-git          Instala o git na primeira instalação, sem perguntar.
+      --unregister           Tira a configuração de backup. A pasta de destino fica.
+      --pause                Pausa este backup.
+      --continue             Retoma este backup.
+      --include-children     Configura o backup dos repositórios filhos.
+      --no-include-children  Não configura os repositórios filhos.
+      --delete-missing       Apaga no destino o arquivo que saiu da fonte.
+      --no-delete-missing    Mantém no destino o arquivo que saiu da fonte.
+      --quiet                Não pergunta.
+      --force                Com --quiet, registra filho novo com o caminho preenchido.
+  -h, --help                 Imprime a ajuda
+```
+
+### Resposta
+A spec 19 está em `specs/to-do/spec-19-ajuda-e-backup.md`. A implementação espera o sim.
+
+`repols <comando> --help` passa a bastar para usar aquele comando: argumentos com texto, flags, subcomandos e exemplos do uso principal. Isso vale para todos os comandos e subcomandos.
+
+`repols list --backup` mostra só quem já tem backup configurado: em dia, atrasado ou pausado.
+
+`repols backup add <repo>` configura esse repo. Sem `--decide` e sem repo, fora de pasta registrada, para e mostra o uso. `repols backup add --decide` pergunta, um a um, pelos repos sem backup. O sim abre a configuração atual: destino, `.bkpignore`, sumidos, filhos e se executa agora.
+
+A ajuda do `backup` cita `list`, `list --backup`, `view`, `backup add`, `--path`, `--unregister` e `--pause`. Os textos da spec são proposta.
+
+A ajuda instalada de `repols backup --help` já não lista `--install-path` nem `--install-git`. O texto colado ainda traz essas duas flags.
+
+`repols release` compilou e parou na cópia porque o destino estava em uso. `core/scripts/release.ps1 --local-dest R:\cli` copiou o executável e o template.
+
+Nada foi commitado.

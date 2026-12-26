@@ -36,6 +36,9 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas concluídas
 
+- 2026-12-26: spec 19 escrita em `specs/to-do/spec-19-ajuda-e-backup.md`. A ajuda de cada comando, `repols list --backup` e `repols backup add --decide` esperam o sim para implementar.
+- 2026-12-26: a ajuda de cada comando deixa de listar `--install-path` e `--install-git`. `repols --help` continua listando as duas. A spec 10 voltou para `specs/doing/` com o acréscimo de `--default` junto com `--path`. Essa combinação ainda não está no código. `cargo test --offline`: 202 testes.
+- 2026-12-26: a tela de erro, da ajuda e de `--version` abre com o título no idioma da config. Erro de parse sai como `FALHA` / `FAIL`. A ajuda traduz `Uso`, `Argumentos`, `Opções` e `Comandos`. Se o corpo já começou, o `FALHA` ganha uma linha em branco. `cargo test --offline`: 202 testes.
 - 2026-12-26: spec 18 implementada. Na autoinstalação, sem git no PATH, o terminal pergunta se instala o git, avisando que ele é necessário para baixar o template. O sim instala e baixa. O não deixa os dois de fora. `cargo test --offline`: 201 testes. A spec está em `specs/done/`.
 - 2026-12-26: spec 17 implementada no crate. Campo `category`, `repols category`, `init --category` e `list --sort category` / `--category`. CLI e `.managed-repo` em `0.6.0`. A spec está em `specs/doing/` até o ensaio manual.
 - 2026-12-26: o prompt para a IA do repo que recebeu o template começa dizendo que a mudança é necessária para o repols gerenciar o repositório e trazer benefícios como centralização, ações em conjunto, backup, status de trabalho e as outras funções do repols.
@@ -108,6 +111,8 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas pendentes
 
+- Spec 19 em `specs/to-do/spec-19-ajuda-e-backup.md`: ajuda de cada comando, `repols list --backup` e `repols backup add --decide`. A implementação espera o sim.
+- Spec 10 em `specs/doing/spec-10-abrir-repo.md`: a ajuda do comando já não lista as flags de instalação. Falta `repols open --default <ferramenta> --path <executável>` gravar o caminho e o padrão juntos.
 - Spec 17 em `specs/doing/spec-17-categoria.md`: categoria implementada. Falta o ensaio manual de `category add`, `init` e `list`.
 - Spec 14 em `specs/doing/spec-14-cli-release.md`: `repols release` implementado no crate. Falta o ensaio manual de `--path`, do script de prova e do PATH com terminal novo. Os textos da tela continuam proposta.
 - Spec 15 em `specs/doing/spec-15-repo-da-pasta-atual.md`: pasta atual e `.` implementados. Falta o ensaio manual dentro e fora de um repo registrado.

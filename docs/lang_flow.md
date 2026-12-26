@@ -20,4 +20,4 @@ Rótulos, menus, perguntas, status, legenda, ficha, ajuda dos comandos e as fras
 
 O que o repols grava dentro de um repositório (regras do `.managed-repo`, regra de saída, regra de agente) continua no texto fixo do arquivo. Não segue o idioma da tela.
 
-A frase de erro do próprio clap, como argumento inesperado, continua em inglês. A ajuda que o repols imprime sem comando, com `--help` e com `-h` usa os textos do idioma. `repols <comando> --help` usa os textos daquele comando.
+A frase de erro de parse, como subcomando não reconhecido ou argumento inesperado, sai em `FALHA` / `FAIL` no idioma da config. A ajuda que o repols imprime sem comando, com `--help` e com `-h` usa os textos do idioma, inclusive `Uso`, `Argumentos`, `Opções`, `Comandos`, `[OPÇÕES]`, `[COMANDO]`, `Imprime a ajuda` e `Imprime a versão`. `repols <comando> --help` usa os textos daquele comando.

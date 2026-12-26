@@ -40,4 +40,4 @@ Não há `chrono`. Data local no Windows usa `GetLocalTime` ou `FileTime`. Git �
 
 ## Onde a tela nasce
 
-`cli::run` chama `render::print_opening` e depois o comando. Sem comando, imprime a ajuda geral. Com `--help` ou `-h`, imprime a ajuda do comando pedido. `list` e `scan` terminam em `review_missing` e, se a pessoa não escolheu `Exit`, em `review_updates`.
+`cli::run` resolve o idioma, chama `render::print_opening` e depois o comando. Sem comando, imprime a ajuda geral. Com `--help` ou `-h`, imprime a ajuda do comando pedido. Erro de parse e `--version` também passam pelo título. `list` e `scan` terminam em `review_missing` e, se a pessoa não escolheu `Exit`, em `review_updates`.

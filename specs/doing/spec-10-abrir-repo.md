@@ -83,7 +83,18 @@ Depois de `repols open --default cursor`, `repols open mayte` abre a pasta regis
 
 - `repols open <ferramenta> --path <executável>` grava o arquivo dessa ferramenta em `opener_paths`.
 - A abertura seguinte dessa ferramenta usa o arquivo gravado.
-- O arquivo precisa existir. `--path` com um repo, ou junto com `--default`, não grava.
+- O arquivo precisa existir. `--path` com um repo não grava.
+
+## Acréscimo — ajuda do comando e `--default` com `--path`
+
+- `repols <comando> --help` lista as opções daquele comando e `--no-color`. Não lista `--install-path` nem `--install-git`.
+- `repols --help` continua listando `--install-path` e `--install-git`.
+- As duas flags de instalação continuam globais: valem antes ou depois do comando. Só saem da ajuda do comando.
+- `repols open --default <ferramenta> --path <executável>` grava o arquivo dessa ferramenta e também a torna o padrão. Não abre repo.
+- `--default` junto com um repo continua parando, sem gravar e sem abrir.
+- `--path` junto com um repo continua parando, sem gravar.
+- O arquivo de `--path` precisa existir.
+- A combinação `--default` com `--path` ainda não está no código. Hoje o comando para e diz para usar um ou o outro.
 
 ## Próxima spec
 

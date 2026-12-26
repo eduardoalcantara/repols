@@ -193,6 +193,15 @@ s! {
     provide_path_or_all => PROVIDE_PATH_OR_ALL,
     about => ABOUT,
     help_no_color => HELP_NO_COLOR,
+    help_usage => HELP_USAGE,
+    help_arguments => HELP_ARGUMENTS,
+    help_options => HELP_OPTIONS,
+    help_commands => HELP_COMMANDS,
+    help_options_token => HELP_OPTIONS_TOKEN,
+    help_command_token => HELP_COMMAND_TOKEN,
+    help_print_help => HELP_PRINT_HELP,
+    help_print_version => HELP_PRINT_VERSION,
+    help_aliases => HELP_ALIASES,
     help_list => HELP_LIST,
     help_fetch => HELP_FETCH,
     help_sort => HELP_SORT,
@@ -344,6 +353,12 @@ fwd!(root_title(folders: usize, files: usize) -> String);
 fwd!(all_remaining(n: usize) -> String);
 fwd!(language_set(code: &str) -> String);
 fwd!(unknown_lang(code: &str) -> String);
+fwd!(clap_unrecognized_subcommand(name: &str) -> String);
+fwd!(clap_unexpected_argument(name: &str) -> String);
+fwd!(clap_argument_conflict(arg: &str, other: &str) -> String);
+fwd!(clap_missing_required(args: &str) -> String);
+fwd!(clap_invalid_value(value: &str, arg: &str) -> String);
+fwd!(clap_parse_fallback(detail: &str) -> String);
 fwd!(missing_no_file(path: &str) -> String);
 fwd!(missing_absent(path: &str) -> String);
 fwd!(update_prompt(path: &str, from: &str, to: &str) -> String);

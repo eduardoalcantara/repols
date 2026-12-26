@@ -1,6 +1,6 @@
 # Usuário — o que o repols faz na tela
 
-O binário é `repols`. Sem comando, mostra a ajuda geral e sai 0. `repols --help` faz o mesmo. `repols <comando> --help` e `repols <comando> -h` mostram a ajuda daquele comando, com os parâmetros dele. O mesmo vale para um subcomando, como `repols backup schedule --help` e `repols template update --help`. `show` e `repo` abrem a ajuda de `view`. Toda tela abre com `REPOSITORY MANAGER` em inglês, ou `GERENCIADOR DE REPOSITÓRIOS` em português. Depois do título vem uma linha em branco. Cada pergunta começa com uma linha em branco. O menu vem na linha seguinte à pergunta.
+O binário é `repols`. Sem comando, mostra a ajuda geral e sai 0. `repols --help` faz o mesmo. `repols <comando> --help` e `repols <comando> -h` mostram a ajuda daquele comando, com os parâmetros dele e `--no-color`. Não listam `--install-path` nem `--install-git`. Essas duas flags continuam em `repols --help`. O mesmo vale para um subcomando, como `repols backup schedule --help` e `repols template update --help`. `show` e `repo` abrem a ajuda de `view`. Toda tela abre com `REPOSITORY MANAGER` em inglês, ou `GERENCIADOR DE REPOSITÓRIOS` em português, inclusive erro de parse, `--help` e `--version`. Depois do título vem uma linha em branco. Cada pergunta começa com uma linha em branco. O menu vem na linha seguinte à pergunta. A ajuda usa o idioma da config, inclusive `Usage` / `Uso`. Erro de parse sai como `FAIL` / `FALHA` no mesmo idioma.
 
 `repols lang en` e `repols lang pt-br` gravam o idioma. Se a config ainda não tem essa escolha, o repols pergunta antes de continuar, com os botões `en` e `pt-br`. As frases deste guia são as do inglês. No `pt-br`, a mesma tela usa o texto de `core/src/text/pt_br.rs`.
 
@@ -10,7 +10,7 @@ Um `repols` sem `repols.json` ao lado, e sem config anterior em `%APPDATA%\repol
 
 Dentro da raiz de um repositório registrado, ou de uma subpasta, o comando que aceita o repositório pode omiti-lo: vale esse repo. Vale a raiz registrada mais próxima. `.` é a pasta atual e `..` é a pasta acima; os dois seguem a resolução de caminho. Um alvo explícito continua mandando. `repols init` sem pasta usa a pasta atual, mesmo ainda sem registro. Fora de um repo registrado, cada comando sem alvo continua como antes.
 
-O fim do programa imprime uma linha em branco antes do prompt. Mensagem INFO sai em azul. WARN sai em amarelo. Erro e `FAIL` saem em vermelho. O menu usa ciano.
+O fim do programa imprime uma linha em branco antes do prompt. Mensagem INFO sai em azul. WARN sai em amarelo. Erro e `FAIL` saem em vermelho. Se o comando já imprimiu alguma linha, o `FAIL` começa com uma linha em branco. O menu usa ciano.
 
 ## list
 

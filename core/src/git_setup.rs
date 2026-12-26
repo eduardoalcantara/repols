@@ -307,6 +307,9 @@ fn curl_output(args: &[&str]) -> Result<Vec<u8>, String> {
 mod tests {
     use super::*;
     use std::cell::RefCell;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    static FAKE_DIR: AtomicUsize = AtomicUsize::new(0);
 
     struct Fake {
         winget: bool,
@@ -331,7 +334,11 @@ mod tests {
 <a href="https://github.com/git-for-windows/git/releases/download/v2/PortableGit-2-arm64.7z.exe">arm</a>"#
                     .to_string(),
                 calls: RefCell::new(Vec::new()),
-                dir: std::env::temp_dir().join(format!("repols-git-{}", std::process::id())),
+                dir: std::env::temp_dir().join(format!(
+                    "repols-git-{}-{}",
+                    std::process::id(),
+                    FAKE_DIR.fetch_add(1, Ordering::SeqCst)
+                )),
             }
         }
     }

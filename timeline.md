@@ -2,6 +2,18 @@
 
 Entrada nova no topo.
 
+## 2026-12-26 — spec 19 da ajuda do comando e da escolha de backup
+
+A spec `specs/to-do/spec-19-ajuda-e-backup.md` pede que `repols <comando> --help` baste para usar aquele comando. `repols list --backup` mostra quem já tem backup. `repols backup add <repo>` configura um repo. `repols backup add --decide` pergunta, um a um, pelos repos sem backup. A implementação espera o sim.
+
+## 2026-12-26 — ajuda do comando sem as flags de instalação
+
+`repols <comando> --help` lista as opções daquele comando e `--no-color`. `--install-path` e `--install-git` ficam só em `repols --help`. A spec 10 registra que `--default` e `--path` poderão ser usados juntos. Essa combinação ainda não está no código. A spec volta para `specs/doing/`. `cargo test --offline`: 202 testes.
+
+## 2026-12-26 — tela de erro e ajuda no mesmo idioma
+
+Toda tela, inclusive erro de parse, `--help` e `--version`, abre com o título no idioma da config. O erro de parse sai como `FALHA` / `FAIL`. A ajuda traduz os títulos do clap. Se o comando já imprimiu alguma linha, o `FALHA` começa com uma linha em branco. `cargo test --offline`: 202 testes.
+
 ## 2026-12-26 — specs 17 e 18 implementadas
 
 O `.managed-repo` ganha `category`. `repols category add` registra a pasta. `repols list --sort category` agrupa, e `--category` filtra. O CLI e o modelo do arquivo passam a `0.6.0`. Na autoinstalação, sem git no PATH, o terminal pergunta se instala o git para baixar o template. O não deixa os dois de fora. `cargo test --offline`: 201 testes. A spec 17 fica em `specs/doing/` até o ensaio manual. A spec 18 vai para `specs/done/`.

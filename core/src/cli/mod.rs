@@ -314,27 +314,39 @@ pub fn run() -> Result<(), String> {
     let cli = match Cli::try_parse() {
         Ok(cli) => cli,
         Err(err) => {
-            if err.kind() == clap::error::ErrorKind::DisplayHelp {
-                let no_color = std::env::args().any(|arg| arg == "--no-color");
-                let color = use_color(no_color);
-                if resolve_lang(None, color)?.is_none() {
-                    return Ok(());
-                }
-                render::print_opening(no_color);
-                render::leading_blank();
-                print!("{}", localized_help_for_args(std::env::args()));
+            let no_color = std::env::args().any(|arg| arg == "--no-color");
+            let color = use_color(no_color);
+            if resolve_lang(None, color)?.is_none() {
                 return Ok(());
             }
-            render::print_opening(false);
-            render::leading_blank();
-            err.print().map_err(|e| format!("write message: {e}"))?;
-            trailing_blank();
-            std::process::exit(err.exit_code());
+            match err.kind() {
+                clap::error::ErrorKind::DisplayHelp => {
+                    render::print_opening(no_color);
+                    render::leading_blank();
+                    print!("{}", localized_help_for_args(std::env::args()));
+                    return Ok(());
+                }
+                clap::error::ErrorKind::DisplayVersion => {
+                    render::print_opening(no_color);
+                    render::begin_body();
+                    println!("repols {CLI_VERSION}");
+                    return Ok(());
+                }
+                _ => {
+                    render::print_opening(no_color);
+                    return Err(localized_clap_error(&err));
+                }
+            }
         }
     };
     let color = use_color(cli.no_color);
-    if resolve_lang(cli.command.as_ref(), color)?.is_none() {
-        return Ok(());
+    match resolve_lang(cli.command.as_ref(), color) {
+        Ok(None) => return Ok(()),
+        Ok(Some(_)) => {}
+        Err(err) => {
+            render::print_opening(cli.no_color);
+            return Err(err);
+        }
     }
     render::print_opening(cli.no_color);
     match cli.command {
@@ -619,11 +631,28 @@ fn localized_command() -> clap::Command {
             ("quiet", crate::text::help_quiet_path()),
         ])
     });
+    cmd.build();
+    hide_install_flags_on_subcommands(cmd)
+}
+
+fn hide_install_flags_on_subcommands(mut cmd: clap::Command) -> clap::Command {
+    let names: Vec<String> = cmd.get_subcommands().map(|sub| sub.get_name().to_string()).collect();
+    for name in names {
+        cmd = cmd.mut_subcommand(name, |mut sub| {
+            if sub.get_arguments().any(|arg| arg.get_id() == "install_path") {
+                sub = sub.mut_arg("install_path", |arg| arg.hide(true));
+            }
+            if sub.get_arguments().any(|arg| arg.get_id() == "install_git") {
+                sub = sub.mut_arg("install_git", |arg| arg.hide(true));
+            }
+            hide_install_flags_on_subcommands(sub)
+        });
+    }
     cmd
 }
 
 fn localized_help() -> String {
-    localized_command().render_help().to_string()
+    localize_help_text(localized_command().render_help().to_string())
 }
 
 fn localized_help_for_args<I, S>(args: I) -> String
@@ -650,7 +679,7 @@ where
         node = sub;
     }
     if path.is_empty() {
-        return cmd.render_help().to_string();
+        return localize_help_text(cmd.render_help().to_string());
     }
     let mut current = &cmd;
     for name in &path {
@@ -658,19 +687,75 @@ where
     }
     let mut help_cmd = current.clone();
     help_cmd = help_cmd.bin_name(format!("repols {}", path.join(" ")));
-    let mut text = help_cmd.render_help().to_string();
+    let mut text = localize_help_text(help_cmd.render_help().to_string());
     if !text.ends_with('\n') {
         text.push('\n');
     }
     text
 }
 
+fn localize_help_text(text: String) -> String {
+    text.replace("Print help (see more with '--help')", crate::text::help_print_help())
+        .replace("Print help (see a summary with '-h')", crate::text::help_print_help())
+        .replace("Print help", crate::text::help_print_help())
+        .replace("Print version", crate::text::help_print_version())
+        .replace("Usage:", crate::text::help_usage())
+        .replace("Arguments:", crate::text::help_arguments())
+        .replace("Options:", crate::text::help_options())
+        .replace("Commands:", crate::text::help_commands())
+        .replace("[OPTIONS]", crate::text::help_options_token())
+        .replace("[COMMAND]", crate::text::help_command_token())
+        .replace("[aliases:", &format!("[{}", crate::text::help_aliases()))
+}
+
+fn clap_context(err: &clap::Error, kind: clap::error::ContextKind) -> Option<String> {
+    err.get(kind).map(ToString::to_string).filter(|text| !text.is_empty())
+}
+
+fn localized_clap_error(err: &clap::Error) -> String {
+    match err.kind() {
+        clap::error::ErrorKind::InvalidSubcommand => {
+            let name = clap_context(err, clap::error::ContextKind::InvalidSubcommand).unwrap_or_default();
+            crate::text::clap_unrecognized_subcommand(&name)
+        }
+        clap::error::ErrorKind::UnknownArgument => {
+            let name = clap_context(err, clap::error::ContextKind::InvalidArg).unwrap_or_default();
+            crate::text::clap_unexpected_argument(&name)
+        }
+        clap::error::ErrorKind::ArgumentConflict => {
+            let arg = clap_context(err, clap::error::ContextKind::InvalidArg)
+                .or_else(|| clap_context(err, clap::error::ContextKind::InvalidSubcommand))
+                .unwrap_or_default();
+            let other = clap_context(err, clap::error::ContextKind::PriorArg).unwrap_or_else(|| match crate::text::lang() {
+                crate::text::Lang::En => "another argument".to_string(),
+                crate::text::Lang::PtBr => "outro argumento".to_string(),
+            });
+            crate::text::clap_argument_conflict(&arg, &other)
+        }
+        clap::error::ErrorKind::MissingRequiredArgument => {
+            let args = clap_context(err, clap::error::ContextKind::InvalidArg).unwrap_or_default();
+            crate::text::clap_missing_required(&args)
+        }
+        clap::error::ErrorKind::InvalidValue => {
+            let value = clap_context(err, clap::error::ContextKind::InvalidValue).unwrap_or_default();
+            let arg = clap_context(err, clap::error::ContextKind::InvalidArg).unwrap_or_default();
+            crate::text::clap_invalid_value(&value, &arg)
+        }
+        other => {
+            let detail = other.as_str().unwrap_or("invalid command line");
+            crate::text::clap_parse_fallback(detail)
+        }
+    }
+}
+
 fn release_help() -> String {
     let mut cmd = localized_command();
-    cmd.find_subcommand_mut("release")
-        .expect("release")
-        .render_help()
-        .to_string()
+    localize_help_text(
+        cmd.find_subcommand_mut("release")
+            .expect("release")
+            .render_help()
+            .to_string(),
+    )
 }
 
 fn help_sub(cmd: clap::Command, name: &str, about: &'static str, args: &[(&str, &'static str)]) -> clap::Command {
@@ -2306,6 +2391,32 @@ mod tests {
         crate::text::set_lang(crate::text::Lang::En);
         assert!(help.contains("Lista os repositórios gerenciados."));
         assert!(help.contains("Define o idioma do repols."));
+        assert!(help.contains("Uso:"));
+        assert!(help.contains("[OPÇÕES]"));
+        assert!(help.contains("[COMANDO]"));
+        assert!(help.contains("Comandos:"));
+        assert!(help.contains("Opções:"));
+        assert!(help.contains("Imprime a ajuda"));
+        assert!(help.contains("Imprime a versão"));
+        assert!(!help.contains("Usage:"));
+        assert!(!help.contains("Print help"));
+    }
+
+    #[test]
+    fn clap_parse_error_follows_the_language() {
+        crate::text::set_lang(crate::text::Lang::PtBr);
+        let unknown = Cli::try_parse_from(["repols", "cursor"]).unwrap_err();
+        let unexpected = Cli::try_parse_from(["repols", "list", "--unknown"]).unwrap_err();
+        let conflict = Cli::try_parse_from(["repols", "init", "--git", "--no-git"]).unwrap_err();
+        let unknown_text = localized_clap_error(&unknown);
+        let unexpected_text = localized_clap_error(&unexpected);
+        let conflict_text = localized_clap_error(&conflict);
+        crate::text::set_lang(crate::text::Lang::En);
+        assert_eq!(unknown.kind(), clap::error::ErrorKind::InvalidSubcommand);
+        assert!(unknown_text.contains("Subcomando 'cursor' não reconhecido."));
+        assert!(unexpected_text.contains("Argumento '--unknown' inesperado."));
+        assert!(conflict_text.contains("não pode ser usado com"));
+        assert!(!unknown_text.contains("unrecognized subcommand"));
     }
 
     #[test]
@@ -2315,16 +2426,28 @@ mod tests {
         let nested = localized_help_for_args(["repols", "template", "update", "-h"]);
         let alias = localized_help_for_args(["repols", "show", "--help"]);
         let global = localized_help_for_args(["repols", "--help"]);
+        let open = localized_help_for_args(["repols", "open", "--help"]);
         crate::text::set_lang(crate::text::Lang::En);
-        assert!(backup.contains("Usage: repols backup"));
+        assert!(backup.contains("Uso: repols backup"));
         assert!(backup.contains("--path"));
         assert!(backup.contains("--unregister"));
         assert!(!backup.contains("Lista os repositórios gerenciados."));
-        assert!(nested.contains("Usage: repols template update"));
+        assert!(nested.contains("Uso: repols template update"));
         assert!(nested.contains("--all"));
-        assert!(alias.contains("Usage: repols view"));
-        assert!(global.contains("Usage: repols [OPTIONS] [COMMAND]"));
+        assert!(alias.contains("Uso: repols view"));
+        assert!(global.contains("Uso: repols [OPÇÕES] [COMANDO]"));
         assert!(global.contains("Lista os repositórios gerenciados.") || global.contains("Lists the managed repositories."));
+        assert!(global.contains("--install-path"));
+        assert!(global.contains("--install-git"));
+        assert!(!backup.contains("--install-path"));
+        assert!(!backup.contains("--install-git"));
+        assert!(!nested.contains("--install-path"));
+        assert!(!nested.contains("--install-git"));
+        assert!(open.contains("--default"));
+        assert!(open.contains("--path"));
+        assert!(open.contains("--no-color"));
+        assert!(!open.contains("--install-path"));
+        assert!(!open.contains("--install-git"));
     }
 
     #[test]

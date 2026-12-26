@@ -120,6 +120,15 @@ pub const PROVIDE_PATH_OR_ALL_NOT_BOTH: &str = "informe um caminho ou --all, nã
 pub const PROVIDE_PATH_OR_ALL: &str = "informe um caminho ou --all";
 pub const ABOUT: &str = "Visão global dos repositórios git locais assistidos por IA";
 pub const HELP_NO_COLOR: &str = "Imprime sem cor. As barras mostram a largura com |.";
+pub const HELP_USAGE: &str = "Uso:";
+pub const HELP_ARGUMENTS: &str = "Argumentos:";
+pub const HELP_OPTIONS: &str = "Opções:";
+pub const HELP_COMMANDS: &str = "Comandos:";
+pub const HELP_OPTIONS_TOKEN: &str = "[OPÇÕES]";
+pub const HELP_COMMAND_TOKEN: &str = "[COMANDO]";
+pub const HELP_PRINT_HELP: &str = "Imprime a ajuda";
+pub const HELP_PRINT_VERSION: &str = "Imprime a versão";
+pub const HELP_ALIASES: &str = "apelidos:";
 pub const HELP_LIST: &str = "Lista os repositórios gerenciados.";
 pub const HELP_FETCH: &str = "Consulta o remoto antes de contar o que está à frente e atrás.";
 pub const HELP_SORT: &str = "Ordem: updated, name, status, category. Vários campos separados por vírgula.";
@@ -334,6 +343,30 @@ pub fn language_set(code: &str) -> String {
 
 pub fn unknown_lang(code: &str) -> String {
     format!("Idioma desconhecido '{code}'. Use en ou pt-br.")
+}
+
+pub fn clap_unrecognized_subcommand(name: &str) -> String {
+    format!("Subcomando '{name}' não reconhecido. Use --help.")
+}
+
+pub fn clap_unexpected_argument(name: &str) -> String {
+    format!("Argumento '{name}' inesperado. Use --help.")
+}
+
+pub fn clap_argument_conflict(arg: &str, other: &str) -> String {
+    format!("O argumento '{arg}' não pode ser usado com '{other}'.")
+}
+
+pub fn clap_missing_required(args: &str) -> String {
+    format!("Faltam argumentos obrigatórios: {args}.")
+}
+
+pub fn clap_invalid_value(value: &str, arg: &str) -> String {
+    format!("Valor '{value}' inválido para '{arg}'.")
+}
+
+pub fn clap_parse_fallback(detail: &str) -> String {
+    format!("{detail}. Use --help.")
 }
 
 pub fn missing_no_file(path: &str) -> String {
