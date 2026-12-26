@@ -2,6 +2,14 @@
 
 Entrada nova no topo.
 
+## 2026-12-26 — spec 17 de categoria
+
+A spec `specs/to-do/spec-17-categoria.md` descreve o campo `category` no `.managed-repo`, o registro de pastas com `repols category add`, a troca de caminho com `repols category <cat> --path`, o `init --category` com pergunta e `Skip`, e a lista com `--sort category` e `--category`. A implementação espera o sim.
+
+## 2026-12-26 — prompt do template explica o motivo da mudança
+
+O prompt para colar na IA do repo que recebeu o template passa a abrir com o motivo: a mudança é necessária para o repols gerenciar esse repositório e trazer benefícios como centralização, ações em conjunto, backup, status de trabalho e as outras funções do repols.
+
 ## 2026-12-25 — barras da lista alinhadas nas colunas de git e de T
 
 A lista reserva a largura do git mais largo e a da sigla de template mais larga. Linha sem `*`, com `R:!` ou com `G!` ganha espaços à direita. `T` ganha espaço à direita, e as barras de tasks começam na mesma coluna. O template entregue e ainda não aplicado pelo agente sai como `T*`, em amarelo. `T^` fica só para o atrasado.

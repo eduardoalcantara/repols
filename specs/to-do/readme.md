@@ -4,4 +4,4 @@ Specs formais pendentes de implementação.
 
 Coloque aqui novos arquivos criados a partir de `spec-template.md`.
 
-Nenhuma spec pendente de implementação neste momento.
+- `spec-17-categoria.md`

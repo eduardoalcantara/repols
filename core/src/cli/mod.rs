@@ -1926,6 +1926,8 @@ mod tests {
         assert!(management.contains("not the word auto"));
         let template = template_ai_prompt();
         assert!(template.contains("each repository that received the template"));
+        assert!(template.contains("This change is needed so that repols"));
+        assert!(template.contains("backup, work status"));
         assert!(template.contains("template-changes.md"));
         assert!(template.contains("Strip exactly one leading _"));
         assert!(template.contains("Do not replace the user's AGENTS.md."));

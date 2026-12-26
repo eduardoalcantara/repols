@@ -4,7 +4,7 @@ Pendências e estado deste repositório.
 
 ## Última atualização
 
-2026-12-25
+2026-12-26
 
 ## Resumo do estado atual
 
@@ -36,6 +36,8 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas concluídas
 
+- 2026-12-26: a spec 17 de categoria está em `specs/to-do/`. A implementação espera o sim.
+- 2026-12-26: o prompt para a IA do repo que recebeu o template começa dizendo que a mudança é necessária para o repols gerenciar o repositório e trazer benefícios como centralização, ações em conjunto, backup, status de trabalho e as outras funções do repols.
 - 2026-12-25: na lista, a coluna de git usa a largura do git mais largo, e a coluna da sigla de template usa a largura da sigla mais larga, para as barras de tasks alinharem. O template entregue e ainda não aplicado sai como `T*`.
 - 2026-12-25: este repo gravou `template_version` `1.7.0`. A `1.7.0` não pedia mudança nos arquivos locais: os scripts de montagem e as citações já não estavam aqui.
 - 2026-12-25: depois de `Manage all` ou `Select` sem repositório iniciado, o `init` e o `scan` dizem `Nenhum repositório foi iniciado.`

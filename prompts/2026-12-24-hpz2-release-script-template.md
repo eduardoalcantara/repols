@@ -1510,3 +1510,115 @@ infra-local nessa lista ainda está com erro de alinhamento dos specs porque nã
 `cargo test --offline`: 188 testes. `repols release` compilou e parou na cópia porque o `repols.exe` em execução era o destino. `core/scripts/release.ps1 --local-dest R:\cli` copiou o executável e o template.
 
 Nada foi commitado.
+
+## Turno 71 — 2026-12-26 12:17 (hpz2)
+
+### Prompt
+No aviso que devo copiar e colar no repo que recebeu o template:
+```
+Leia AGENTS.md e .managed-repo. O template está em .repols/template. Leia as seções de .repols/template/template-changes.md acima de template_version. Compare com este repositório, mostre o que vai mudar e aplique só depois de um sim. Copie inteiro um arquivo que falta. Mescle um arquivo que este repositório já tem. Tire exatamente um _ do início do nome. Num conflito, a regra local deste repositório vence, e você pergunta. Mescle o AGENTS.md que este repositório já tem com .repols/template/_AGENTS.md. Não substitua o AGENTS.md do usuário. Conserve o texto do usuário e complemente com a regra do repols e com as regras do template. Você sabe se este repositório é novo ou se já tem conteúdo fim que você criou. Se for novo, o produto novo fica em core/. Se já tem conteúdo fim, decida o que do conteúdo existente vai para core/. Não mova nem altere repositórios filhos (pastas com .git próprio); trate-os como autônomos, salvo se o usuário pedir explicitamente para movê-los. Atualize as referências de pasta e arquivo que esses movimentos exigem, nos objetos que você move e nos que deixa no lugar. Mostre esse plano e aplique só depois de um sim. Ao terminar, grave template_version e faça o commit junto com .repols/template. Depois rode scripts/validation/validate-structure.ps1 ou scripts/validation/validate-structure.sh.
+```
+O que vocês quis dizer com "Conserve o texto do usuário e complemente com a regra do repols e com as regras do template." - especificamente "texto do usuário"...
+
+### Resposta
+"Texto do usuário" é o conteúdo que já estava no `AGENTS.md` daquele repositório.
+
+A frase trata só dessa mescla. O `AGENTS.md` que o repo já tinha permanece. Em cima desse texto entram a regra do repols, que manda ler e seguir o `.managed-repo`, e as regras do template, que são o índice e as seções de `.repols/template/_AGENTS.md`.
+
+A regra no `.managed-repo` diz o mesmo: conserve o texto que o usuário já escreveu. Um repositório que usa o próprio `AGENTS.md` há tempos conserva esse texto.
+
+## Turno 72 — 2026-12-26 12:21 (hpz2)
+
+### Prompt
+Acho que o texto para colar no chat do repo alvo deveria ter também uma pequena introdução do motivo para isso, ou seja, dizer que essa mudança é necessária para que a ferramenta de gerenciamento de repositórios repols passe a gerenciar esse repositório para trazer benefícios ao usuário, como centralização ações em conjunto, backup, status de trabalho, entre outras funções do repols.
+
+### Resposta
+O prompt para colar no repo alvo agora abre com o motivo, antes das instruções:
+
+Esta mudança é necessária para que o repols, ferramenta de gerenciamento de repositórios, passe a gerenciar este repositório e traga benefícios ao usuário, como centralização, ações em conjunto, backup, status de trabalho e as outras funções do repols.
+
+O restante do prompt permanece. Em inglês a mesma introdução entra no texto correspondente.
+
+`cargo test --offline`: 188 testes. `repols release` compilou e parou na cópia porque o `repols.exe` em execução era o destino. `core/scripts/release.ps1 --local-dest R:\cli` copiou o executável e o template.
+
+Nada foi commitado.
+
+## Turno 73 — 2026-12-26 12:25 (hpz2)
+
+### Prompt
+Como voce sabe, montei nosso disco de repos em torno de categorias, como objects, devices, software etc. Mas de fato o repols não entende nada disso. Então acho que faltou algo que pode ajudar muito nesse sentido, que é adicionar um campo categoria, no .managed-repo e então posso usar isso, por exemplo, no repols list, com --order category e a lista mostraria as categorias e ordenaria a lista por elas, e também --category <cat> onde list mostraria apenas os repos dessa categoria, e por fim categoy add <cat> <path>, e também --path depois quando o usuário precisar mudar o caminho de uma categoria.
+
+### Resposta
+Pauso. A proposta ainda tem pontos em aberto, e `rules.md` pede spec ativa antes de implementar. Em `specs/to-do/` não há spec pendente.
+
+O que já existe:
+- `repols list` ordena com `--sort updated`, `--sort name` e `--sort status`. A flag atual é `--sort`, não `--order`.
+- Os campos do `.managed-repo` estão em inglês: `stack`, `description`, `container`.
+- O repols grava o `.managed-repo` na criação e depois lê a seção 2. `stack` e `description` quem preenche é a IA do repo.
+- No disco, `R:\repos` tem `devices`, `documents`, `infra-local`, `objects`, `others`, `software` e `tre-pa`. Dentro de `infra-local\core` as pastas são outras: `os`, `tools`, `devices` e `config`.
+
+Preciso destas confirmações antes de escrever a spec ou o código:
+
+1. Spec primeiro, ou implementar agora.
+2. Nome do campo: `category` ou `categoria`.
+3. Ordenação: `--sort category` ou `--order category`.
+4. Na lista com ordenação por categoria: cabeçalho de grupo, coluna, ou os dois.
+5. `category add <cat> <path>`: o `<path>` é a pasta da categoria no disco, gravada no config do repols.
+6. Quem preenche o campo no `.managed-repo`: a IA, o `init`, ou o próprio `category add`.
+7. Como mudar o caminho depois: por exemplo `repols category <cat> --path <novo>`.
+8. Repo sem categoria: aparece no fim, ou fica de fora quando a lista filtra.
+9. Categoria aninhada: `tools` dentro de `infra-local` conta como categoria, ou só as pastas de `R:\repos`.
+
+## Turno 74 — 2026-12-26 12:30 (hpz2)
+
+### Prompt
+Question spec_first: Selected option(s) spec
+Question field_name: Selected option(s) category
+Question sort_flag: Selected option(s) sort
+Question list_display: Selected option(s) headers
+Question who_fills: Tanto faz, então no init isso pode ser passado por parametro e perguntado ao usuário se não tiver parametro e ele pode ignorar a pergunta e depois preencher com IA ou manualmente.
+Question add_meaning: Selected option(s) register_folder
+Question path_change: Selected option(s) category_path
+Question uncategorized: Selected option(s) end_group
+Question nested: Selected option(s) any_registered
+
+### Resposta
+A spec está em `specs/to-do/spec-17-categoria.md`. A implementação espera o sim.
+
+O que a spec fecha, com as respostas:
+- Campo `category` no `.managed-repo`.
+- `repols list --sort category` mostra cabeçalho de grupo. Repo sem categoria fica no último grupo.
+- `repols list --category <cat>` mostra só essa categoria.
+- `repols category add <cat> <path>` registra a categoria e a pasta no config.
+- `repols category <cat> --path <novo>` troca o caminho.
+- `repols category` lista o que está registrado.
+- No `init`, `--category <cat>` grava o campo. Sem o parâmetro, o terminal pergunta. `Skip` deixa vazio. Depois a IA ou a pessoa preenche.
+- Só vale categoria registrada, em qualquer nível de pasta.
+
+`repols release` compilou e parou na cópia porque o `repols.exe` em execução era o destino. `core/scripts/release.ps1 --local-dest R:\cli` copiou o executável e o template. O binário ainda não tem a categoria: a spec ainda não foi implementada.
+
+Nada foi commitado.
+
+## Turno 75 — 2026-12-26 12:34 (hpz2)
+
+### Prompt
+Existe maneira de resolver a cópia do executável vindo de si mesmo? o script foi rodado dentro do processo do repols e por isso o executável fica bloqueado. Se não houver, melhor colocar na regra para usar `core/scripts/release.ps1 --local-dest R:\cli` diretamente neste repo ao invés do executável de repols.exe
+
+### Resposta
+Sim. No Windows o arquivo em execução não aceita sobrescrita, mas aceita troca de nome. Testei com um `.exe` aberto: `Copy-Item -Force` falhou com arquivo em uso; `Rename-Item` passou; a cópia do binário novo para o nome original também passou.
+
+O `release.ps1` pode, quando o destino já existe, renomear `repols.exe` para um nome ao lado, copiar o binário novo para `repols.exe` e apagar o arquivo antigo quando o processo soltar. O `repols release` em curso continua no binário antigo. A próxima chamada já usa o novo.
+
+A regra de chamar o script direto fica desnecessária se essa troca entrar no script. Não alterei o script nem a regra neste turno.
+
+## Turno 76 — 2026-12-26 12:40 (hpz2)
+
+### Prompt
+faça o teste.
+
+### Resposta
+O teste rodou no próprio `R:\cli\repols.exe`. Um processo segurou esse arquivo aberto. `Copy-Item -Force` falhou: o processo não pode acessar o arquivo porque ele está sendo usado por outro processo. `Rename-Item` para `repols.exe.old` passou. A cópia do binário novo para `R:\cli\repols.exe` passou.
+
+O processo antigo foi encerrado, o `repols.exe.old` foi apagado, e `R:\cli\repols.exe --help` abriu normalmente. O hash do executável ficou o mesmo de antes do teste.
+
+O script e a regra continuam como estavam.
