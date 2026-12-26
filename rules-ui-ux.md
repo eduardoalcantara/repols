@@ -39,6 +39,8 @@ Menu não usa vermelho. Vermelho fica para erro, `NOT FOUND` e estados de atraso
 
 `--no-color`, `NO_COLOR` e saída que não é terminal desligam a cor. O texto permanece.
 
+Na lista, a coluna de git tem a largura do git mais largo daquela lista. A linha com git mais curto ganha espaços à direita. A coluna da sigla de template tem a largura da sigla mais larga daquela lista. `T` ganha espaço à direita. As barras de tasks começam na mesma coluna.
+
 ## Erro com correção
 
 Quando a falha tem correção conhecida, a mensagem de erro diz o que aconteceu e o que a pessoa faz em seguida.

@@ -286,7 +286,8 @@ fn looks_like(repo: &Path) -> bool {
 pub fn sigil(state: &State) -> TemplateSigil {
     match state {
         State::Current { .. } => TemplateSigil { text: "T", yellow: false },
-        State::Delivered { .. } | State::Behind { .. } => TemplateSigil { text: "T^", yellow: true },
+        State::Behind { .. } => TemplateSigil { text: "T^", yellow: true },
+        State::Delivered { .. } => TemplateSigil { text: "T*", yellow: true },
         State::Unversioned => TemplateSigil { text: "T?", yellow: true },
         State::Unused => TemplateSigil { text: "T!", yellow: false },
     }
@@ -620,7 +621,13 @@ mod tests {
         );
         assert_eq!(detect(&repo, "1.2.0"), State::Current { version: "1.2.0".into() });
         assert_eq!(sigil(&State::Unversioned).text, "T?");
+        assert_eq!(sigil(&State::Behind { repo: "1".into(), available: "2".into() }).text, "T^");
         assert!(sigil(&State::Behind { repo: "1".into(), available: "2".into() }).yellow);
+        assert_eq!(
+            sigil(&State::Delivered { repo: "1".into(), delivered: "2".into() }).text,
+            "T*"
+        );
+        assert!(sigil(&State::Delivered { repo: "1".into(), delivered: "2".into() }).yellow);
         assert!(!sigil(&State::Unused).yellow);
     }
 

@@ -2,6 +2,10 @@
 
 Entrada nova no topo.
 
+## 2026-12-25 — barras da lista alinhadas nas colunas de git e de T
+
+A lista reserva a largura do git mais largo e a da sigla de template mais larga. Linha sem `*`, com `R:!` ou com `G!` ganha espaços à direita. `T` ganha espaço à direita, e as barras de tasks começam na mesma coluna. O template entregue e ainda não aplicado pelo agente sai como `T*`, em amarelo. `T^` fica só para o atrasado.
+
 ## 2026-12-25 — repo repols no template 1.7.0
 
 O `.managed-repo` passa a `template_version` `1.7.0`. A pasta `.repols/template/` fica na entrega `1.7.0`, sem os scripts de montagem. Os arquivos locais de ferramentas e o `readme` de `scripts/automation/` já não citavam a montagem e permaneceram.

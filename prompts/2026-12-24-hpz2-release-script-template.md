@@ -1474,3 +1474,39 @@ Os arquivos locais `tools-windows.md`, `tools-linux.md` e `scripts/automation/re
 `repols release` compilou e parou na cópia porque o `repols.exe` em execução era o destino. `core/scripts/release.ps1 --local-dest R:\cli` copiou o executável e o template. Essa cópia levou também os três restos que ainda estão soltos em `core/template`.
 
 Nada foi commitado.
+
+## Turno 69 — 2026-12-25 21:45 (hpz2)
+
+### Prompt
+duas coisas:
+1. as barras de tarefas estão desalinhadas, porque alguns dos repos não tem informação de "T"
+2. sobre T, precisamos de uma T para indicar quando o template foi instalado pelo repols, mas não foi incializado pelo agente daquele repo.
+
+### Resposta
+Na lista da captura, todo repositório já tem uma sigla de template. `repols` mostra `T`. Os outros mostram `T^`, `T?` ou `T!`. As barras saíam desalinhadas porque `T` ocupa um caractere e as outras ocupam dois.
+
+A coluna da sigla agora usa a largura da sigla mais larga da lista. `T` ganha um espaço à direita e as barras começam juntas.
+
+O git ainda pode deslocar a barra: `R:!` é mais curto que `GH R:0 L:0`, e o `*` de árvore suja também ocupa um caractere. Isso ficou como está.
+
+Quando o repols já entregou o template em `.repols/template/` e o agente do repo ainda não gravou `template_version`, a lista mostra `T*` em amarelo. `T^` fica só para o template atrasado. A legenda diz `T* não aplicado`.
+
+`repols list` já está com essa mudança em `R:\cli`. Nesta lista atual nenhum repo está nesse estado: `infra-local` e `guia` já estão em `1.7.0` e saem com `T`.
+
+`cargo test --offline`: 187 testes. `repols release` compilou e parou na cópia porque o `repols.exe` em execução era o destino. `core/scripts/release.ps1 --local-dest R:\cli` copiou o executável e o template.
+
+Nada foi commitado.
+
+## Turno 70 — 2026-12-25 21:50 (hpz2)
+
+### Prompt
+infra-local nessa lista ainda está com erro de alinhamento dos specs porque não tem "*" antes de T, o segredo é calcular o tamanho da coluna de dados com maior largura, na coluna de git e compensar com espaços as linhas com as colunas com menor largura.
+
+### Resposta
+`infra-local` saía desalinhado porque o git dessa linha é `GH R:0 L:0`, sem o ` *` das outras. A coluna de git agora usa a largura do git mais largo da lista. Linha mais curta ganha espaços à direita. `guia`, com `R:!`, também entra nessa conta. O `T` e as barras começam na mesma coluna.
+
+`repols list` já está com essa mudança em `R:\cli`.
+
+`cargo test --offline`: 188 testes. `repols release` compilou e parou na cópia porque o `repols.exe` em execução era o destino. `core/scripts/release.ps1 --local-dest R:\cli` copiou o executável e o template.
+
+Nada foi commitado.

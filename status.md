@@ -36,6 +36,7 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas concluídas
 
+- 2026-12-25: na lista, a coluna de git usa a largura do git mais largo, e a coluna da sigla de template usa a largura da sigla mais larga, para as barras de tasks alinharem. O template entregue e ainda não aplicado sai como `T*`.
 - 2026-12-25: este repo gravou `template_version` `1.7.0`. A `1.7.0` não pedia mudança nos arquivos locais: os scripts de montagem e as citações já não estavam aqui.
 - 2026-12-25: depois de `Manage all` ou `Select` sem repositório iniciado, o `init` e o `scan` dizem `Nenhum repositório foi iniciado.`
 - 2026-12-25: o `init` pergunta se atualiza o template quando o repositório já tem uma versão atrasada.

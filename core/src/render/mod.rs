@@ -52,9 +52,28 @@ pub fn render_marked(repos: &[ManagedRepo], layout: Layout, updates: &[PathBuf])
         .map(|repo| width(&crate::text::status_label(&repo.status)))
         .max()
         .unwrap_or(0);
+    let sigil_width = repos
+        .iter()
+        .map(|repo| width(template_sigil_text(repo)))
+        .max()
+        .unwrap_or(0);
+    let git_width = repos
+        .iter()
+        .filter(|repo| !matches!(repo.status, RepoStatus::NotFound))
+        .map(|repo| width(&git_text(&repo.git)))
+        .max()
+        .unwrap_or(0);
     for repo in repos {
         let mark = name_needs_update(&repo.path, updates);
-        out.push_str(&render_row(repo, name_width, status_width, layout, mark));
+        out.push_str(&render_row(
+            repo,
+            name_width,
+            status_width,
+            git_width,
+            sigil_width,
+            layout,
+            mark,
+        ));
         out.push('\n');
     }
     out.push_str(crate::text::git_legend());
@@ -249,6 +268,8 @@ fn render_row(
     repo: &ManagedRepo,
     name_width: usize,
     status_width: usize,
+    git_width: usize,
+    sigil_width: usize,
     layout: Layout,
     mark_name: bool,
 ) -> String {
@@ -259,7 +280,11 @@ fn render_row(
     } else {
         prefix(repo, name_width, layout.show_drive, layout.color)
     };
-    let git = if not_found { String::new() } else { git_text(&repo.git) };
+    let git = if not_found {
+        String::new()
+    } else {
+        pad_right(&git_text(&repo.git), git_width)
+    };
     let sigil = template_sigil(repo, not_found, layout.color);
     let status_label = crate::text::status_label(&repo.status);
     let status_body = if not_found {
@@ -271,15 +296,21 @@ fn render_row(
         "{status_body}{}",
         " ".repeat(status_width.saturating_sub(width(&status_label)))
     );
-    let sigil_width = if sigil.is_empty() { 0 } else { 1 + width(template_sigil_text(repo)) };
-    let fixed = width(&plain_prefix) + 2 + status_width + 2 + width(&git) + sigil_width;
+    let git_col = if not_found { 0 } else { git_width };
+    let sigil_col = if sigil_width == 0 { 0 } else { 1 + sigil_width };
+    let fixed = width(&plain_prefix) + 2 + status_width + 2 + git_col + sigil_col;
     let budget = layout.width.saturating_sub(fixed + 1);
     let bars = if not_found {
         String::new()
     } else {
         render_bars(&repo.tasks, budget, layout.color)
     };
-    let git = if sigil.is_empty() { git } else { format!("{git} {sigil}") };
+    let git = if sigil_width == 0 {
+        git
+    } else {
+        let pad = sigil_width.saturating_sub(width(template_sigil_text(repo)));
+        format!("{git} {sigil}{}", " ".repeat(pad))
+    };
     let line = if bars.is_empty() {
         if git.is_empty() {
             format!("{prefix}  {status}")
@@ -670,6 +701,79 @@ mod tests {
     }
 
     #[test]
+    fn bars_align_when_template_sigils_have_different_widths() {
+        let tasks = TaskCounts { todo: 1, doing: 0, done: 0 };
+        let git = git(GitHost::GitHub, true, Some(0), Some(0), false);
+        let mut current = repo(
+            "current",
+            r"D:\proj\current",
+            RepoStatus::Active,
+            tasks,
+            git.clone(),
+            Some("2026-12-11T22:15:00-03:00"),
+        );
+        current.template = Some(TemplateSigil { text: "T", yellow: false });
+        let mut outdated = repo(
+            "outdated",
+            r"D:\proj\outdated",
+            RepoStatus::Active,
+            tasks,
+            git,
+            Some("2026-12-11T22:15:00-03:00"),
+        );
+        outdated.template = Some(TemplateSigil { text: "T^", yellow: true });
+        let plain = render(&[current, outdated], Layout { width: 160, color: false, show_drive: false });
+        let lines: Vec<_> = plain.lines().collect();
+        assert_eq!(column_of(lines[0], "task"), column_of(lines[1], "task"));
+        assert!(lines[0].contains(" T "));
+        assert!(lines[1].contains(" T^"));
+    }
+
+    #[test]
+    fn bars_align_when_git_columns_have_different_widths() {
+        let tasks = TaskCounts { todo: 1, doing: 0, done: 0 };
+        let mut dirty = repo(
+            "dirty",
+            r"D:\proj\dirty",
+            RepoStatus::Active,
+            tasks,
+            git(GitHost::GitHub, true, Some(0), Some(0), true),
+            Some("2026-12-11T22:15:00-03:00"),
+        );
+        dirty.template = Some(TemplateSigil { text: "T", yellow: false });
+        let mut clean = repo(
+            "clean",
+            r"D:\proj\clean",
+            RepoStatus::Active,
+            tasks,
+            git(GitHost::GitHub, true, Some(0), Some(0), false),
+            Some("2026-12-11T22:15:00-03:00"),
+        );
+        clean.template = Some(TemplateSigil { text: "T", yellow: false });
+        let mut noremote = repo(
+            "noremote",
+            r"D:\proj\noremote",
+            RepoStatus::Active,
+            tasks,
+            git(GitHost::Other, false, None, None, false),
+            Some("2026-12-11T22:15:00-03:00"),
+        );
+        noremote.template = Some(TemplateSigil { text: "T", yellow: false });
+        let plain = render(
+            &[dirty, clean, noremote],
+            Layout { width: 160, color: false, show_drive: false },
+        );
+        let lines: Vec<_> = plain.lines().collect();
+        assert_eq!(column_of(lines[0], " T "), column_of(lines[1], " T "));
+        assert_eq!(column_of(lines[1], " T "), column_of(lines[2], " T "));
+        assert_eq!(column_of(lines[0], "task"), column_of(lines[1], "task"));
+        assert_eq!(column_of(lines[1], "task"), column_of(lines[2], "task"));
+        assert!(lines[0].contains("GH R:0 L:0 * T"));
+        assert!(lines[1].contains("GH R:0 L:0   T"));
+        assert!(lines[2].contains("R:!"));
+    }
+
+    #[test]
     fn legend_splits_template_and_backup_onto_the_second_line() {
         let mut listed = repo(
             "cast",
@@ -864,13 +968,17 @@ mod tests {
         ];
         let text = render(&repos, Layout { width: 140, color: false, show_drive: false });
         let lines: Vec<_> = text.lines().collect();
-        assert!(lines[0].ends_with("G!"));
+        assert!(lines[0].trim_end().ends_with("G!"));
         assert!(!lines[0].contains("R:"));
-        assert!(lines[1].ends_with("R:!"));
-        assert!(lines[2].ends_with("R:! *"));
+        assert!(lines[1].trim_end().ends_with("R:!"));
+        assert!(lines[2].trim_end().ends_with("R:! *"));
         assert!(lines[3].contains("G2 R:- L:-"));
         assert!(lines[4].contains("GH R:4 L:2 *"));
         assert!(lines[5].contains("GX R:0 L:0"));
+        assert_eq!(
+            column_of(lines[1], "R:!"),
+            column_of(lines[4], "GH")
+        );
         assert_eq!(lines.last().copied(), Some(crate::text::git_legend()));
     }
 
