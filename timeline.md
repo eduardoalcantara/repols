@@ -2,6 +2,18 @@
 
 Entrada nova no topo.
 
+## 2026-12-25 — repo repols no template 1.7.0
+
+O `.managed-repo` passa a `template_version` `1.7.0`. A pasta `.repols/template/` fica na entrega `1.7.0`, sem os scripts de montagem. Os arquivos locais de ferramentas e o `readme` de `scripts/automation/` já não citavam a montagem e permaneceram.
+
+## 2026-12-25 — scan diz quando ninguém foi iniciado
+
+Depois de `Manage all` ou `Select`, se nenhum repositório de `Not Managed` foi iniciado e ninguém falhou, o `init` e o `scan` imprimem `No repository was started.`. `Exit` continua sem essa frase.
+
+## 2026-12-25 — init pergunta se atualiza o template
+
+Depois do registro, se o repositório já tem uma versão atrasada, o `init` pergunta se atualiza. Não pergunta para instalar e não falha pedindo `repols template update`. Em dia, ou com a versão em uso já entregue, não pergunta.
+
 ## 2026-12-25 — mini-repo sem os scripts de montagem
 
 O mini-repo deixa de levar `assemble-mini-repo.ps1` e `assemble-mini-repo.sh`. O `readme` de `scripts/automation/` e os arquivos de ferramentas deixam de citar a montagem. O template passa a `1.7.0`.

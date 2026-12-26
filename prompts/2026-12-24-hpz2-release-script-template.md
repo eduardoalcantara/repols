@@ -1337,3 +1337,140 @@ Sim. `repols template --pull` faz `git pull --ff-only` na pasta do template em u
 `repols template` mostra o caminho, a versão, o commit e o remoto. Se o remoto tiver commit novo, o terminal pergunta `Exit`, `Skip`, `Pull`. `--quiet` só informa. `--quiet --pull` traz sem perguntar.
 
 Nesta máquina a pasta em uso é `R:\cli\template`. O pull busca o remoto dessa pasta, `https://github.com/eduardoalcantara/repols-template.git`. A árvore local está suja, e o `--ff-only` só avança quando o git aceita o fast-forward.
+
+## Turno 65 — 2026-12-25 21:08 (hpz2)
+
+### Prompt
+"""
+PS R:\repos\infra-local> repols init
+GERENCIADOR DE REPOSITÓRIOS
+
+OK   R:\repos\infra-local
+
+Instalar o template neste repositório?
+   Sair      Não    » Sim
+FALHA este repositório já tem uma versão de template. Use `repols template update`.
+"""
+
+Isso não deveria acontecer, se o repols sabe que já tem um template, ele deveria automaticamente perguntar se pode fazer o update. facilita pro usuário. 
+
+### Resposta
+O `repols init` agora olha o template do repositório depois do registro.
+
+Se ainda não há versão, continua a pergunta `Instalar o template neste repositório?`. Se já tem uma versão atrasada, pergunta se atualiza. Em `R:\repos\infra-local` a pergunta passa a ser:
+
+```
+Este repositório tem o template 1.4.0. Atualizar para 1.7.0?
+```
+
+O menu continua `Sair`, `Não`, `Sim`. `Sim` entrega a atualização, como `repols template update`.
+
+Se o template já está em dia, ou se a versão em uso já está em `.repols/template/`, o `init` segue sem essa pergunta.
+
+`--template` instala quando ainda não há versão e atualiza quando está atrasado. `--no-template` pula.
+
+O `repols.exe` em `R:\cli` já está com essa mudança. No terminal, `repols init` em `R:\repos\infra-local` mostra o menu. Fora do terminal a pergunta aparece e o template não entra.
+
+`cargo test --offline`: 185 testes. `repols release` compilou e parou na cópia porque o `repols.exe` em execução era o destino. `core/scripts/release.ps1 --local-dest R:\cli` copiou o executável e o template.
+
+Nada foi commitado.
+
+## Turno 66 — 2026-12-25 21:11 (hpz2)
+
+### Prompt
+não temos feedback do que o repols fez depois que eu respondi a ultima pergunta:
+```
+PS R:\repos\infra-local> repols init
+GERENCIADOR DE REPOSITÓRIOS
+
+OK   R:\repos\infra-local
+
+Este repositório tem o template 1.4.0. Atualizar para 1.7.0?
+   Sair      Não    » Sim
+
+R:\repos\infra-local recebeu o template 1.7.0 em .repols/template.
+
+Copie este prompt para a IA de cada repositório que recebeu o template:
+
+Leia AGENTS.md e .managed-repo. O template está em .repols/template. Leia as seções de .repols/template/template-changes.md acima de template_version. Compare com este repositório, mostre o que vai mudar e aplique só depois de um sim. Copie inteiro um arquivo que falta. Mescle um arquivo que este repositório já tem. Tire exatamente um _ do início do nome. Num conflito, a regra local deste repositório vence, e você pergunta. Mescle o AGENTS.md que este repositório já tem com .repols/template/_AGENTS.md. Não substitua o AGENTS.md do usuário. Conserve o texto do usuário e complemente com a regra do repols e com as regras do template. Você sabe se este repositório é novo ou se já tem conteúdo fim que você criou. Se for novo, o produto novo fica em core/. Se já tem conteúdo fim, decida o que do conteúdo existente vai para core/. Não mova nem altere repositórios filhos (pastas com .git próprio); trate-os como autônomos, salvo se o usuário pedir explicitamente para movê-los. Atualize as referências de pasta e arquivo que esses movimentos exigem, nos objetos que você move e nos que deixa no lugar. Mostre esse plano e aplique só depois de um sim. Ao terminar, grave template_version e faça o commit junto com .repols/template. Depois rode scripts/validation/validate-structure.ps1 ou scripts/validation/validate-structure.sh.
+
+Gerenciados: 11
+  R:\repos\infra-local
+  R:\repos\infra-local\core\os\linux-workstation
+  R:\repos\infra-local\core\os\windows-workstation
+  R:\repos\infra-local\core\tools\cdd
+  R:\repos\infra-local\core\tools\daedalus
+  R:\repos\infra-local\core\tools\edit
+  R:\repos\infra-local\core\tools\pdf-cli
+  R:\repos\infra-local\core\tools\repo2md
+  R:\repos\infra-local\core\tools\repols
+  R:\repos\infra-local\core\tools\repols\core\template
+  R:\repos\infra-local\core\tools\table-cli
+Não gerenciados: 0
+
+
+   Sair      Escolher repositórios da lista acima    » Gerenciar todos os repositórios acima
+
+
+PS R:\repos\infra-local>
+```
+
+### Resposta
+A última pergunta era o menu dos filhos. A lista tinha 11 gerenciados e 0 não gerenciados. `Gerenciar todos os repositórios acima` só inicia quem está em `Não gerenciados`. Como não havia ninguém de fora, o `init` não iniciou nenhum repositório e a tela voltou ao prompt sem dizer isso.
+
+A entrega do template `1.7.0` em `R:\repos\infra-local` já tinha aparecido antes desse menu.
+
+Agora, depois de `Gerenciar todos` ou `Escolher`, se nenhum repositório for iniciado, a tela diz:
+
+```
+Nenhum repositório foi iniciado.
+```
+
+`Sair` continua sem essa frase. Quando algum repositório é iniciado, cada um imprime `{caminho} agora é gerenciado por mim.`
+
+O `repols.exe` em `R:\cli` já está com essa mudança. Pode repetir `repols init` em `R:\repos\infra-local`.
+
+`cargo test --offline`: 186 testes. `repols release` compilou e parou na cópia porque o `repols.exe` em execução era o destino. `core/scripts/release.ps1 --local-dest R:\cli` copiou o executável e o template.
+
+Nada foi commitado.
+
+## Turno 67 — 2026-12-25 21:14 (hpz2)
+
+### Prompt
+o template foi atualizado, veja o que precisa ser atualizado nesse próprio repo repols
+
+### Resposta
+Este repo está com `template_version` `1.6.0`. A pasta `.repols/template/` já recebeu o `1.7.0`. A seção acima de `1.6.0` é só a `1.7.0`.
+
+A `1.7.0` pede para retirar, se existirem neste repositório, `scripts/automation/assemble-mini-repo.ps1`, `assemble-mini-repo.sh` e as citações em `scripts/automation/readme.md`, `tools-windows.md` e `tools-linux.md`.
+
+Neste repo esses scripts não existem. O `readme` de `scripts/automation/` e os dois arquivos de ferramentas também não citam a montagem. `tools-windows.md` e `tools-linux.md` continuam descrevendo Rust e `table-cli`. Não há arquivo local para mesclar por causa da `1.7.0`.
+
+O que falta gravar, depois de um sim:
+
+- `template_version = "1.7.0"` no `.managed-repo`
+- a pasta `.repols/template/` já entregue em `1.7.0`, sem `_assemble-mini-repo.ps1` e `_assemble-mini-repo.sh`
+
+Não copiaria por cima os `tools-*.md` nem o `readme` de `automation`: a regra local deste repo permanece. Não reescreveria os CCIA e prompts antigos que citam a montagem.
+
+Na pasta entregue apareceram três arquivos soltos: `.repols/template/.managed-repo`, `.repols/template/AGENTS.md` e `.repols/template/_rust.md`. São restos do `init` no mini-repo de origem. Este repo já tem `rust.md`. Eu deixaria esses três de fora.
+
+Nada foi aplicado. Posso gravar o `1.7.0` neste repo?
+
+## Turno 68 — 2026-12-25 21:16 (hpz2)
+
+### Prompt
+Sim, pode aplicar 
+
+### Resposta
+Apliquei o `1.7.0` neste repo.
+
+O `.managed-repo` agora tem `template_version = "1.7.0"`. A pasta `.repols/template/` ficou na entrega `1.7.0`: saíram `_assemble-mini-repo.ps1` e `_assemble-mini-repo.sh`, e o `readme` de `scripts/automation/` e os `_tools-windows.md` e `_tools-linux.md` dessa pasta deixaram de citar a montagem.
+
+Os arquivos locais `tools-windows.md`, `tools-linux.md` e `scripts/automation/readme.md` permaneceram. Os três restos `.repols/template/.managed-repo`, `.repols/template/AGENTS.md` e `.repols/template/_rust.md` ficaram de fora.
+
+`scripts/validation/validate-structure.ps1` não rodou: neste repo ele só roda quando você pede.
+
+`repols release` compilou e parou na cópia porque o `repols.exe` em execução era o destino. `core/scripts/release.ps1 --local-dest R:\cli` copiou o executável e o template. Essa cópia levou também os três restos que ainda estão soltos em `core/template`.
+
+Nada foi commitado.

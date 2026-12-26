@@ -18,9 +18,6 @@ git clone <URL> && cd <repo>
 # Validar estrutura do template
 ./scripts/validation/validate-structure.sh
 
-# Montar o mini-repo numa pasta nova
-./scripts/automation/assemble-mini-repo.sh --dest <pasta-do-mini-repo>
-
 # Ver status git
 git status
 

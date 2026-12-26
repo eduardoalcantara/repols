@@ -19,9 +19,6 @@ cd <repo>
 # Validar estrutura do template
 .\scripts\validation\validate-structure.ps1
 
-# Montar o mini-repo numa pasta nova
-.\scripts\automation\assemble-mini-repo.ps1 --dest <pasta-do-mini-repo>
-
 # Ver status git
 git status
 

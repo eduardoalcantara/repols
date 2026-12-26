@@ -28,6 +28,7 @@ pub const CHOOSE_LANGUAGE: &str = "Escolha o idioma do repols:";
 pub const NO_MANAGED: &str = "Nenhum repositório gerenciado.";
 pub const MANAGED: &str = "Gerenciados:";
 pub const NOT_MANAGED: &str = "Não gerenciados:";
+pub const NONE_STARTED: &str = "Nenhum repositório foi iniciado.";
 pub const HEADER_TITLE: &str = "GERENCIADOR DE REPOSITÓRIOS";
 pub const GIT_LEGEND: &str = "GH GitHub, GL GitLab, G2 ambos, GX outro git remoto, G! sem git, R:! sem remoto, R: remoto à frente, L: local à frente, - sem upstream, * sujo";
 pub const TEMPLATE_LEGEND: &str = "T template em dia, T^ desatualizado, T? sem versão, T! não usa";
@@ -109,8 +110,8 @@ pub const HELP_LIST: &str = "Lista os repositórios gerenciados.";
 pub const HELP_FETCH: &str = "Consulta o remoto antes de contar o que está à frente e atrás.";
 pub const HELP_SORT: &str = "Ordem: updated, name, status. Vários campos separados por vírgula.";
 pub const HELP_INIT: &str = "Cria o .managed-repo e registra o repositório.";
-pub const HELP_INIT_TEMPLATE: &str = "Instala o template neste repositório.";
-pub const HELP_INIT_NO_TEMPLATE: &str = "Não instala o template.";
+pub const HELP_INIT_TEMPLATE: &str = "Instala o template, ou atualiza quando este repositório já tem uma versão.";
+pub const HELP_INIT_NO_TEMPLATE: &str = "Não instala nem atualiza o template.";
 pub const HELP_INIT_GIT: &str = "Cria o .git nesta pasta.";
 pub const HELP_INIT_NO_GIT: &str = "Deixa a pasta sem .git.";
 pub const HELP_SCAN: &str = "Procura repositórios git e oferece gerenciar os de fora.";
@@ -469,6 +470,10 @@ pub fn could_not_receive(repo: &str) -> String {
 
 pub fn template_update_prompt(path: &str, from: &str, to: &str) -> String {
     format!("{path} precisa de atualização de template de {from} para {to}. O que você quer fazer: ")
+}
+
+pub fn init_template_update_question(from: &str, to: &str) -> String {
+    format!("Este repositório tem o template {from}. Atualizar para {to}?")
 }
 
 pub fn template_unversioned_prompt(path: &str) -> String {

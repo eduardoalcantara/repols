@@ -26,18 +26,18 @@ Compatibility rules for repols.
 """
 
 [data]
-updated_at = "2026-12-25T21:04:54-03:00"
-prompt = "faça commit e push"
+updated_at = "2026-12-25T21:17:39-03:00"
+prompt = "commit e push"
 llm = "Grok 4.7"
-started_at = "2026-12-25T21:03:00-03:00"
-finished_at = "2026-12-25T21:04:54-03:00"
-duration = "2 min"
+started_at = "2026-12-25T21:06:00-03:00"
+finished_at = "2026-12-25T21:17:39-03:00"
+duration = "12 min"
 container = "specs"
 custom_status = ""
 stack = "rust"
 description = "visão global dos repositórios locais"
 observacao = ""
-template_version = "1.6.0"
+template_version = "1.7.0"
 implemented = true
 implemented_version = "0.5.0"
 

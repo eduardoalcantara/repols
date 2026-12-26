@@ -47,10 +47,10 @@ pub enum Command {
     /// Creates .managed-repo and registers the repository.
     Init {
         path: Option<String>,
-        /// Installs the template into this repository.
+        /// Installs the template, or updates it when this repository already has a version.
         #[arg(long, conflicts_with = "no_template")]
         template: bool,
-        /// Does not install the template.
+        /// Does not install or update the template.
         #[arg(long)]
         no_template: bool,
         /// Creates .git in this folder.
@@ -738,22 +738,63 @@ fn run_init(path: &str, git: bool, no_git: bool, template: bool, no_template: bo
     let registered = init_with(folder, &Config::path())?;
     render::leading_blank();
     println!("{}", crate::text::ok_path(&registered.display().to_string()));
-    let template_step = optional_step(false, template, no_template, interactive);
-    let install = match take_step(template_step, crate::text::init_template_question(), color)? {
+    let offer = init_template_offer(&registered);
+    let already = matches!(offer, InitTemplateOffer::Skip);
+    let template_step = optional_step(already, template, no_template, interactive);
+    let question = match &offer {
+        InitTemplateOffer::Update { from, to } => crate::text::init_template_update_question(from, to),
+        _ => crate::text::init_template_question().to_string(),
+    };
+    let deliver = match take_step(template_step, &question, color)? {
         Take::Stop => {
             offer_init_children(&registered, color)?;
             return Ok(());
         }
         Take::Go(value) => value,
     };
-    if install {
+    if deliver {
         if !crate::bootstrap::prepare_template()? {
             return Err(crate::text::template_not_found().to_string());
         }
-        deliver_named(&registered.display().to_string(), crate::template::Purpose::Install, color)?;
+        let purpose = match offer {
+            InitTemplateOffer::Update { .. } => crate::template::Purpose::Update,
+            _ => crate::template::Purpose::Install,
+        };
+        deliver_named(&registered.display().to_string(), purpose, color)?;
     }
     offer_init_children(&registered, color)?;
     Ok(())
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum InitTemplateOffer {
+    Install,
+    Update { from: String, to: String },
+    Skip,
+}
+
+fn init_template_offer(repo: &std::path::Path) -> InitTemplateOffer {
+    let Ok(config) = Config::load() else {
+        return InitTemplateOffer::Install;
+    };
+    let Some(folder) = crate::template::locate(&config) else {
+        return InitTemplateOffer::Install;
+    };
+    let Some(version) = crate::template::read_version(&folder) else {
+        return InitTemplateOffer::Install;
+    };
+    init_template_kind(&crate::template::detect(repo, &version))
+}
+
+fn init_template_kind(state: &crate::template::State) -> InitTemplateOffer {
+    match state {
+        crate::template::State::Behind { repo, available } => InitTemplateOffer::Update {
+            from: repo.clone(),
+            to: available.clone(),
+        },
+        crate::template::State::Current { .. } | crate::template::State::Delivered { .. } => InitTemplateOffer::Skip,
+        crate::template::State::Unused | crate::template::State::Unversioned => InitTemplateOffer::Install,
+    }
 }
 
 /// Depois do registro, procura repositórios git dentro da pasta e pergunta como o `scan`.
@@ -779,18 +820,32 @@ fn offer_init_children(root: &std::path::Path, color: bool) -> Result<(), String
     } else {
         Choice::Stop
     };
-    let mut failed = false;
-    scan::execute(&found, choice, &Config::path(), |path, error| {
-        print_outcome(path, error, color);
-        if error.is_some() {
-            failed = true;
-        }
-    })?;
-    if failed {
+    if run_scan_choice(&found, choice, color)? {
         trailing_blank();
         std::process::exit(1);
     }
     Ok(())
+}
+
+fn run_scan_choice(found: &scan::Discovery, choice: Choice, color: bool) -> Result<bool, String> {
+    let mut failed = false;
+    let mut started = 0usize;
+    scan::execute(found, choice.clone(), &Config::path(), |path, error| {
+        print_outcome(path, error, color);
+        if error.is_some() {
+            failed = true;
+        } else {
+            started += 1;
+        }
+    })?;
+    if scan_choice_started_none(&choice, started, failed) {
+        println!("{}", crate::text::none_started());
+    }
+    Ok(failed)
+}
+
+fn scan_choice_started_none(choice: &Choice, started: usize, failed: bool) -> bool {
+    !matches!(choice, Choice::Stop) && started == 0 && !failed
 }
 
 fn has_nested_repos(found: &scan::Discovery, root: &std::path::Path) -> bool {
@@ -864,13 +919,7 @@ fn run_scan(path: Option<String>, quiet: bool, force: bool, color: bool) -> Resu
         }
         choice
     };
-    let mut failed = false;
-    scan::execute(&found, choice, &Config::path(), |path, error| {
-        print_outcome(path, error, color);
-        if error.is_some() {
-            failed = true;
-        }
-    })?;
+    let failed = run_scan_choice(&found, choice, color)?;
     let ask = io::stdout().is_terminal();
     if review_missing(&missing, color, ask)? {
         let (_proceed, updated) = review_updates(&outdated, color, ask)?;
@@ -2070,6 +2119,51 @@ mod tests {
         assert_eq!(crate::text::init_folder_question(), "This folder does not exist. Create the folder?");
         crate::text::set_lang(crate::text::Lang::PtBr);
         assert_eq!(crate::text::init_folder_question(), "Esta pasta não existe. Criar a pasta?");
+        crate::text::set_lang(crate::text::Lang::En);
+    }
+
+    #[test]
+    fn init_asks_to_update_when_the_repo_already_has_a_template_version() {
+        assert_eq!(
+            init_template_kind(&crate::template::State::Behind {
+                repo: "1.4.0".into(),
+                available: "1.7.0".into(),
+            }),
+            InitTemplateOffer::Update {
+                from: "1.4.0".into(),
+                to: "1.7.0".into(),
+            }
+        );
+        assert_eq!(
+            init_template_kind(&crate::template::State::Current { version: "1.7.0".into() }),
+            InitTemplateOffer::Skip
+        );
+        assert_eq!(init_template_kind(&crate::template::State::Unused), InitTemplateOffer::Install);
+        assert_eq!(init_template_kind(&crate::template::State::Unversioned), InitTemplateOffer::Install);
+        crate::text::set_lang(crate::text::Lang::En);
+        assert_eq!(
+            crate::text::init_template_update_question("1.4.0", "1.7.0"),
+            "This repository has template 1.4.0. Update to 1.7.0?"
+        );
+        crate::text::set_lang(crate::text::Lang::PtBr);
+        assert_eq!(
+            crate::text::init_template_update_question("1.4.0", "1.7.0"),
+            "Este repositório tem o template 1.4.0. Atualizar para 1.7.0?"
+        );
+        crate::text::set_lang(crate::text::Lang::En);
+    }
+
+    #[test]
+    fn manage_all_says_when_no_repository_was_started() {
+        assert!(scan_choice_started_none(&Choice::InitAll, 0, false));
+        assert!(scan_choice_started_none(&Choice::Pick(Vec::new()), 0, false));
+        assert!(!scan_choice_started_none(&Choice::Stop, 0, false));
+        assert!(!scan_choice_started_none(&Choice::InitAll, 1, false));
+        assert!(!scan_choice_started_none(&Choice::InitAll, 0, true));
+        crate::text::set_lang(crate::text::Lang::En);
+        assert_eq!(crate::text::none_started(), "No repository was started.");
+        crate::text::set_lang(crate::text::Lang::PtBr);
+        assert_eq!(crate::text::none_started(), "Nenhum repositório foi iniciado.");
         crate::text::set_lang(crate::text::Lang::En);
     }
 

@@ -103,6 +103,7 @@ s! {
     no_managed => NO_MANAGED,
     managed => MANAGED,
     not_managed => NOT_MANAGED,
+    none_started => NONE_STARTED,
     header_title => HEADER_TITLE,
     git_legend => GIT_LEGEND,
     template_legend => TEMPLATE_LEGEND,
@@ -367,6 +368,7 @@ fwd!(note_missing(path: &str) -> String);
 fwd!(received_template(repo: &str, version: &str) -> String);
 fwd!(could_not_receive(repo: &str) -> String);
 fwd!(template_update_prompt(path: &str, from: &str, to: &str) -> String);
+fwd!(init_template_update_question(from: &str, to: &str) -> String);
 fwd!(template_unversioned_prompt(path: &str) -> String);
 fwd!(template_unused_prompt(path: &str) -> String);
 fwd!(template_mismatch_prompt(path: &str) -> String);

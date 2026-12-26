@@ -34,7 +34,7 @@ Sem `--pull`, e com terminal, a diferença do remoto pergunta `Exit`, `Skip`, `P
 
 Na raiz do mini-repo, `LICENSE`, `LICENSE.md`, `_LICENSE` e `_LICENSE.md` são apagados quando o repols usa essa pasta. A cópia para `.repols/template/` não leva esses quatro nomes. Um `LICENSE.md` dentro de uma subpasta permanece. A entrega já apaga a pasta de destino antes de copiar.
 
-`repols init <pasta> --template` registra a pasta e faz a mesma entrega. `--no-template` não entrega. Sem as duas flags, o terminal pergunta; fora do terminal, a pergunta aparece e o template não entra. `report_delivery` imprime uma linha em branco antes da frase de entrega.
+`repols init <pasta> --template` registra a pasta e entrega o template. Sem versão, a entrega é a do `install`. Atrasado, a entrega é a do `update`. Em dia, ou com a versão em uso já em `.repols/template/`, não entrega. `--no-template` não entrega. Sem as duas flags, o terminal pergunta instalar ou atualizar, conforme o estado; fora do terminal, a pergunta aparece e o template não entra. `report_delivery` imprime uma linha em branco antes da frase de entrega.
 
 `repols template install <repo>` entrega para quem não tem `template_version`. `repols template update <repo>` entrega para quem está atrasado ou já tem a versão em uso em `.repols/template/`. Sem repo e sem `--all`, dentro da pasta registrada, os dois usam esse repo. `.` e `..` resolvem como no `view`. Fora dessa pasta, `install` pede o repo e `update` pede o repo ou `--all`. O estado errado para e indica o outro comando. Os dois apagam a recusa.
 

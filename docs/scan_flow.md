@@ -24,6 +24,6 @@ Ações: `Exit`, `Select repos from list above`, `Manage all repos above`. Desta
 | `Manage all` | `InitAll`. Uma linha em branco e então cada resultado. |
 | `Select` e Enter | `Pick` com os índices marcados com espaço. |
 
-`scan::execute` chama `init` em cada escolhido. Sucesso, em verde: `{path} is now managed by me.` Falha, em vermelho: `{path} could not be managed because:` e `[motivo]`. Uma falha não impede a próxima. Se houve falha, `trailing_blank` e `process::exit(1)`.
+`scan::execute` chama `init` em cada escolhido. Sucesso, em verde: `{path} is now managed by me.` Falha, em vermelho: `{path} could not be managed because:` e `[motivo]`. Uma falha não impede a próxima. `Manage all` e `Select` só iniciam quem está em `Not Managed`. Se essa escolha não inicia ninguém e ninguém falha, a tela diz `No repository was started.`. `Exit` não imprime essa frase. Se houve falha, `trailing_blank` e `process::exit(1)`.
 
 Depois, `review_missing` e, se não foi `Exit`, `review_updates`.

@@ -40,10 +40,12 @@ Acontece depois do `OK` do registro.
 
 | Entrada | Efeito |
 |---|---|
-| `--template` | A entrega de `repols template install`. |
+| `--template` | Se o repo ainda não tem versão, a entrega de `repols template install`. Se está atrasado, a entrega de `repols template update`. Se já está em dia ou já recebeu a versão em uso, não entrega. |
 | `--no-template` | Não entrega e não pergunta. |
-| Sem as duas, no terminal | Pergunta. O mesmo menu. `Yes` entrega. `No` termina. `Exit` e Esc terminam com o registro já feito. |
-| Sem as duas, fora do terminal | Imprime a pergunta e não entrega. |
+| Sem as duas, no terminal, sem versão | Pergunta `Instalar o template neste repositório?`. O mesmo menu. `Yes` entrega. `No` termina. `Exit` e Esc terminam com o registro já feito. |
+| Sem as duas, no terminal, atrasado | Pergunta `Este repositório tem o template {from}. Atualizar para {to}?`. O mesmo menu. `Yes` atualiza. |
+| Sem as duas, no terminal, em dia ou já entregue | Não pergunta. |
+| Sem as duas, fora do terminal | Imprime a pergunta cabível e não entrega. Em dia ou já entregue, não imprime pergunta. |
 
 `--template` junto de `--no-template` o clap recusa.
 
@@ -51,7 +53,7 @@ Acontece depois do `OK` do registro.
 
 ### Filhos
 
-Depois do registro, `scan::discover` caminha a pasta alvo. Sem outro repositório git além da própria pasta, o `init` termina. Com filho, imprime `Managed` e `Not Managed` e, no terminal, o menu `Exit`, `Select repos from list above`, `Manage all repos above`. O menu pinta os caminhos de fora, como no `scan`. A escolha chama `scan::execute`. Fora do terminal, os caminhos de fora também saem na lista e ninguém é iniciado. O `scan` continua o comando próprio dessa procura.
+Depois do registro, `scan::discover` caminha a pasta alvo. Sem outro repositório git além da própria pasta, o `init` termina. Com filho, imprime `Managed` e `Not Managed` e, no terminal, o menu `Exit`, `Select repos from list above`, `Manage all repos above`. O menu pinta os caminhos de fora, como no `scan`. A escolha chama `scan::execute`. Cada iniciado imprime `{path} is now managed by me.`. `Manage all` e `Select` só iniciam quem está em `Not Managed`. Se essa escolha não inicia ninguém e ninguém falha, a tela diz `No repository was started.`. `Exit` não imprime essa frase. Fora do terminal, os caminhos de fora também saem na lista e ninguém é iniciado. O `scan` continua o comando próprio dessa procura.
 
 ### Registro
 

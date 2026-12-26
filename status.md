@@ -36,6 +36,9 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas concluídas
 
+- 2026-12-25: este repo gravou `template_version` `1.7.0`. A `1.7.0` não pedia mudança nos arquivos locais: os scripts de montagem e as citações já não estavam aqui.
+- 2026-12-25: depois de `Manage all` ou `Select` sem repositório iniciado, o `init` e o `scan` dizem `Nenhum repositório foi iniciado.`
+- 2026-12-25: o `init` pergunta se atualiza o template quando o repositório já tem uma versão atrasada.
 - 2026-12-25: o mini-repo deixa de levar os scripts de montagem. O template passa a `1.7.0`.
 - 2026-12-25: `release.ps1` e `release.sh` copiam `core/template` para `--local-dest/template` junto com o executável.
 - 2026-12-25: na primeira execução, o template fica ao lado do `repols.json` escolhido. `cargo test --offline`: 184 testes.
