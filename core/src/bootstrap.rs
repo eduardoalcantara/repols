@@ -24,10 +24,15 @@ pub(crate) struct InstallDest {
 pub fn install_if_loose() -> Result<(), String> {
     let quiet = std::env::args().any(|arg| arg == "--quiet");
     let install_path = install_path_arg();
-    ensure_installed(install_path.as_deref(), quiet)
+    let install_git = std::env::args().any(|arg| arg == "--install-git");
+    ensure_installed_with(install_path.as_deref(), quiet, install_git)
 }
 
 pub fn ensure_installed(install_path: Option<&str>, quiet: bool) -> Result<(), String> {
+    ensure_installed_with(install_path, quiet, false)
+}
+
+pub fn ensure_installed_with(install_path: Option<&str>, quiet: bool, install_git: bool) -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|error| both(&en::could_not_copy(&error.to_string()), &pt_br::could_not_copy(&error.to_string())))?;
     let platform = Config::platform_path();
     if already_installed(&exe, &platform) {
@@ -38,14 +43,14 @@ pub fn ensure_installed(install_path: Option<&str>, quiet: bool) -> Result<(), S
     }
     if let Some(path) = install_path {
         let dest = dest_for_install_path(path)?;
-        return install_to(&exe, &dest, &platform);
+        return install_to(&exe, &dest, &platform, quiet, install_git);
     }
     let interactive = io::stdout().is_terminal() && io::stdin().is_terminal() && !quiet;
     if !interactive {
         return Err(quiet_missing_message(&exe));
     }
     let dest = ask_dest()?;
-    install_to(&exe, &dest, &platform)
+    install_to(&exe, &dest, &platform, quiet, install_git)
 }
 
 fn install_path_arg() -> Option<String> {
@@ -156,7 +161,7 @@ fn dest_for_other(path: &str) -> Result<InstallDest, String> {
     })
 }
 
-fn install_to(exe: &Path, dest: &InstallDest, platform: &Path) -> Result<(), String> {
+fn install_to(exe: &Path, dest: &InstallDest, platform: &Path, quiet: bool, install_git: bool) -> Result<(), String> {
     if forbidden_folder(&dest.exe_dir) {
         let shown = dest.exe_dir.display().to_string();
         return Err(both(&en::install_forbidden(&shown), &pt_br::install_forbidden(&shown)));
@@ -187,17 +192,36 @@ fn install_to(exe: &Path, dest: &InstallDest, platform: &Path) -> Result<(), Str
             say(&en::add_path_yourself(&path), &pt_br::add_path_yourself(&path));
         }
     }
-    offer_template(&dest.config_path);
+    offer_template(&dest.config_path, quiet, install_git);
     Ok(())
 }
 
-fn offer_template(config_path: &Path) {
+fn offer_template(config_path: &Path, quiet: bool, install_git: bool) {
     let config = Config::load_from(config_path).unwrap_or_default();
     if config.template.is_some() {
         return;
     }
     let home = template::beside_config(config_path);
-    let download = template::download_into(&home);
+    let interactive = io::stdout().is_terminal() && io::stdin().is_terminal() && !quiet;
+    match git_ask(template::git_on_path(), home.is_dir(), quiet, interactive, install_git) {
+        GitAsk::Download => finish_template(config_path, &home, template::download_into(&home)),
+        GitAsk::SkipQuiet => finish_template(config_path, &home, Download::NoGit),
+        GitAsk::Ask => match ask_install_git() {
+            Ok(true) => install_then_download(config_path, &home),
+            _ => {}
+        },
+        GitAsk::Install => install_then_download(config_path, &home),
+    }
+}
+
+fn install_then_download(config_path: &Path, home: &Path) {
+    match crate::git_setup::install_git() {
+        Ok(_) => finish_template(config_path, home, template::download_into(home)),
+        Err(_) => finish_template(config_path, home, Download::NoGit),
+    }
+}
+
+fn finish_template(config_path: &Path, home: &Path, download: Download) {
     match &download {
         Download::Present => {}
         Download::Cloned => {
@@ -215,9 +239,44 @@ fn offer_template(config_path: &Path) {
     }
     if matches!(download, Download::Present | Download::Cloned) {
         if let Ok(mut config) = Config::load_from(config_path) {
-            config.set_template(&home);
+            config.set_template(home);
             let _ = config.save_to(config_path);
         }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum GitAsk {
+    Download,
+    Ask,
+    Install,
+    SkipQuiet,
+}
+
+fn git_ask(git_on_path: bool, template_beside: bool, quiet: bool, interactive: bool, install_git: bool) -> GitAsk {
+    if template_beside || git_on_path {
+        GitAsk::Download
+    } else if install_git {
+        GitAsk::Install
+    } else if quiet || !interactive {
+        GitAsk::SkipQuiet
+    } else {
+        GitAsk::Ask
+    }
+}
+
+fn ask_install_git() -> Result<bool, String> {
+    println!();
+    println!("{}", both(en::INSTALL_GIT_QUESTION, pt_br::INSTALL_GIT_QUESTION));
+    let actions = [
+        both(en::EXIT, pt_br::EXIT),
+        both(en::NO, pt_br::NO),
+        both(en::YES, pt_br::YES),
+    ];
+    let labels: Vec<&str> = actions.iter().map(String::as_str).collect();
+    match menu::ask_yes_no_labels(&labels, true)? {
+        menu::YesNo::Yes => Ok(true),
+        menu::YesNo::No | menu::YesNo::Stop => Ok(false),
     }
 }
 
@@ -642,6 +701,17 @@ mod tests {
         install_files(&exe, &dest, &platform).unwrap();
         assert!(dest_dir.join(exe.file_name().unwrap()).is_file());
         assert!(dest.config_path.is_file());
+    }
+
+    #[test]
+    fn git_question_opens_only_when_git_is_missing_and_the_template_is_absent() {
+        assert_eq!(git_ask(true, false, false, true, false), GitAsk::Download);
+        assert_eq!(git_ask(false, true, false, true, false), GitAsk::Download);
+        assert_eq!(git_ask(false, false, false, true, false), GitAsk::Ask);
+        assert_eq!(git_ask(false, false, false, true, true), GitAsk::Install);
+        assert_eq!(git_ask(false, false, true, true, false), GitAsk::SkipQuiet);
+        assert_eq!(git_ask(false, false, false, false, false), GitAsk::SkipQuiet);
+        assert_eq!(git_ask(false, false, true, false, true), GitAsk::Install);
     }
 
     #[test]

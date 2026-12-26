@@ -6,7 +6,7 @@ O arquivo está em [`managed_repo_flow.md`](managed_repo_flow.md). A data, quand
 
 ## Visão geral
 
-`run_init` decide a pasta, o git e o template. Sem caminho, `init_folder` usa a pasta atual. `.` e `..` viram o caminho absoluto da pasta atual ou da pasta acima. O registro em si é `init_with`. O `scan` chama `init_with` direto e não faz estas perguntas: a pasta que ele acha já tem `.git`. Depois do registro, se a pasta contém outro repositório git, o `init` faz a mesma procura e a mesma pergunta do `scan`.
+`run_init` decide a pasta, o git, a categoria e o template. Sem caminho, `init_folder` usa a pasta atual. `.` e `..` viram o caminho absoluto da pasta atual ou da pasta acima. O registro em si é `init_with_category`. O `scan` chama `init_with` direto e não faz estas perguntas: a pasta que ele acha já tem `.git`, e `category` nasce vazio. Depois do registro, se a pasta contém outro repositório git, o `init` faz a mesma procura e a mesma pergunta do `scan`.
 
 O `OK` do registro começa com uma linha em branco. `report_delivery` imprime a linha em branco antes da frase de entrega.
 
@@ -34,6 +34,18 @@ A pasta que já tem `.git` segue sem pergunta e sem outro `git init`.
 
 `--git` junto de `--no-git` o clap recusa.
 
+### Categoria
+
+Acontece depois da pergunta do git e antes do registro. O fluxo está em [`category_flow.md`](category_flow.md).
+
+| Entrada | Efeito |
+|---|---|
+| `--category <cat>` | Grava essa categoria. Precisa estar registrada. |
+| Sem o parâmetro, no terminal, com categoria registrada | Pergunta. Menu: categorias registradas, `Skip`, `Exit`. `Skip` deixa vazio. `Exit` e Esc param antes de registrar. |
+| Sem categoria registrada | Não pergunta. O campo nasce vazio. |
+| Sem o parâmetro, fora do terminal | Imprime a pergunta, o campo nasce vazio e o registro segue. |
+| Arquivo já existe | Não reescreve `category`. |
+
 ### Template
 
 Acontece depois do `OK` do registro.
@@ -57,11 +69,11 @@ Depois do registro, `scan::discover` caminha a pasta alvo. Sem outro repositóri
 
 ### Registro
 
-`init_with(pasta, config)`:
+`init_with_category(pasta, config, category)`:
 
 1. A pasta tem de existir. O caminho é o canônico, sem prefixo `\\?\`.
 2. Se não há `.managed-repo`, ou há e `updated_at` está vazio, e `git::inspect` não tem último commit: `newest_file_stamp` antes de escrever. Pula `.git`, `node_modules`, `target`, atalho, o próprio `.managed-repo` e os arquivos de agente que já existem.
-3. Sem arquivo: `ManagedFile::create_with` com essa data, se houver.
+3. Sem arquivo: `ManagedFile::create_with_category` com essa data, se houver, e com `category`.
 4. Com arquivo e data achada: `set_updated_at`. Data já preenchida não muda. Se há commit, a data do arquivo fica vazia e a lista usa o commit.
 5. `compat::apply`.
 6. `Config::add` e `save`.

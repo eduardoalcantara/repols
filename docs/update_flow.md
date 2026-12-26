@@ -6,7 +6,7 @@ O que é gravado está em [`managed_repo_flow.md`](managed_repo_flow.md). A perg
 
 ## Quem precisa
 
-`needs_update` é verdadeiro quando a versão do arquivo é menor que `CLI_VERSION`. A comparação é numérica por trecho (`0.1.0` < `0.2.0`). Arquivo igual ou mais novo não entra.
+`needs_update` é verdadeiro quando a versão do arquivo é menor que `CLI_VERSION` (`0.6.0`). A comparação é numérica por trecho (`0.1.0` < `0.2.0`). Arquivo igual ou mais novo não entra.
 
 `outdated_repos` olha só pasta que existe e cujo `.managed-repo` lê e está atrasado. Pasta ausente não é atualizada.
 

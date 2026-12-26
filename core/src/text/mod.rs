@@ -124,6 +124,20 @@ s! {
     install_path_required => INSTALL_PATH_REQUIRED,
     quiet_not_installed => QUIET_NOT_INSTALLED,
     help_install_path => HELP_INSTALL_PATH,
+    help_install_git => HELP_INSTALL_GIT,
+    help_category => HELP_CATEGORY,
+    help_category_name => HELP_CATEGORY_NAME,
+    help_category_path => HELP_CATEGORY_PATH,
+    help_category_add => HELP_CATEGORY_ADD,
+    help_init_category => HELP_INIT_CATEGORY,
+    help_list_category => HELP_LIST_CATEGORY,
+    init_category_question => INIT_CATEGORY_QUESTION,
+    no_category => NO_CATEGORY,
+    category_none => CATEGORY_NONE,
+    category_add_usage => CATEGORY_ADD_USAGE,
+    category_path_usage => CATEGORY_PATH_USAGE,
+    category_name_required => CATEGORY_NAME_REQUIRED,
+    install_git_question => INSTALL_GIT_QUESTION,
     not_implemented => NOT_IMPLEMENTED,
     not_versioned => NOT_VERSIONED,
     not_used => NOT_USED,
@@ -439,6 +453,11 @@ fwd!(release_path_denied(path: &str) -> String);
 fwd!(release_ok(repo: &str) -> String);
 fwd!(release_failed(repo: &str, code: i32) -> String);
 fwd!(could_not_copy(error: &str) -> String);
+fwd!(category_exists(name: &str) -> String);
+fwd!(category_unknown(name: &str) -> String);
+fwd!(category_folder_missing(path: &str) -> String);
+fwd!(category_added(name: &str, path: &str) -> String);
+fwd!(category_path_saved(name: &str, path: &str) -> String);
 fwd!(terminal(error: &str) -> String);
 fwd!(read_answer(error: &str) -> String);
 

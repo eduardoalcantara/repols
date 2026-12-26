@@ -35,3 +35,4 @@ A obrigação de manter estes arquivos no mesmo trabalho que muda o comportament
 | [`backup_flow.md`](backup_flow.md) | `backup`, `.bkpignore` e agenda no bloqueio |
 | [`archive_flow.md`](archive_flow.md) | `archive`, `--unarchive` e `--path` |
 | [`release_flow.md`](release_flow.md) | `release`, `--path` e `--local-dest` |
+| [`category_flow.md`](category_flow.md) | `category`, pastas registradas e o campo do arquivo |

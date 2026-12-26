@@ -79,6 +79,9 @@ pub struct ManagedData {
     /// Versão que a IA terminou de implementar. Vazio significa que ainda não.
     #[serde(default)]
     pub implemented_version: String,
+    /// Categoria registrada. Vazio significa sem categoria.
+    #[serde(default)]
+    pub category: String,
 }
 
 impl ManagedData {
@@ -107,6 +110,10 @@ impl ManagedData {
         let text = self.container.trim();
         if text.is_empty() { "specs" } else { text }
     }
+
+    pub fn category(&self) -> &str {
+        self.category.trim()
+    }
 }
 
 /// As duas seções e a versão do arquivo.
@@ -133,6 +140,16 @@ impl ManagedFile {
 
     /// Grava o arquivo inicial com `updated_at` já preenchido, quando houver data.
     pub fn create_with(path: &Path, cli_version: &str, updated_at: Option<&str>) -> Result<Self, String> {
+        Self::create_with_category(path, cli_version, updated_at, "")
+    }
+
+    /// Grava o arquivo inicial com `category`. Vazio deixa o repositório sem categoria.
+    pub fn create_with_category(
+        path: &Path,
+        cli_version: &str,
+        updated_at: Option<&str>,
+        category: &str,
+    ) -> Result<Self, String> {
         if path.exists() {
             return Err(crate::text::already_exists(&path.display().to_string()));
         }
@@ -142,6 +159,7 @@ impl ManagedFile {
             data: ManagedData {
                 container: "specs".to_string(),
                 updated_at: updated_at.unwrap_or("").to_string(),
+                category: category.trim().to_string(),
                 ..ManagedData::default()
             },
         };
@@ -372,6 +390,21 @@ mod tests {
         assert_eq!(file.data.container(), "specs");
         assert!(file.data.extra.is_empty());
         assert!(file.data.llm.is_empty());
+        assert!(file.data.category().is_empty());
+    }
+
+    #[test]
+    fn missing_category_reads_as_empty_and_create_stores_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(".managed-repo");
+        fs::write(&path, "version = \"0.5.0\"\n\n[data]\ncontainer = \"specs\"\n").unwrap();
+        let old = ManagedFile::read(&path).unwrap();
+        assert!(old.data.category().is_empty());
+
+        let created_path = dir.path().join("new.managed-repo");
+        let created = ManagedFile::create_with_category(&created_path, CLI_VERSION, None, " software ").unwrap();
+        assert_eq!(created.data.category(), "software");
+        assert_eq!(ManagedFile::read(&created_path).unwrap().data.category(), "software");
     }
 
     #[test]
@@ -451,7 +484,7 @@ mod tests {
     fn product_rule_is_appended_once_and_keeps_section_2() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join(".managed-repo");
-        let mut file = ManagedFile::create(&path, "0.5.0").unwrap();
+        let mut file = ManagedFile::create(&path, "0.6.0").unwrap();
         let without = file.rules.replacen(PRODUCT_RULE, "", 1);
         file.rules = without;
         file.data.prompt = "12".to_string();
@@ -461,7 +494,7 @@ mod tests {
         ManagedFile::ensure_product_rule(&path).unwrap();
         let once = ManagedFile::read(&path).unwrap();
         assert_eq!(once.rules.matches("end product you created").count(), 1);
-        assert_eq!(once.version, "0.5.0");
+        assert_eq!(once.version, "0.6.0");
         assert_eq!(once.data.prompt, "12");
         assert_eq!(once.data.stack, "rust");
 

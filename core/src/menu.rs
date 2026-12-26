@@ -466,7 +466,11 @@ pub fn yes_no_choice(action: usize, entered: bool) -> YesNo {
 
 pub fn ask_yes_no(color: bool) -> Result<YesNo, String> {
     let actions = yes_no_actions();
-    let (action, entered) = ask_index(&actions, color)?;
+    ask_yes_no_labels(&actions, color)
+}
+
+pub fn ask_yes_no_labels(actions: &[&str], color: bool) -> Result<YesNo, String> {
+    let (action, entered) = ask_index(actions, color)?;
     Ok(yes_no_choice(action, entered))
 }
 
@@ -500,6 +504,34 @@ pub enum InstallChoice {
     Exit,
     User,
     Other,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CategoryChoice {
+    Pick(usize),
+    Skip,
+    Exit,
+}
+
+/// Menu da categoria do init: nomes registrados, Skip, Exit. Esc sai.
+pub fn ask_category(actions: &[&str], color: bool) -> Result<CategoryChoice, String> {
+    let (action, entered) = ask_index(actions, color)?;
+    Ok(category_choice(actions.len(), action, entered))
+}
+
+pub fn category_choice(len: usize, action: usize, entered: bool) -> CategoryChoice {
+    if !entered || len < 2 {
+        return CategoryChoice::Exit;
+    }
+    let last = len - 1;
+    let skip = last - 1;
+    if action == last {
+        CategoryChoice::Exit
+    } else if action == skip {
+        CategoryChoice::Skip
+    } else {
+        CategoryChoice::Pick(action)
+    }
 }
 
 /// Menu da instalação: Sair, pasta do usuário, outra pasta. Esc sai.
@@ -768,6 +800,14 @@ fn term(error: impl std::fmt::Display) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn category_menu_skip_and_exit() {
+        assert_eq!(category_choice(4, 0, true), CategoryChoice::Pick(0));
+        assert_eq!(category_choice(4, 2, true), CategoryChoice::Skip);
+        assert_eq!(category_choice(4, 3, true), CategoryChoice::Exit);
+        assert_eq!(category_choice(4, 0, false), CategoryChoice::Exit);
+    }
 
     #[test]
     fn action_stops_at_the_ends() {

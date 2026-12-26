@@ -3,6 +3,7 @@
 pub mod archive;
 pub mod backup;
 pub mod bootstrap;
+pub mod category;
 pub mod browse;
 pub mod cli;
 pub mod collect;
@@ -10,6 +11,7 @@ pub mod compat;
 pub mod config;
 pub mod domain;
 pub mod git;
+pub mod git_setup;
 pub mod init;
 pub mod managed;
 pub mod menu;

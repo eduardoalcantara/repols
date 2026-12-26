@@ -40,8 +40,25 @@ pub fn render(repos: &[ManagedRepo], layout: Layout) -> String {
     render_marked(repos, layout, &[])
 }
 
+/// Verdadeiro quando o primeiro campo de `--sort` é `category`.
+pub fn sorts_by_category(spec: &str) -> bool {
+    spec.split(',')
+        .map(str::trim)
+        .find(|field| !field.is_empty())
+        == Some("category")
+}
+
 /// Igual a `render`, e o nome de quem está em `updates` sai amarelo.
 pub fn render_marked(repos: &[ManagedRepo], layout: Layout, updates: &[PathBuf]) -> String {
+    render_rows(repos, layout, updates, false)
+}
+
+/// Lista com cabeçalho de grupo. Sem categoria fica no último grupo.
+pub fn render_grouped(repos: &[ManagedRepo], layout: Layout, updates: &[PathBuf]) -> String {
+    render_rows(repos, layout, updates, true)
+}
+
+fn render_rows(repos: &[ManagedRepo], layout: Layout, updates: &[PathBuf], grouped: bool) -> String {
     if repos.is_empty() {
         return String::new();
     }
@@ -63,7 +80,16 @@ pub fn render_marked(repos: &[ManagedRepo], layout: Layout, updates: &[PathBuf])
         .map(|repo| width(&git_text(&repo.git)))
         .max()
         .unwrap_or(0);
+    let mut current: Option<String> = None;
     for repo in repos {
+        if grouped {
+            let label = group_label(repo);
+            if current.as_deref() != Some(label.as_str()) {
+                out.push_str(&label);
+                out.push('\n');
+                current = Some(label);
+            }
+        }
         let mark = name_needs_update(&repo.path, updates);
         out.push_str(&render_row(
             repo,
@@ -132,11 +158,15 @@ pub fn sort_repos(repos: &mut [ManagedRepo], spec: &str) {
                 "name" => a.name.cmp(&b.name),
                 "status" => a.status.label().cmp(b.status.label()),
                 "updated" => cmp_updated(a, b),
+                "category" => cmp_category(a, b),
                 _ => Ordering::Equal,
             };
             if order != Ordering::Equal {
                 break;
             }
+        }
+        if order == Ordering::Equal && fields.first() == Some(&"category") {
+            order = cmp_updated(a, b);
         }
         if order == Ordering::Equal {
             a.name.cmp(&b.name)
@@ -144,6 +174,23 @@ pub fn sort_repos(repos: &mut [ManagedRepo], spec: &str) {
             order
         }
     });
+}
+
+fn cmp_category(a: &ManagedRepo, b: &ManagedRepo) -> Ordering {
+    match (a.category.is_empty(), b.category.is_empty()) {
+        (true, true) => Ordering::Equal,
+        (true, false) => Ordering::Greater,
+        (false, true) => Ordering::Less,
+        (false, false) => a.category.cmp(&b.category),
+    }
+}
+
+fn group_label(repo: &ManagedRepo) -> String {
+    if repo.category.is_empty() {
+        crate::text::no_category().to_string()
+    } else {
+        repo.category.clone()
+    }
 }
 
 pub fn terminal_width() -> usize {
@@ -622,6 +669,7 @@ mod tests {
             updated_at: updated_at.map(str::to_string),
             template: None,
             backup: None,
+            category: String::new(),
         }
     }
 
@@ -995,6 +1043,30 @@ mod tests {
         assert_eq!(repos.iter().map(|r| r.name.as_str()).collect::<Vec<_>>(), ["a", "b", "c"]);
         sort_repos(&mut repos, "status,name");
         assert_eq!(repos[0].status, RepoStatus::Active);
+    }
+
+    #[test]
+    fn sort_category_groups_alphabetically_and_leaves_empty_last() {
+        let mut repos = vec![
+            repo("plain", "D:/plain", RepoStatus::Active, TaskCounts::default(), git(GitHost::NoGit, false, None, None, false), Some("2026-12-12T00:00:00Z")),
+            repo("zeta", "D:/zeta", RepoStatus::Active, TaskCounts::default(), git(GitHost::NoGit, false, None, None, false), Some("2026-12-01T00:00:00Z")),
+            repo("alpha", "D:/alpha", RepoStatus::Active, TaskCounts::default(), git(GitHost::NoGit, false, None, None, false), Some("2026-12-11T00:00:00Z")),
+        ];
+        repos[1].category = "software".to_string();
+        repos[2].category = "devices".to_string();
+        sort_repos(&mut repos, "category");
+        assert_eq!(repos.iter().map(|item| item.name.as_str()).collect::<Vec<_>>(), ["alpha", "zeta", "plain"]);
+        let text = render_grouped(&repos, Layout { width: 120, color: false, show_drive: false }, &[]);
+        let lines: Vec<_> = text.lines().collect();
+        assert_eq!(lines[0], "devices");
+        assert!(lines[1].contains("alpha"));
+        assert_eq!(lines[2], "software");
+        assert!(lines[3].contains("zeta"));
+        assert_eq!(lines[4], crate::text::no_category());
+        assert!(lines[5].contains("plain"));
+        assert!(sorts_by_category("category"));
+        assert!(sorts_by_category("category,name"));
+        assert!(!sorts_by_category("name,category"));
     }
 
     #[cfg(windows)]

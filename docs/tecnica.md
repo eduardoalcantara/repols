@@ -1,6 +1,6 @@
 # Técnico — mapa do código
 
-O crate está em `core/`. A versão do CLI e a versão gravada no `.managed-repo` saem de `Cargo.toml` por `CLI_VERSION` em `core/src/domain/mod.rs`. Hoje é `0.5.0`.
+O crate está em `core/`. A versão do CLI e a versão gravada no `.managed-repo` saem de `Cargo.toml` por `CLI_VERSION` em `core/src/domain/mod.rs`. Hoje é `0.6.0`.
 
 Não há `chrono`. Data local no Windows usa `GetLocalTime` ou `FileTime`. Git é o binário `git`, não libgit2.
 
@@ -8,7 +8,9 @@ Não há `chrono`. Data local no Windows usa `GetLocalTime` ou `FileTime`. Git �
 
 | Módulo | Fluxo | Papel |
 |---|---|---|
-| `bootstrap` | [`bootstrap_flow.md`](bootstrap_flow.md) | Sem `repols.json` ao lado e sem config anterior, pergunta o local, copia o executável, ajusta o PATH e baixa o template para a pasta ao lado da config |
+| `bootstrap` | [`bootstrap_flow.md`](bootstrap_flow.md) | Sem `repols.json` ao lado e sem config anterior, pergunta o local, copia o executável, ajusta o PATH, pode instalar o git e baixa o template para a pasta ao lado da config |
+| `git_setup` | [`bootstrap_flow.md`](bootstrap_flow.md) | Instala o git e acha o executável mesmo com o PATH antigo |
+| `category` | [`category_flow.md`](category_flow.md) | Registra categorias no `repols.json` e troca o caminho gravado |
 | `cli` | todos | Comandos, perguntas do fim do `list`, do `scan` e do `view`, linha em branco do fim |
 | `main` | [`saida_flow.md`](saida_flow.md) | `FAIL` em vermelho e `trailing_blank` |
 | `render` | [`list_flow.md`](list_flow.md) | Linha, barras, legenda, pontos de espera, título |
@@ -22,7 +24,7 @@ Não há `chrono`. Data local no Windows usa `GetLocalTime` ou `FileTime`. Git �
 | `release` | [`release_flow.md`](release_flow.md) | Garante a pasta comum, executa o script de release do repo com `--local-dest` e registra o repo em `released` |
 | `template` | [`template_flow.md`](template_flow.md) | Template em uso, detecção, entrega, recusa, pull e `path` |
 | `collect` | [`list_flow.md`](list_flow.md) | Monta `ManagedRepo`; `not_found` para pasta ausente |
-| `config` | [`missing_flow.md`](missing_flow.md) | `repols.json` ao lado do executável ou na pasta da plataforma, `missing()`, a nota do usuário, o backup, o arquivo e `released` |
+| `config` | [`missing_flow.md`](missing_flow.md) | `repols.json` ao lado do executável ou na pasta da plataforma, `missing()`, a nota do usuário, o backup, o arquivo, `released` e `categories` |
 | `managed` | [`managed_repo_flow.md`](managed_repo_flow.md) | Leitura, criação, `replace_rules`, `update_note` |
 | `update` | [`update_flow.md`](update_flow.md) | Plano e `apply` do comando `update` |
 | `init` | [`init_flow.md`](init_flow.md) | Cria o arquivo, data inicial, registro |

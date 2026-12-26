@@ -29,7 +29,7 @@ Na ficha, `agent-note` é o campo `observacao` do arquivo. `user-notes` é a not
 
 `backup` mostra `none`, `active {destino}`, `outdated {destino}` ou `paused {destino}`. Em `pt-br` os valores são `nenhum`, `ativo`, `atrasado` e `pausado`. O fluxo está em [`backup_flow.md`](backup_flow.md).
 
-`updated` é `YYYY-MM-DD HH:MM (from updated_at)` ou `(from last commit)`. `git` sai por extenso: `GitHub, clean, remote ahead 0, local ahead 1`. `no git repository` sozinho quando não há git. `tasks` usa as cores das barras e omite contagem zero. Sem nenhuma task, o valor é `none`. `repols ver` acrescenta `(needs update to 0.5.0)` em amarelo quando `managed::needs_update`. Nome amarelo nesse caso. Com a versão do arquivo já igual à do CLI, `implementation_pending` acrescenta `(not implemented)` quando `implemented_version` está vazio, ou `(implemented {versão})` quando ela é menor que `version`. `NOT FOUND` pinta a chave e o valor de `name` de vermelho. `extra` junta `pasta=estado`.
+`updated` é `YYYY-MM-DD HH:MM (from updated_at)` ou `(from last commit)`. `git` sai por extenso: `GitHub, clean, remote ahead 0, local ahead 1`. `no git repository` sozinho quando não há git. `tasks` usa as cores das barras e omite contagem zero. Sem nenhuma task, o valor é `none`. `repols ver` acrescenta `(needs update to 0.6.0)` em amarelo quando `managed::needs_update`. Nome amarelo nesse caso. Com a versão do arquivo já igual à do CLI, `implementation_pending` acrescenta `(not implemented)` quando `implemented_version` está vazio, ou `(implemented {versão})` quando ela é menor que `version`. `NOT FOUND` pinta a chave e o valor de `name` de vermelho. `extra` junta `pasta=estado`.
 
 ## Textos
 

@@ -49,6 +49,20 @@ pub const INSTALL_PATH_PROMPT: &str = "Install path: ";
 pub const INSTALL_PATH_REQUIRED: &str = "The install path is required.";
 pub const QUIET_NOT_INSTALLED: &str = "repols is not installed. Use --install-path.";
 pub const HELP_INSTALL_PATH: &str = "Installs repols into this folder without asking.";
+pub const HELP_INSTALL_GIT: &str = "Installs git during the first install, without asking.";
+pub const HELP_CATEGORY: &str = "Lists registered categories, or records one.";
+pub const HELP_CATEGORY_NAME: &str = "Registered category whose folder changes.";
+pub const HELP_CATEGORY_PATH: &str = "New folder of the category.";
+pub const HELP_CATEGORY_ADD: &str = "Registers a category and its folder.";
+pub const HELP_INIT_CATEGORY: &str = "Writes this registered category on the new file.";
+pub const HELP_LIST_CATEGORY: &str = "Shows only repositories of this registered category.";
+pub const INIT_CATEGORY_QUESTION: &str = "Which category does this repository belong to?";
+pub const NO_CATEGORY: &str = "no category";
+pub const CATEGORY_NONE: &str = "No category is registered.";
+pub const CATEGORY_ADD_USAGE: &str = "Use `repols category add <cat> <path>`.";
+pub const CATEGORY_PATH_USAGE: &str = "Use `repols category <cat> --path <folder>`.";
+pub const CATEGORY_NAME_REQUIRED: &str = "The category name is required.";
+pub const INSTALL_GIT_QUESTION: &str = "Git is required to download the template. Install git?";
 pub const NOT_IMPLEMENTED: &str = "(not implemented)";
 pub const NOT_VERSIONED: &str = "not versioned (looks like the template)";
 pub const NOT_USED: &str = "not used";
@@ -108,7 +122,7 @@ pub const ABOUT: &str = "Global view of local AI-assisted git repositories";
 pub const HELP_NO_COLOR: &str = "Prints without color. The bars show their width with |.";
 pub const HELP_LIST: &str = "Lists the managed repositories.";
 pub const HELP_FETCH: &str = "Fetches the remote before counting ahead and behind.";
-pub const HELP_SORT: &str = "Order: updated, name, status. Several fields separated by a comma.";
+pub const HELP_SORT: &str = "Order: updated, name, status, category. Several fields separated by a comma.";
 pub const HELP_INIT: &str = "Creates .managed-repo and registers the repository.";
 pub const HELP_INIT_TEMPLATE: &str = "Installs the template, or updates it when this repository already has a version.";
 pub const HELP_INIT_NO_TEMPLATE: &str = "Does not install or update the template.";
@@ -714,4 +728,19 @@ pub fn release_ok(repo: &str) -> String {
 }
 pub fn release_failed(repo: &str, code: i32) -> String {
     format!("Release of {repo} failed with exit code {code}.")
+}
+pub fn category_exists(name: &str) -> String {
+    format!("{name} is already registered. Use `repols category {name} --path`.")
+}
+pub fn category_unknown(name: &str) -> String {
+    format!("{name} is not a registered category.")
+}
+pub fn category_folder_missing(path: &str) -> String {
+    format!("{path} is not a folder.")
+}
+pub fn category_added(name: &str, path: &str) -> String {
+    format!("{name} registered at {path}.")
+}
+pub fn category_path_saved(name: &str, path: &str) -> String {
+    format!("{name} now uses {path}.")
 }

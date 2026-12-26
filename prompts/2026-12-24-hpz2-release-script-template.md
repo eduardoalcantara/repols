@@ -1622,3 +1622,167 @@ O teste rodou no próprio `R:\cli\repols.exe`. Um processo segurou esse arquivo 
 O processo antigo foi encerrado, o `repols.exe.old` foi apagado, e `R:\cli\repols.exe --help` abriu normalmente. O hash do executável ficou o mesmo de antes do teste.
 
 O script e a regra continuam como estavam.
+
+## Turno 77 — 2026-12-26 13:08 (hpz2)
+
+### Prompt
+Qual o comando para atualizar a versão de .managed-repo  em todos os repos já gerenciados?
+
+### Resposta
+`repols update --all`
+
+O comando mostra o plano e pergunta `1` para gravar, `0` ou Enter para não gravar. `--force` grava sem perguntar. `--quiet` sem `--force` para com erro.
+
+Isso atualiza a versão do arquivo `.managed-repo` para a versão do CLI. A versão do template é outro comando: `repols template update --all`.
+
+## Turno 78 — 2026-12-26 13:09 (hpz2)
+
+### Prompt
+Recebi um `Nenhum .managed-repo precisa de atualização.` e isso significa que a adição de category não entrou como uma nova versão.
+
+### Resposta
+A mensagem está certa para o programa que está instalado. O campo `category` ainda não entrou no código. A spec 17 continua em `specs/to-do/` e a implementação espera o sim.
+
+O CLI e os `.managed-repo` conferidos estão em `0.5.0`. O `update --all` só oferece troca quando a versão do arquivo é menor que a do CLI. Por isso ele disse que nenhum arquivo precisa de atualização.
+
+Quando a spec for implementada, a versão do CLI e do `.managed-repo` precisa subir. Sem essa subida, o `update --all` continua sem pedir nada, mesmo com o campo novo no programa.
+
+## Turno 79 — 2026-12-26 13:12 (hpz2)
+
+### Prompt
+Entendi. Uma pergunta: agora que o repols.exe já consegue se copiar e criar o se repols.json dependendo da opção do usuário, quero saber se ele quando vê a pasta template no mesmo nível que repols.exe e também faz a cópia dessa pasta para o local desejado? Pergunto isso porque a ideia é distribuir um arquivo zip com o exe e a pasta template, ou mesmo um template.zip ao lado de repols.exe
+
+### Resposta
+Não. Na primeira execução o `repols.exe` copia só a si mesmo e grava o `repols.json`. Ele não copia a pasta `template` que estiver ao lado do executável de origem, e também não abre um `template.zip`.
+
+Depois de gravar a config, ele olha a pasta `template` ao lado do `repols.json` escolhido. Se essa pasta ainda não existe, tenta `git clone` de `https://github.com/eduardoalcantara/repols-template.git`. Sem git, avisa e segue.
+
+Por isso:
+- Zip com `repols.exe` e a pasta `template`, instalado em outra pasta, como a pasta do usuário: a pasta de origem fica para trás. O destino tenta o clone.
+- Zip extraído e instalado na mesma pasta, com `template` já ao lado: o programa encontra essa pasta no destino. Se ela tiver `.git`, usa. Se existir sem `.git`, recusa.
+- `template.zip` ao lado do `repols.exe`: a primeira execução ignora o zip. Quem extrai `template.zip` hoje é o `install.ps1` / `install.sh`, e o destino desse script ainda é `%LOCALAPPDATA%\repols\template` ou `~/.local/share/repols/template`.
+
+## Turno 80 — 2026-12-26 13:15 (hpz2)
+
+### Prompt
+Perfeito. É difícil fazer com que o repols.exe instale o git para fazer esse clone do template caso o git não exista no sistema, perguntando ao usuário se pode instalar?
+
+### Resposta
+Não é difícil no fluxo. O programa já percebe que o git não está no PATH e já pergunta na primeira execução. Dá para acrescentar a pergunta se pode instalar o git e, com o sim, chamar o instalador do sistema.
+
+O trabalho maior está no instalador, não na pergunta:
+- No Windows, o caminho usual é `winget install --id Git.Git`. Precisa de rede. Às vezes pede elevação. Esta máquina tem winget `v1.30.320`.
+- No Linux, o comando depende da distribuição (`apt`, `dnf`, `pacman`) e costuma pedir senha de administrador.
+- Depois da instalação, o processo atual pode ainda não ver o `git` no PATH. O clone precisa procurar o executável no lugar em que o instalador o colocou, ou pedir um terminal novo.
+- Sem terminal, ou com `--quiet`, a pergunta não abre. Fica o aviso de hoje.
+- Se a pessoa recusar, o programa segue como agora: avisa e tenta de novo em `repols template`.
+
+O git também serve ao `list`, ao `init` e ao restante que lê repositório. Instalar o git na primeira execução cobre mais do que o clone do template.
+
+## Turno 81 — 2026-12-26 13:17 (hpz2)
+
+### Prompt
+E se a máquina não tiver winget?
+
+### Resposta
+Sem winget, o Windows ainda instala o Git pelo instalador oficial. O site `https://git-scm.com/install/windows` aponta o `.exe` de 64 bits. O instalador aceita `/VERYSILENT /NORESTART`. Ele mesmo pede elevação quando a instalação é para todos os usuários.
+
+A edição portátil do Git for Windows evita a elevação. O repols baixa o pacote, descompacta numa pasta e usa esse `git.exe` no clone.
+
+Chocolatey entra só quando já está na máquina. Sem rede, o download falha e vale o aviso de hoje.
+
+No Linux, a ausência do winget não muda nada: o caminho continua sendo o gerenciador da distribuição.
+
+## Turno 82 — 2026-12-26 13:19 (hpz2)
+
+### Prompt
+Faça uma specificação para adicionar essa funcionalidade.
+
+### Resposta
+A spec está em `specs/to-do/spec-18-instalar-git.md`. A implementação espera o sim.
+
+O que a spec fecha:
+- A pergunta abre só quando o clone do template precisa do git. O menu é `Exit`, `No`, `Yes`.
+- `--install-git` instala sem perguntar. `--quiet` sem essa flag, e a falta de terminal, não instalam.
+- No Windows, o sim usa `winget install --id Git.Git`. Sem `winget`, usa `choco install git` só quando o Chocolatey já está na máquina. Sem os dois, baixa a edição portátil para `%LOCALAPPDATA%\repols\git`.
+- No Linux, usa `apt-get`, `dnf` ou `pacman`.
+- Recusa, falha de rede ou falha do instalador deixam o aviso de hoje. O repols instalado permanece.
+- O clone usa o git novo mesmo se o PATH do processo ainda não mudou.
+
+O instalador oficial para todos os usuários ficou de fora. A edição portátil evita a elevação.
+
+`repols release` compilou e parou na cópia porque o `repols.exe` em execução era o destino. `core/scripts/release.ps1 --local-dest R:\cli` copiou o executável e o template. O binário ainda não instala o git: a spec ainda não foi implementada.
+
+Nada foi commitado.
+
+## Turno 83 — 2026-12-26 13:24 (hpz2)
+
+### Prompt
+ok, essa função deve instalar o git na hora em que o repols se autoinstalar, pedindo permissão ao usuário para isso, avisando que é requerimento para baixar templete. se o usuário não usar templete ele pode dizer não.
+
+### Resposta
+A spec 18 foi ajustada em `specs/to-do/spec-18-instalar-git.md`. A implementação espera o sim.
+
+A pergunta abre na autoinstalação, quando o git não está no PATH. O texto é: `O git é necessário para baixar o template. Instalar o git?`
+
+O sim instala o git e baixa o template. O não, `Exit` e Esc não instalam o git e não baixam o template. O repols permanece instalado.
+
+`repols template` não reabre essa pergunta. Se o git já existir depois, o clone segue. Se não existir, o aviso de hoje permanece.
+
+`repols release` compilou e parou na cópia porque o `repols.exe` em execução era o destino. `core/scripts/release.ps1 --local-dest R:\cli` copiou o executável e o template. O binário ainda não instala o git: a spec ainda não foi implementada.
+
+Nada foi commitado.
+
+## Turno 84 — 2026-12-26 13:40 (hpz2)
+
+### Prompt
+Implementar specs 17 e 18
+
+Implement the plan as specified, it is attached for your reference. Do NOT edit the plan file itself.
+
+To-do's from the plan have already been created. Do not create them again. Mark them as in_progress as you work, starting with the first one. Don't stop until you have completed all the to-dos.
+
+### Resposta
+As specs 17 e 18 foram implementadas. O CLI e o `.managed-repo` estão em `0.6.0`. `cargo test --offline`: 201 testes.
+
+A spec 17 grava `category` no `.managed-repo`. `repols category add <cat> <path>` registra a pasta. `repols category <cat> --path <novo>` troca só o caminho. `repols category` lista o que está registrado. `repols init --category <cat>` grava o campo. Sem o parâmetro, com categoria registrada, o terminal pergunta e `Skip` deixa o campo vazio. `repols list --sort category` agrupa em ordem alfabética, com o grupo `sem categoria` / `no category` no fim. `repols list --category <cat>` filtra. A spec 17 está em `specs/doing/spec-17-categoria.md` até o ensaio manual de `category add`, `init` e `list`.
+
+A spec 18 pergunta na autoinstalação, quando o git não está no PATH: `O git é necessário para baixar o template. Instalar o git?`. O sim instala o git e baixa o template. O não, `Exit` e Esc não instalam o git e não baixam o template. `--install-git` instala sem perguntar. `--quiet` sem essa flag não instala. No Windows, o sim usa `winget`, ou `choco` se ele já estiver no PATH, ou a edição portátil em `%LOCALAPPDATA%\repols\git`. No Linux, usa `apt-get`, `dnf` ou `pacman`. `repols template` não reabre essa pergunta. A spec 18 está em `specs/done/spec-18-instalar-git.md`.
+
+`repols update --all` passa a oferecer a troca de `0.5.0` para `0.6.0`.
+
+`repols release` compilou e parou na cópia porque o `repols.exe` em execução era o destino. `core/scripts/release.ps1 --local-dest R:\cli` copiou o executável e o template. `R:\cli\repols.exe --version` responde `0.6.0`.
+
+Nada foi commitado.
+
+## Turno 85 — 2026-12-26 13:44 (hpz2)
+
+### Prompt
+pode fazer commit e push. quais as pendencias de implementação.
+
+### Resposta
+O commit e o push foram feitos em `main`.
+
+`specs/to-do/` não tem spec esperando implementação.
+
+O que ainda falta de implementação ou de desenho:
+- As duas ideias de 2026-12-16 esperam a sua explicação: pasta no template com regras de boas práticas para o `AGENTS.md`, e mudança de paradigma na montagem do CCIA.
+- Pacote do template: falta rodar `package.sh` e instalar o pacote numa máquina.
+- Inicializar os irmãos de `core/tool` fica para quando for pedido.
+- A spec opcional `software-multi-produto.md` está em `specs/doing/` e só entra se for promovida e confirmada.
+- A troca do executável bloqueado no destino do release foi diagnosticada e ainda não foi pedida para implementação.
+
+O que já está implementado e ainda espera ensaio ou conferência:
+- Spec 17: ensaio manual de `category add`, `init` e `list`.
+- Spec 14: ensaio manual de `--path`, do script de prova e do PATH com terminal novo.
+- Spec 15: ensaio manual dentro e fora de um repo registrado.
+- Spec 16: ensaio manual da pergunta e dos destinos ainda não conferidos.
+- Spec 11: ensaio de `schedule on` e `schedule off` em terminal administrador. O bloqueio real da estação pode ficar declarado se não puder ser feito.
+- Spec 12: os três scripts existem. `R:` já está em ReFS, rótulo `Repository`, e as pastas `R:\repos`, `R:\resources` e `R:\resources\cache` existem. A linha de pendência em `status.md` ainda descreve o ensaio antigo, com discos RAW e `R:` ausente. As caixas da spec continuam desmarcadas.
+- As telas com pergunta ficaram com o espaçamento corrigido, ainda sem o ensaio manual.
+
+A spec 18 está em `specs/done/`. O ensaio numa máquina Windows sem git ficou fora dessa spec.
+
+Este repositório ainda tem `.managed-repo` em `0.5.0`. `repols update` oferece a troca para `0.6.0` quando for pedido.
+
+`repols release` compilou e parou na cópia porque o `repols.exe` em execução era o destino. `core/scripts/release.ps1 --local-dest R:\cli` copiou o executável e o template. `R:\cli\repols.exe --version` responde `repols 0.6.0`.

@@ -88,6 +88,8 @@ pub struct ManagedRepo {
     pub template: Option<TemplateSigil>,
     /// Estado do backup. Ausente na linha `NOT FOUND`.
     pub backup: Option<crate::backup::BackupState>,
+    /// Categoria gravada no `.managed-repo`. Vazio significa sem categoria.
+    pub category: String,
 }
 
 /// Sigla da coluna de template na lista.

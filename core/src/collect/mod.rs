@@ -40,6 +40,7 @@ pub fn load(path: &Path, fetch: bool) -> ManagedRepo {
         updated_at,
         template: None,
         backup: None,
+        category: data.category().to_string(),
     }
 }
 
@@ -69,6 +70,7 @@ pub fn not_found(path: &Path) -> ManagedRepo {
         updated_at: None,
         template: None,
         backup: None,
+        category: String::new(),
     }
 }
 
@@ -155,5 +157,20 @@ mod tests {
         assert_eq!(repo.status, RepoStatus::NotFound);
         assert!(repo.updated_at.is_none());
         assert_eq!(repo.tasks, TaskCounts::default());
+        assert!(repo.category.is_empty());
+    }
+
+    #[test]
+    fn load_reads_the_category_field() {
+        let dir = tempfile::tempdir().unwrap();
+        crate::managed::ManagedFile::create_with_category(
+            &dir.path().join(".managed-repo"),
+            "0.6.0",
+            None,
+            "software",
+        )
+        .unwrap();
+        let repo = load(dir.path(), false);
+        assert_eq!(repo.category, "software");
     }
 }

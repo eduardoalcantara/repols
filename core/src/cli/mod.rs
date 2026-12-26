@@ -7,7 +7,6 @@ use clap::{CommandFactory, Parser, Subcommand};
 use crate::collect::{self, load_all};
 use crate::config::Config;
 use crate::domain::CLI_VERSION;
-use crate::init::init_with;
 use crate::managed::{self, COMPAT_RULES};
 use crate::render::{self, Layout};
 use crate::menu::{self, MenuChoice, MissingChoice, RemoveChoice, UpdateChoice};
@@ -29,6 +28,9 @@ pub struct Cli {
     /// Installs repols into this folder without asking.
     #[arg(long, global = true, value_name = "PATH")]
     pub install_path: Option<String>,
+    /// Installs git during the first install, without asking.
+    #[arg(long, global = true)]
+    pub install_git: bool,
     #[command(subcommand)]
     pub command: Option<Command>,
 }
@@ -40,9 +42,12 @@ pub enum Command {
         /// Fetches the remote before counting ahead and behind.
         #[arg(long)]
         fetch: bool,
-        /// Order: updated, name, status. Several fields separated by a comma.
+        /// Order: updated, name, status, category. Several fields separated by a comma.
         #[arg(long, value_name = "FIELDS", default_value = "updated")]
         sort: String,
+        /// Shows only repositories of this registered category.
+        #[arg(long, value_name = "NAME")]
+        category: Option<String>,
     },
     /// Creates .managed-repo and registers the repository.
     Init {
@@ -59,6 +64,19 @@ pub enum Command {
         /// Leaves the folder without .git.
         #[arg(long)]
         no_git: bool,
+        /// Writes this registered category on the new file.
+        #[arg(long, value_name = "NAME")]
+        category: Option<String>,
+    },
+    /// Lists registered categories, or records one.
+    Category {
+        /// Registered category whose folder changes.
+        name: Option<String>,
+        /// New folder of the category.
+        #[arg(long, value_name = "FOLDER")]
+        path: Option<String>,
+        #[command(subcommand)]
+        action: Option<CategoryCommand>,
     },
     /// Searches for git repositories and offers to manage the ones outside.
     Scan {
@@ -227,6 +245,17 @@ pub enum Command {
 }
 
 #[derive(Debug, Subcommand)]
+pub enum CategoryCommand {
+    /// Registers a category and its folder.
+    Add {
+        /// Category name.
+        cat: String,
+        /// Folder of the category.
+        path: String,
+    },
+}
+
+#[derive(Debug, Subcommand)]
 pub enum BackupCommand {
     /// Turns the Windows lock schedule on or off.
     Schedule {
@@ -319,17 +348,23 @@ pub fn run() -> Result<(), String> {
             println!("{}", render::paint_info(&crate::text::language_set(crate::text::lang().code()), color));
             Ok(())
         }
-        Some(Command::List { fetch, sort }) => {
+        Some(Command::List { fetch, sort, category }) => {
             render::begin_body();
             let (mut repos, missing, outdated) = {
                 let _dots = render::Dots::start();
                 let config = Config::load()?;
+                if let Some(name) = category.as_deref() {
+                    crate::category::require_registered(name, &config)?;
+                }
                 let live = config.live_repos();
                 let missing: Vec<_> = live.iter().filter(|path| !path.join(".managed-repo").is_file()).cloned().collect();
                 let outdated = outdated_repos(&live);
                 let present: Vec<_> = live.iter().filter(|path| path.join(".managed-repo").is_file()).cloned().collect();
                 let mut repos = load_all(&present, fetch);
                 repos.extend(missing.iter().map(|path| collect::not_found(path)));
+                if let Some(name) = category.as_deref() {
+                    repos.retain(|repo| repo.category == name);
+                }
                 attach_template(&mut repos)?;
                 attach_backup(&mut repos, &config);
                 (repos, missing, outdated)
@@ -340,7 +375,11 @@ pub fn run() -> Result<(), String> {
                 color,
                 show_drive: cfg!(windows),
             };
-            print!("{}", render::render_marked(&repos, layout, &update_paths(&outdated)));
+            if render::sorts_by_category(&sort) {
+                print!("{}", render::render_grouped(&repos, layout, &update_paths(&outdated)));
+            } else {
+                print!("{}", render::render_marked(&repos, layout, &update_paths(&outdated)));
+            }
             let archived = Config::load().map(|config| crate::archive::archived_count(&config)).unwrap_or(0);
             if archived > 0 {
                 println!("{}", render::paint_info(&crate::text::archive_hidden(archived), color));
@@ -352,9 +391,22 @@ pub fn run() -> Result<(), String> {
             }
             Ok(())
         }
-        Some(Command::Init { path, template, no_template, git, no_git }) => {
+        Some(Command::Init { path, template, no_template, git, no_git, category }) => {
             let path = init_folder(path)?;
-            run_init(&path, git, no_git, template, no_template, color)
+            run_init(&path, git, no_git, template, no_template, category.as_deref(), color)
+        }
+        Some(Command::Category { name, path, action }) => {
+            render::begin_body();
+            let add = match action {
+                Some(CategoryCommand::Add { cat, path }) => Some((cat, path)),
+                None => None,
+            };
+            crate::category::run(
+                add.as_ref().map(|(cat, path)| (cat.as_str(), path.as_str())),
+                name.as_deref(),
+                path.as_deref(),
+                &Config::path(),
+            )
         }
         Some(Command::Scan { path, quiet, force }) => run_scan(path, quiet, force, color),
         Some(Command::Update { path, all, quiet, force }) => run_update(path, all, quiet, force, color),
@@ -462,16 +514,26 @@ fn localized_command() -> clap::Command {
     let mut cmd = Cli::command().about(crate::text::about());
     cmd = cmd.mut_arg("no_color", |arg| arg.help(crate::text::help_no_color()));
     cmd = cmd.mut_arg("install_path", |arg| arg.help(crate::text::help_install_path()));
+    cmd = cmd.mut_arg("install_git", |arg| arg.help(crate::text::help_install_git()));
     cmd = help_sub(cmd, "list", crate::text::help_list(), &[
         ("fetch", crate::text::help_fetch()),
         ("sort", crate::text::help_sort()),
+        ("category", crate::text::help_list_category()),
     ]);
     cmd = help_sub(cmd, "init", crate::text::help_init(), &[
         ("template", crate::text::help_init_template()),
         ("no_template", crate::text::help_init_no_template()),
         ("git", crate::text::help_init_git()),
         ("no_git", crate::text::help_init_no_git()),
+        ("category", crate::text::help_init_category()),
     ]);
+    cmd = help_sub(cmd, "category", crate::text::help_category(), &[
+        ("name", crate::text::help_category_name()),
+        ("path", crate::text::help_category_path()),
+    ]);
+    cmd = cmd.mut_subcommand("category", |sub| {
+        help_sub(sub, "add", crate::text::help_category_add(), &[])
+    });
     cmd = help_sub(cmd, "scan", crate::text::help_scan(), &[
         ("quiet", crate::text::help_quiet_scan()),
         ("force", crate::text::help_force_scan()),
@@ -721,7 +783,15 @@ fn update_folder(path: Option<String>, all: bool) -> Result<Option<String>, Stri
     Ok(crate::view::cwd_repo(&config.repos).map(|repo| repo.display().to_string()))
 }
 
-fn run_init(path: &str, git: bool, no_git: bool, template: bool, no_template: bool, color: bool) -> Result<(), String> {
+fn run_init(
+    path: &str,
+    git: bool,
+    no_git: bool,
+    template: bool,
+    no_template: bool,
+    category: Option<&str>,
+    color: bool,
+) -> Result<(), String> {
     let folder = std::path::Path::new(path);
     if !ensure_init_folder(folder, color)? {
         return Ok(());
@@ -735,7 +805,11 @@ fn run_init(path: &str, git: bool, no_git: bool, template: bool, no_template: bo
     if make_git {
         crate::git::init_repo(folder)?;
     }
-    let registered = init_with(folder, &Config::path())?;
+    let chosen = choose_init_category(category, interactive, color)?;
+    let Some(chosen) = chosen else {
+        return Ok(());
+    };
+    let registered = crate::init::init_with_category(folder, &Config::path(), &chosen)?;
     render::leading_blank();
     println!("{}", crate::text::ok_path(&registered.display().to_string()));
     let offer = init_template_offer(&registered);
@@ -892,6 +966,34 @@ fn ensure_init_folder(folder: &std::path::Path, color: bool) -> Result<bool, Str
         }
         Take::Go(false) if interactive => Ok(false),
         Take::Go(false) => Err(crate::text::not_a_folder_label(&folder.display().to_string())),
+    }
+}
+
+fn choose_init_category(category: Option<&str>, interactive: bool, color: bool) -> Result<Option<String>, String> {
+    let config = Config::load()?;
+    if let Some(name) = category {
+        crate::category::require_registered(name, &config)?;
+        return Ok(Some(name.to_string()));
+    }
+    let names = config.category_names();
+    if names.is_empty() {
+        return Ok(Some(String::new()));
+    }
+    if !interactive {
+        render::begin_body();
+        println!("{}", crate::text::init_category_question());
+        return Ok(Some(String::new()));
+    }
+    render::leading_blank();
+    println!("{}", paint_question(crate::text::init_category_question(), color));
+    let mut labels: Vec<String> = names;
+    labels.push(crate::text::skip().to_string());
+    labels.push(crate::text::exit().to_string());
+    let refs: Vec<&str> = labels.iter().map(String::as_str).collect();
+    match menu::ask_category(&refs, color)? {
+        menu::CategoryChoice::Pick(index) => Ok(Some(labels[index].clone())),
+        menu::CategoryChoice::Skip => Ok(Some(String::new())),
+        menu::CategoryChoice::Exit => Ok(None),
     }
 }
 
@@ -2005,17 +2107,19 @@ mod tests {
     fn list_is_offline_and_sorts_by_updated_unless_asked() {
         let cli = Cli::try_parse_from(["repols", "list"]).unwrap();
         match cli.command {
-            Some(Command::List { fetch, sort }) => {
+            Some(Command::List { fetch, sort, category }) => {
                 assert!(!fetch);
                 assert_eq!(sort, "updated");
+                assert!(category.is_none());
             }
             other => panic!("list esperado, veio {other:?}"),
         }
         let cli = Cli::try_parse_from(["repols", "list", "--fetch", "--sort", "name,status"]).unwrap();
         match cli.command {
-            Some(Command::List { fetch, sort }) => {
+            Some(Command::List { fetch, sort, category }) => {
                 assert!(fetch);
                 assert_eq!(sort, "name,status");
+                assert!(category.is_none());
             }
             other => panic!("list esperado, veio {other:?}"),
         }
@@ -2066,17 +2170,17 @@ mod tests {
         let plain = Cli::try_parse_from(["repols", "init", "pasta"]).unwrap();
         assert!(matches!(
             plain.command,
-            Some(Command::Init { template: false, no_template: false, git: false, no_git: false, .. })
+            Some(Command::Init { template: false, no_template: false, git: false, no_git: false, category: None, .. })
         ));
         let with = Cli::try_parse_from(["repols", "init", "pasta", "--template", "--git"]).unwrap();
         assert!(matches!(
             with.command,
-            Some(Command::Init { template: true, git: true, no_template: false, no_git: false, .. })
+            Some(Command::Init { template: true, git: true, no_template: false, no_git: false, category: None, .. })
         ));
         let skip = Cli::try_parse_from(["repols", "init", "pasta", "--no-template", "--no-git"]).unwrap();
         assert!(matches!(
             skip.command,
-            Some(Command::Init { template: false, no_template: true, git: false, no_git: true, .. })
+            Some(Command::Init { template: false, no_template: true, git: false, no_git: true, category: None, .. })
         ));
         assert!(Cli::try_parse_from(["repols", "init", "pasta", "--git", "--no-git"]).is_err());
         assert!(Cli::try_parse_from(["repols", "init", "pasta", "--template", "--no-template"]).is_err());
@@ -2228,6 +2332,41 @@ mod tests {
         let cli = Cli::try_parse_from(["repols", "--install-path", r"R:\cli"]).unwrap();
         assert_eq!(cli.install_path.as_deref(), Some(r"R:\cli"));
         assert!(cli.command.is_none());
+        let git = Cli::try_parse_from(["repols", "--install-git", "--install-path", r"R:\cli"]).unwrap();
+        assert!(git.install_git);
+    }
+
+    #[test]
+    fn category_and_list_flags_parse() {
+        let list = Cli::try_parse_from(["repols", "list", "--sort", "category", "--category", "software"]).unwrap();
+        match list.command {
+            Some(Command::List { sort, category, .. }) => {
+                assert_eq!(sort, "category");
+                assert_eq!(category.as_deref(), Some("software"));
+            }
+            other => panic!("list esperado, veio {other:?}"),
+        }
+        let add = Cli::try_parse_from(["repols", "category", "add", "software", r"R:\repos\software"]).unwrap();
+        match add.command {
+            Some(Command::Category { action: Some(CategoryCommand::Add { cat, path }), .. }) => {
+                assert_eq!(cat, "software");
+                assert_eq!(path, r"R:\repos\software");
+            }
+            other => panic!("category add esperado, veio {other:?}"),
+        }
+        let change = Cli::try_parse_from(["repols", "category", "software", "--path", r"R:\repos\dev"]).unwrap();
+        match change.command {
+            Some(Command::Category { name, path, action: None }) => {
+                assert_eq!(name.as_deref(), Some("software"));
+                assert_eq!(path.as_deref(), Some(r"R:\repos\dev"));
+            }
+            other => panic!("category --path esperado, veio {other:?}"),
+        }
+        let init = Cli::try_parse_from(["repols", "init", "pasta", "--category", "software"]).unwrap();
+        match init.command {
+            Some(Command::Init { category, .. }) => assert_eq!(category.as_deref(), Some("software")),
+            other => panic!("init esperado, veio {other:?}"),
+        }
     }
 
     #[test]

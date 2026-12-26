@@ -36,7 +36,8 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas concluídas
 
-- 2026-12-26: a spec 17 de categoria está em `specs/to-do/`. A implementação espera o sim.
+- 2026-12-26: spec 18 implementada. Na autoinstalação, sem git no PATH, o terminal pergunta se instala o git, avisando que ele é necessário para baixar o template. O sim instala e baixa. O não deixa os dois de fora. `cargo test --offline`: 201 testes. A spec está em `specs/done/`.
+- 2026-12-26: spec 17 implementada no crate. Campo `category`, `repols category`, `init --category` e `list --sort category` / `--category`. CLI e `.managed-repo` em `0.6.0`. A spec está em `specs/doing/` até o ensaio manual.
 - 2026-12-26: o prompt para a IA do repo que recebeu o template começa dizendo que a mudança é necessária para o repols gerenciar o repositório e trazer benefícios como centralização, ações em conjunto, backup, status de trabalho e as outras funções do repols.
 - 2026-12-25: na lista, a coluna de git usa a largura do git mais largo, e a coluna da sigla de template usa a largura da sigla mais larga, para as barras de tasks alinharem. O template entregue e ainda não aplicado sai como `T*`.
 - 2026-12-25: este repo gravou `template_version` `1.7.0`. A `1.7.0` não pedia mudança nos arquivos locais: os scripts de montagem e as citações já não estavam aqui.
@@ -107,6 +108,7 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas pendentes
 
+- Spec 17 em `specs/doing/spec-17-categoria.md`: categoria implementada. Falta o ensaio manual de `category add`, `init` e `list`.
 - Spec 14 em `specs/doing/spec-14-cli-release.md`: `repols release` implementado no crate. Falta o ensaio manual de `--path`, do script de prova e do PATH com terminal novo. Os textos da tela continuam proposta.
 - Spec 15 em `specs/doing/spec-15-repo-da-pasta-atual.md`: pasta atual e `.` implementados. Falta o ensaio manual dentro e fora de um repo registrado.
 - Spec 16 em `specs/doing/spec-16-instalacao.md`: instalação perguntada implementada. Falta o ensaio manual da pergunta e dos destinos ainda não conferidos.

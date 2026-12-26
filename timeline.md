@@ -2,6 +2,14 @@
 
 Entrada nova no topo.
 
+## 2026-12-26 — specs 17 e 18 implementadas
+
+O `.managed-repo` ganha `category`. `repols category add` registra a pasta. `repols list --sort category` agrupa, e `--category` filtra. O CLI e o modelo do arquivo passam a `0.6.0`. Na autoinstalação, sem git no PATH, o terminal pergunta se instala o git para baixar o template. O não deixa os dois de fora. `cargo test --offline`: 201 testes. A spec 17 fica em `specs/doing/` até o ensaio manual. A spec 18 vai para `specs/done/`.
+
+## 2026-12-26 — spec 18 para instalar o git na autoinstalação
+
+A spec `specs/to-do/spec-18-instalar-git.md` descreve a pergunta na autoinstalação do `repols.exe`. O texto avisa que o git é necessário para baixar o template. O sim instala o git e baixa o template. O não deixa os dois de fora. No Windows, o sim usa `winget`, ou `choco` quando ele já existe, ou a edição portátil. No Linux, usa o gerenciador da distribuição. A implementação espera o sim.
+
 ## 2026-12-26 — spec 17 de categoria
 
 A spec `specs/to-do/spec-17-categoria.md` descreve o campo `category` no `.managed-repo`, o registro de pastas com `repols category add`, a troca de caminho com `repols category <cat> --path`, o `init --category` com pergunta e `Skip`, e a lista com `--sort category` e `--category`. A implementação espera o sim.

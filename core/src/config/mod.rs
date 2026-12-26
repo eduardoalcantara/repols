@@ -52,6 +52,9 @@ pub struct Config {
     /// Repositórios cujo script de `repols release` já foi executado.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub released: Vec<PathBuf>,
+    /// Pastas das categorias registradas, chaveadas pelo nome.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub categories: BTreeMap<String, PathBuf>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -81,6 +84,7 @@ impl Default for Config {
             archives: BTreeMap::new(),
             release_path: None,
             released: Vec::new(),
+            categories: BTreeMap::new(),
         }
     }
 }
@@ -345,6 +349,14 @@ impl Config {
     pub fn archived_repos(&self) -> Vec<PathBuf> {
         self.repos.iter().filter(|path| self.is_archived(path)).cloned().collect()
     }
+
+    pub fn has_category(&self, name: &str) -> bool {
+        self.categories.contains_key(name)
+    }
+
+    pub fn category_names(&self) -> Vec<String> {
+        self.categories.keys().cloned().collect()
+    }
 }
 
 pub(crate) fn same_path(left: &Path, right: &Path) -> bool {
@@ -478,6 +490,7 @@ mod tests {
         assert!(loaded.archives.is_empty());
         assert!(loaded.release_path.is_none());
         assert!(loaded.released.is_empty());
+        assert!(loaded.categories.is_empty());
         assert_eq!(loaded.repos, vec![PathBuf::from("D:/proj/a")]);
     }
 

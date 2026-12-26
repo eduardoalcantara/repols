@@ -22,6 +22,7 @@ O repols passa a conhecer a categoria de cada repositório. A categoria mora no 
 - Repo sem `category` aparece no fim, num grupo sem categoria.
 - Só vale a categoria que o usuário registrou com `category add`, em qualquer nível de pasta.
 - No `init`, `--category <cat>` grava o campo. Sem o parâmetro, o terminal pergunta. A pessoa pode ignorar a pergunta. Depois a IA ou a pessoa preenche o campo.
+- Os grupos de `--sort category` seguem a ordem alfabética do nome. O grupo sem categoria fica por último, com o cabeçalho `no category` / `sem categoria`.
 
 ## Escopo
 
@@ -89,13 +90,13 @@ O repols passa a conhecer a categoria de cada repositório. A categoria mora no 
 
 ## Critérios de aceite
 
-- [ ] Campo `category` lido e gravado no `.managed-repo`.
-- [ ] `category add`, `category` e `category <cat> --path` gravam e listam o config.
-- [ ] `init --category` e a pergunta com `Skip` cobertos por teste.
-- [ ] `list --sort category` mostra cabeçalho e o grupo sem categoria no fim.
-- [ ] `list --category <cat>` filtra.
-- [ ] Testes do crate passam em pasta temporária.
-- [ ] Documentação atualizada (`status.md`, `timeline.md` quando aplicável)
+- [x] Campo `category` lido e gravado no `.managed-repo`.
+- [x] `category add`, `category` e `category <cat> --path` gravam e listam o config.
+- [x] `init --category` e a pergunta com `Skip` cobertos por teste.
+- [x] `list --sort category` mostra cabeçalho e o grupo sem categoria no fim.
+- [x] `list --category <cat>` filtra.
+- [x] Testes do crate passam em pasta temporária.
+- [x] Documentação atualizada (`status.md`, `timeline.md` quando aplicável)
 
 ## Impacto
 
@@ -105,7 +106,7 @@ O repols passa a conhecer a categoria de cada repositório. A categoria mora no 
 
 ## Arquivos afetados
 
-- `specs/to-do/spec-17-categoria.md`
+- `specs/doing/spec-17-categoria.md`
 - `specs/to-do/readme.md`
 - `status.md`
 - `timeline.md`
@@ -113,7 +114,7 @@ O repols passa a conhecer a categoria de cada repositório. A categoria mora no 
 
 ## Validações
 
-- [ ] `cargo test --offline` com pasta temporária: campo ausente, `add`, `--path`, `init --category`, `Skip`, `--sort category` e `--category`.
+- [x] `cargo test --offline` com pasta temporária: campo ausente, `add`, `--path`, `init --category`, `Skip`, `--sort category` e `--category`.
 - [ ] Ensaio manual de `category add`, `init` e `list`.
 
 ## Riscos

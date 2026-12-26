@@ -108,15 +108,15 @@ pub fn download_into(dest: &Path) -> Download {
     if dest.exists() {
         return Download::Failed("the template folder exists and is not a git repository".to_string());
     }
-    if !git_on_path() {
+    let Some(git) = crate::git_setup::locate_git() else {
         return Download::NoGit;
-    }
+    };
     if let Some(parent) = dest.parent() {
         if let Err(error) = fs::create_dir_all(parent) {
             return Download::Failed(error.to_string());
         }
     }
-    let output = Command::new("git")
+    let output = Command::new(&git)
         .args(["clone", REMOTE])
         .arg(dest)
         .stdin(Stdio::null())
@@ -139,13 +139,7 @@ pub fn download_into(dest: &Path) -> Download {
 }
 
 pub fn git_on_path() -> bool {
-    Command::new("git")
-        .arg("--version")
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
-        .is_ok_and(|status| status.success())
+    crate::git_setup::git_on_path()
 }
 
 pub fn locate(config: &Config) -> Option<PathBuf> {
@@ -643,7 +637,7 @@ mod tests {
         fs::write(template.join("docs").join("_readme.md"), "a").unwrap();
         fs::create_dir_all(&repo).unwrap();
         let marker = repo.join(".managed-repo");
-        let mut file = ManagedFile::create(&marker, "0.5.0").unwrap();
+        let mut file = ManagedFile::create(&marker, "0.6.0").unwrap();
         file.rules = "Compatibility rules for repols.\n".to_string();
         file.data.description = "kept".to_string();
         fs::write(&marker, toml::to_string_pretty(&file).unwrap()).unwrap();
@@ -652,7 +646,7 @@ mod tests {
         let written = ManagedFile::read(&marker).unwrap();
         assert_eq!(written.rules.matches("end product you created").count(), 1);
         assert_eq!(written.data.description, "kept");
-        assert_eq!(written.version, "0.5.0");
+        assert_eq!(written.version, "0.6.0");
         assert_eq!(version, "1.2.0");
         let dest = repo.join(".repols").join("template");
         assert!(dest.join("docs").join("_readme.md").is_file());

@@ -11,6 +11,11 @@ use crate::git::inspect;
 use crate::managed::ManagedFile;
 
 pub fn init_with(path: &Path, config_path: &Path) -> Result<PathBuf, String> {
+    init_with_category(path, config_path, "")
+}
+
+/// Como [`init_with`], e grava `category` só quando o arquivo ainda não existe.
+pub fn init_with_category(path: &Path, config_path: &Path, category: &str) -> Result<PathBuf, String> {
     if !path.is_dir() {
         return Err(crate::text::not_a_folder_label(&path.display().to_string()));
     }
@@ -34,7 +39,7 @@ pub fn init_with(path: &Path, config_path: &Path) -> Result<PathBuf, String> {
         None
     };
     if existing.is_none() {
-        ManagedFile::create_with(&marker, CLI_VERSION, stamp.as_deref())?;
+        ManagedFile::create_with_category(&marker, CLI_VERSION, stamp.as_deref(), category)?;
     } else if let Some(stamp) = stamp.as_deref() {
         ManagedFile::set_updated_at(&marker, stamp)?;
     }
@@ -247,6 +252,21 @@ mod tests {
 
         let loaded = Config::load_from(&config).unwrap();
         assert_eq!(loaded.repos, vec![first]);
+        assert!(managed.data.category().is_empty());
+    }
+
+    #[test]
+    fn init_writes_category_only_when_the_file_is_new() {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path().join("repo");
+        fs::create_dir(&repo).unwrap();
+        let config = dir.path().join("repols.json");
+        init_with_category(&repo, &config, "software").unwrap();
+        let managed = ManagedFile::read(&repo.join(".managed-repo")).unwrap();
+        assert_eq!(managed.data.category(), "software");
+        init_with_category(&repo, &config, "devices").unwrap();
+        let again = ManagedFile::read(&repo.join(".managed-repo")).unwrap();
+        assert_eq!(again.data.category(), "software");
     }
 
     #[test]

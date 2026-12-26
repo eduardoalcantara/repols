@@ -49,6 +49,20 @@ pub const INSTALL_PATH_PROMPT: &str = "Caminho da instalação: ";
 pub const INSTALL_PATH_REQUIRED: &str = "O caminho da instalação é obrigatório.";
 pub const QUIET_NOT_INSTALLED: &str = "o repols não está instalado. Use --install-path.";
 pub const HELP_INSTALL_PATH: &str = "Instala o repols nesta pasta sem perguntar.";
+pub const HELP_INSTALL_GIT: &str = "Instala o git na primeira instalação, sem perguntar.";
+pub const HELP_CATEGORY: &str = "Lista as categorias registradas, ou registra uma.";
+pub const HELP_CATEGORY_NAME: &str = "Categoria registrada cujo caminho muda.";
+pub const HELP_CATEGORY_PATH: &str = "Pasta nova da categoria.";
+pub const HELP_CATEGORY_ADD: &str = "Registra uma categoria e a pasta dela.";
+pub const HELP_INIT_CATEGORY: &str = "Grava esta categoria registrada no arquivo novo.";
+pub const HELP_LIST_CATEGORY: &str = "Mostra só os repositórios desta categoria registrada.";
+pub const INIT_CATEGORY_QUESTION: &str = "A qual categoria este repositório pertence?";
+pub const NO_CATEGORY: &str = "sem categoria";
+pub const CATEGORY_NONE: &str = "Nenhuma categoria está registrada.";
+pub const CATEGORY_ADD_USAGE: &str = "Use `repols category add <cat> <path>`.";
+pub const CATEGORY_PATH_USAGE: &str = "Use `repols category <cat> --path <pasta>`.";
+pub const CATEGORY_NAME_REQUIRED: &str = "O nome da categoria é obrigatório.";
+pub const INSTALL_GIT_QUESTION: &str = "O git é necessário para baixar o template. Instalar o git?";
 pub const NOT_IMPLEMENTED: &str = "(não implementado)";
 pub const NOT_VERSIONED: &str = "sem versão (parece o template)";
 pub const NOT_USED: &str = "não usa";
@@ -108,7 +122,7 @@ pub const ABOUT: &str = "Visão global dos repositórios git locais assistidos p
 pub const HELP_NO_COLOR: &str = "Imprime sem cor. As barras mostram a largura com |.";
 pub const HELP_LIST: &str = "Lista os repositórios gerenciados.";
 pub const HELP_FETCH: &str = "Consulta o remoto antes de contar o que está à frente e atrás.";
-pub const HELP_SORT: &str = "Ordem: updated, name, status. Vários campos separados por vírgula.";
+pub const HELP_SORT: &str = "Ordem: updated, name, status, category. Vários campos separados por vírgula.";
 pub const HELP_INIT: &str = "Cria o .managed-repo e registra o repositório.";
 pub const HELP_INIT_TEMPLATE: &str = "Instala o template, ou atualiza quando este repositório já tem uma versão.";
 pub const HELP_INIT_NO_TEMPLATE: &str = "Não instala nem atualiza o template.";
@@ -732,4 +746,19 @@ pub fn release_ok(repo: &str) -> String {
 }
 pub fn release_failed(repo: &str, code: i32) -> String {
     format!("Release de {repo} falhou com código {code}.")
+}
+pub fn category_exists(name: &str) -> String {
+    format!("{name} já está registrada. Use `repols category {name} --path`.")
+}
+pub fn category_unknown(name: &str) -> String {
+    format!("{name} não é uma categoria registrada.")
+}
+pub fn category_folder_missing(path: &str) -> String {
+    format!("{path} não é uma pasta.")
+}
+pub fn category_added(name: &str, path: &str) -> String {
+    format!("{name} registrada em {path}.")
+}
+pub fn category_path_saved(name: &str, path: &str) -> String {
+    format!("{name} passa a usar {path}.")
 }
