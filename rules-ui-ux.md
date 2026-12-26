@@ -19,6 +19,8 @@ O título não leva nome de pessoa.
 - Cada função que escreve várias linhas no terminal começa com uma linha em branco. `list` começa assim. Cada pergunta também.
 - A pergunta não imprime linha em branco depois de si. O menu vem na linha seguinte.
 - A pergunta seguinte começa com uma linha em branco e não fica colada no menu da pergunta anterior.
+- A mensagem de resultado depois de um menu começa com uma linha em branco.
+- A função que imprime a entrega do template começa com uma linha em branco.
 - O fim da execução passa por uma função só, chamada sempre que o programa termina. Essa função imprime uma linha em branco.
 
 ## Cores

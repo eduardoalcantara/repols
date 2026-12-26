@@ -1070,3 +1070,270 @@ Sim. A mensagem de `full help` passou a ser `Mostra o help de cada comando.` O c
 Fiz force push em `main` com a sua confirmação. `origin/main` aponta para `a8e4991`.
 
 As alterações locais do template `1.6.0` continuam sem commit.
+
+## Turno 51 — 2026-12-25 20:25 (hpz2)
+
+### Prompt
+1. o repols não está criando uma pasta com `repols init <repo>`, caso a pasta `repo` não exista, o repols perguntar se o usuário quer criar a pasta.
+2. temos algumas mensagens sem linha em branco antes:
+```
+PS R:\repos\tre-pa> mkdir guia
+
+    Diretório: R:\repos\tre-pa
+
+Mode                 LastWriteTime         Length Name
+----                 -------------         ------ ----
+d----          25/12/2026    20:21                guia
+
+PS R:\repos\tre-pa> repols init guia
+GERENCIADOR DE REPOSITÓRIOS
+
+Esta pasta não tem .git. Inicializar o git?
+   Sair      Não    » Sim
+OK   R:\repos\tre-pa\guia <<<--- aqui falta uma linha em branco antes.
+
+Instalar o template neste repositório?
+   Sair      Não    » Sim
+R:\repos\tre-pa\guia recebeu o template 1.4.0 em .repols/template. <<<--- aqui falta uma linha em branco antes.
+
+Copie este prompt para a IA de cada repositório que recebeu o template:
+
+Leia AGENTS.md e .managed-repo. O template está em .repols/template. Leia as seções de .repols/template/template-changes.md acima de template_version. Compare com este repositório, mostre o que vai mudar e aplique só depois de um sim. Copie inteiro um arquivo que falta. Mescle um arquivo que este repositório já tem. Tire exatamente um _ do início do nome. Num conflito, a regra local deste repositório vence, e você pergunta. Mescle o AGENTS.md que este repositório já tem com .repols/template/_AGENTS.md. Não substitua o AGENTS.md do usuário. Conserve o texto do usuário e complemente com a regra do repols e com as regras do template. Você sabe se este repositório é novo ou se já tem conteúdo fim que você criou. Se for novo, o produto novo fica em core/. Se já tem conteúdo fim, decida o que do conteúdo existente vai para core/. Não mova nem altere repositórios filhos (pastas com .git próprio); trate-os como autônomos, salvo se o usuário pedir explicitamente para movê-los. Atualize as referências de pasta e arquivo que esses movimentos exigem, nos objetos que você move e nos que deixa no lugar. Mostre esse plano e aplique só depois de um sim. Ao terminar, grave template_version e faça o commit junto com .repols/template. Depois rode scripts/validation/validate-structure.ps1 ou scripts/validation/validate-structure.sh.
+
+PS R:\repos\tre-pa>
+```
+
+### Resposta
+O `repols init <pasta>` agora, se a pasta não existe, pergunta `Esta pasta não existe. Criar a pasta?`. `Sim` cria. `Não`, `Sair` e Esc param. Fora do terminal, a pergunta aparece, a pasta não é criada e o comando para.
+
+Depois do menu do git, o `OK` passa a ter uma linha em branco antes. Depois do menu do template, a frase `recebeu o template` também.
+
+`cargo test --offline`: 181 testes.
+
+O release compilou. A cópia para `R:\cli\repols.exe` falhou porque o arquivo está em uso. O binário novo está em `core\target\release\repols.exe`.
+
+O ensaio do menu no terminal continua com você: `repols init` numa pasta que ainda não existe.
+
+## Turno 52 — 2026-12-25 20:32 (hpz2)
+
+### Prompt
+O mesmo aconteceu em:
+```
+PS R:\repos\infra-local> repols init
+GERENCIADOR DE REPOSITÓRIOS
+
+OK   R:\repos\infra-local
+
+Instalar o template neste repositório?
+   Sair      Não    » Sim
+R:\repos\infra-local recebeu o template 1.4.0 em .repols/template. <<<--- aqui nessa linha deveria ter uma linha em branco antes dessa mensagem, a função que mostra essa mensagem tem que colocar a linha em branco antes
+
+Copie este prompt para a IA de cada repositório que recebeu o template:
+```
+
+### Resposta
+A função `report_delivery` agora imprime a linha em branco antes de `{repo} recebeu o template {versão} em .repols/template.`
+
+O `repols` deste terminal aponta para `R:\cli\repols.exe` de 20:18. Esse arquivo ainda não recebeu o binário novo: a cópia do release falhou de novo porque o arquivo está em uso. O binário com a correção está em `core\target\release\repols.exe`.
+
+No ensaio sem menu, `init --template` mostrou a linha em branco antes da frase de entrega. `cargo test --offline`: 181 testes.
+
+Para repetir o seu `repols init`, use o binário novo ou libere `R:\cli\repols.exe` para o próximo release copiar.
+
+## Turno 53 — 2026-12-25 20:33 (hpz2)
+
+### Prompt
+Ao fazer `repols init` dentro de R:\repos\infra-local mas o repols não perguntou se eu queria inicializar os repositorios filhos que ele tem.
+
+### Resposta
+O `repols init` registra só a pasta alvo. Em `R:\repos\infra-local` ele grava o `.managed-repo` dessa raiz e não entra nos repositórios filhos.
+
+Os filhos com `.git` próprio nessa pasta são:
+
+- `R:\repos\infra-local\core\os\linux-workstation`
+- `R:\repos\infra-local\core\os\windows-workstation`
+- `R:\repos\infra-local\core\tools\cdd`
+- `R:\repos\infra-local\core\tools\daedalus`
+- `R:\repos\infra-local\core\tools\edit`
+- `R:\repos\infra-local\core\tools\pdf-cli`
+- `R:\repos\infra-local\core\tools\repo2md`
+- `R:\repos\infra-local\core\tools\repols`
+- `R:\repos\infra-local\core\tools\repols\core\template`
+- `R:\repos\infra-local\core\tools\table-cli`
+
+A procura desses repositórios e a pergunta para gerenciá-los estão em `repols scan R:\repos\infra-local`. A spec 03 e o fluxo do `init` não pedem essa pergunta no `init`.
+
+Para eu colocar essa pergunta no `init`, preciso da sua confirmação.
+
+## Turno 54 — 2026-12-25 20:34 (hpz2)
+
+### Prompt
+Ele perguntou quando inicializei o próprio repo do repols, pois ele deve ter encontrado o .git da pasta template/ - então entendo que isso já era uma feature.
+
+### Resposta
+O `init` não procura repositórios filhos. Isso vale no código atual e no histórico: desde o primeiro `init`, o comando registra só a pasta alvo. A pergunta pelos repositórios git de dentro de uma pasta está no `scan`.
+
+No repo do `repols`, `core/template` tem `.git` e não tem `.managed-repo`. Um `repols scan` nessa pasta lista esse template em `Not Managed` e pergunta `Exit`, `Select repos from list above`, `Manage all repos above`.
+
+Em `R:\repos\infra-local`, o `repols init` registrou a raiz e não abriu essa procura.
+
+Se quiser, eu coloco no `init` a mesma procura e a mesma pergunta do `scan` para os filhos da pasta alvo.
+
+## Turno 55 — 2026-12-25 20:36 (hpz2)
+
+### Prompt
+Selected option(s) yes_add
+
+### Resposta
+Depois de registrar a pasta, o `repols init` procura repositórios git dentro dela. Se há filho, lista `Gerenciados` e `Não gerenciados` e, no terminal, pergunta como o `scan`: `Sair`, `Escolher repositórios da lista acima`, `Gerenciar todos os repositórios acima`. A escolha inicia os selecionados com o mesmo `scan::execute`. Fora do terminal, a lista aparece e os filhos não são iniciados. Sem outro repositório git além da própria pasta, o `init` termina como antes.
+
+No ensaio sem terminal, uma pasta pai com um filho git mostrou o filho em `Não gerenciados` e não criou o `.managed-repo` do filho. `cargo test --offline`: 182 testes.
+
+O release compilou. A cópia para `R:\cli\repols.exe` falhou porque o arquivo está em uso. O binário novo está em `core\target\release\repols.exe`.
+
+Para ver o menu, rode esse binário em `R:\repos\infra-local`.
+
+## Turno 56 — 2026-12-25 20:37 (hpz2)
+
+### Prompt
+lembrou da linha em branco antes dessa lista nova?
+
+### Resposta
+Sim. `offer_init_children` chama `leading_blank` antes de `Gerenciados`. No binário novo, a saída fica assim:
+
+```
+OK   C:\Users\ed0\AppData\Local\Temp\repols-init-children-blank\pai
+
+Gerenciados: 1
+```
+
+No terminal, `ask_scan` também imprime uma linha em branco antes da lista do menu.
+
+O `repols` do PATH ainda é `R:\cli\repols.exe` de 20:18. Esse arquivo não tem a lista nova. O binário com a linha em branco está em `core\target\release\repols.exe`.
+
+## Turno 57 — 2026-12-25 20:44 (hpz2)
+
+### Prompt
+como o repols.exe em r:\cli sabe onde está o template/ que ele precisa copiar para os repos?
+
+### Resposta
+O `repols.exe` lê o `repols.json`. Se esse arquivo está ao lado do executável, vale `R:\cli\repols.json`. Sem a chave `template` nesse arquivo, a pasta em uso é `%LOCALAPPDATA%\repols\template`.
+
+Nesta máquina isso é `C:\Users\ed0\AppData\Local\repols\template`. O `R:\cli\repols.json` atual não tem a chave `template`. A versão dessa pasta é `1.4.0`.
+
+Na entrega, o repols copia essa pasta para `.repols/template/` do repositório, sem o `.git`. `repols template` mostra o caminho, a versão, o commit e o remoto. `repols template path <dir>` grava outra pasta na chave `template`. `repols template path --default` apaga essa chave e volta à pasta da instalação.
+
+Se a pasta padrão não existe, o `init` e o `repols template` tentam clonar `https://github.com/eduardoalcantara/repols-template.git` para `%LOCALAPPDATA%\repols\template`, quando o git está no PATH.
+
+## Turno 58 — 2026-12-25 20:49 (hpz2)
+
+### Prompt
+ok, o local do template também deve ser decidido da mesma forma que se decide onde o repols.exe e o repols.json - na primeira execução do sistema.
+
+### Resposta
+Na primeira execução, o local do template passa a ser decidido junto com o `repols.exe` e o `repols.json`. A pasta fica ao lado do `repols.json` escolhido, e a chave `template` grava esse caminho.
+
+- Windows, pasta do usuário: `%APPDATA%\repols\template`
+- Linux, pasta do usuário: `~/.config/repols/template`
+- Outra pasta, como `R:\cli`: `R:\cli\template`
+
+Se o git estiver no PATH, o mini-repo é clonado para essa pasta.
+
+Esta máquina já estava instalada. O `R:\cli\repols.json` continua sem a chave `template`. O `repols template --quiet` ainda mostra `C:\Users\ed0\AppData\Local\repols\template`, versão `1.4.0`. Uma instalação nova passa a usar a pasta ao lado da config.
+
+`install.ps1` e `install.sh` continuam extraindo o template para `%LOCALAPPDATA%\repols\template` e `~/.local/share/repols/template`.
+
+`cargo test --offline`: 184 testes. `repols release` compilou o binário. A cópia para `R:\cli\repols.exe` falhou enquanto esse arquivo estava em uso. O `R:\cli\repols.exe` atual é o binário novo, de 25/12/2026 20:49:17.
+
+## Turno 59 — 2026-12-25 20:53 (hpz2)
+
+### Prompt
+ajuste seu release.ps1 para sempre que compilar o copiar o repols.exe para o destino, copiar também o template/ - aproveita já executa o release.ps1 e execute `repols template --path <dest> para o repols do cli/ ajustar a configuração.
+
+### Resposta
+O `release.ps1` agora copia `core/template` para `--local-dest\template` sempre que copia o `repols.exe`. A cópia leva o `.git`. O `release.sh` faz o mesmo no Linux.
+
+Executei `release.ps1 --local-dest R:\cli`. O executável foi para `R:\cli\repols.exe` e o template foi para `R:\cli\template`, versão `1.6.0`.
+
+O comando de configuração é `repols template path`. Executei `repols template path R:\cli\template`. O `R:\cli\repols.json` gravou `"template": "R:\\cli\\template"`. O `repols template --quiet` mostra `R:\cli\template`, versão `1.6.0`, commit `a4ce915`. A árvore desse template está suja, com as mesmas alterações ainda não commitadas de `core/template`.
+
+`repols release` compilou e chamou o script novo. A cópia de `R:\cli\repols.exe` falhou porque o próprio processo estava usando o arquivo. O destino já tinha o executável e o template da execução direta do `release.ps1`.
+
+## Turno 60 — 2026-12-25 20:55 (hpz2)
+
+### Prompt
+execute o comando repols para atualizar o template em todos os repos já gerenciados, pois estão no 1.4 ainda
+
+### Resposta
+Executei `repols template update --all --quiet --force`. Esse comando entrega o template só aos repos atrasados. O template em uso é `R:\cli\template`, versão `1.6.0`.
+
+O `guia` recebeu o template `1.6.0` em `.repols/template`. O `template_version` do `.managed-repo` dele continua `1.4.0` até a IA desse repo aplicar o template e gravar a versão. A lista mostra `T^`.
+
+O `repols` já está em `1.6.0`.
+
+Os outros gerenciados não estão em `1.4.0`:
+
+- `T?` sem versão: `infra-local`, `windows-workstation`, `cdd`, `daedalus`, `table-cli`. O `infra-local` ainda tem `.repols/template` em `1.4.0`, e o campo `template_version` está vazio.
+- `T!` não usa: `linux-workstation`, `edit`, `pdf-cli`, `repo2md`, `template`.
+
+Para esses, o comando é `repols template install <repo>`. Posso entregar o `1.6.0` a eles também? O repo `template` é o próprio mini-repo de origem.
+
+## Turno 61 — 2026-12-25 20:56 (hpz2)
+
+### Prompt
+deve ser porque o agente ainda nao foi acionado em nenhum desses
+
+### Resposta
+Isso explica o campo `template_version` vazio quando o template já foi entregue e a IA ainda não aplicou. O `infra-local` está nesse caso: `.repols/template` está em `1.4.0`, o campo está vazio e `implemented` está `false`.
+
+O `guia` já teve o agente: o `.managed-repo` está em `1.4.0` e `implemented` está `true`. Agora ele recebeu o `1.6.0` em `.repols/template` e o campo ainda diz `1.4.0`.
+
+Os `T?` `windows-workstation`, `cdd`, `daedalus` e `table-cli` parecem o template na raiz e não têm `.repols/template`. O campo vazio combina com a IA ainda não ter aplicado, e também com o template nunca ter sido entregue a essa pasta.
+
+Os `T!` `linux-workstation`, `edit`, `pdf-cli`, `repo2md` e `template` não têm o esqueleto do template nem `.repols/template`. Neles o `repols` marca que o repo não usa o template.
+
+O `init` registra a pasta e depois pergunta se entrega o template. O `scan` registra os filhos sem essa pergunta. Sem a entrega, a IA não encontra `.repols/template` para aplicar.
+
+Ainda posso entregar o `1.6.0` aos que estão sem versão ou marcados como não usa?
+
+## Turno 62 — 2026-12-25 21:01 (hpz2)
+
+### Prompt
+@core/template/scripts/automation/_assemble-mini-repo.ps1 não deveria mais estar dentro do mini-repo né?
+
+### Resposta
+Sim. Esse script monta o mini-repo a partir do template original: copia a árvore, põe `_` no nome de cada arquivo e preserva o git do destino. A spec 08 deixa esse script no repo do template original. O mini-repo é o resultado da montagem.
+
+Hoje `core/template/scripts/automation/` ainda tem `_assemble-mini-repo.ps1`, `_assemble-mini-repo.sh` e o `_readme.md` que descreve os dois. `R:\cli\template` tem a mesma pasta. A entrega copia isso para `.repols/template/`. A IA do repo alvo tira o `_` e o repo derivado recebe `scripts/automation/assemble-mini-repo.ps1`.
+
+O `_tools-windows.md` e o `_tools-linux.md` do mini-repo ainda mostram o comando de montagem.
+
+O script copia a árvore inteira do template original, inclusive a si mesmo. Enquanto o template original ainda tiver esse arquivo, uma montagem nova o coloca de volta no mini-repo. Nesta máquina o caminho da spec, `G:\Meu Drive\02_projects\template`, não existe.
+
+Posso tirar esses arquivos do mini-repo?
+
+## Turno 63 — 2026-12-25 21:02 (hpz2)
+
+### Prompt
+Sim, pode retirar, quanto mais limpo esse template, melhor!
+
+### Resposta
+Tirei do mini-repo `core/template/scripts/automation/_assemble-mini-repo.ps1` e `_assemble-mini-repo.sh`. O `_readme.md` dessa pasta e os `_tools-windows.md` e `_tools-linux.md` deixaram de citar a montagem. O template passou a `1.7.0`.
+
+`release.ps1 --local-dest R:\cli` copiou o mini-repo limpo para `R:\cli\template`. O `repols template --quiet` mostra versão `1.7.0`. A pasta `scripts/automation` desse destino ficou só com `_readme.md`. A árvore continua suja porque o commit do mini-repo ainda é `a4ce915`.
+
+`repols release` compilou e chamou o script. A cópia de `R:\cli\repols.exe` falhou porque o próprio processo estava usando o arquivo. A execução direta do `release.ps1` concluiu a cópia.
+
+Este repo ainda tem `template_version` `1.6.0`. A pasta `.repols/template` deste repo ainda está em `1.6.0` e ainda contém os scripts de montagem. Os outros repos gerenciados também ainda não receberam o `1.7.0`. Posso entregar essa versão?
+
+## Turno 64 — 2026-12-25 21:03 (hpz2)
+
+### Prompt
+nosso repols.exe tem um comando para fazer pull de atualizações da sua própria pasta template/ ?
+
+### Resposta
+Sim. `repols template --pull` faz `git pull --ff-only` na pasta do template em uso.
+
+`repols template` mostra o caminho, a versão, o commit e o remoto. Se o remoto tiver commit novo, o terminal pergunta `Exit`, `Skip`, `Pull`. `--quiet` só informa. `--quiet --pull` traz sem perguntar.
+
+Nesta máquina a pasta em uso é `R:\cli\template`. O pull busca o remoto dessa pasta, `https://github.com/eduardoalcantara/repols-template.git`. A árvore local está suja, e o `--ff-only` só avança quando o git aceita o fast-forward.

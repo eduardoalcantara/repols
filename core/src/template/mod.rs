@@ -56,6 +56,38 @@ pub fn default_dir() -> PathBuf {
         .join("template")
 }
 
+/// Pasta do template ao lado do `repols.json` escolhido na instalação.
+pub fn beside_config(config_path: &Path) -> PathBuf {
+    config_path
+        .parent()
+        .unwrap_or_else(|| Path::new("."))
+        .join("template")
+}
+
+/// Onde baixar o template quando a pasta em uso ainda não existe.
+pub fn home(config: &Config) -> PathBuf {
+    home_from(config, &Config::path())
+}
+
+pub fn home_from(config: &Config, config_path: &Path) -> PathBuf {
+    if let Some(path) = &config.template {
+        return path.clone();
+    }
+    let beside = beside_config(config_path);
+    if beside.is_dir() {
+        return beside;
+    }
+    let legacy = default_dir();
+    if legacy.is_dir() {
+        return legacy;
+    }
+    if config_path.is_file() {
+        beside
+    } else {
+        legacy
+    }
+}
+
 pub const REMOTE: &str = "https://github.com/eduardoalcantara/repols-template.git";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -117,8 +149,16 @@ pub fn git_on_path() -> bool {
 }
 
 pub fn locate(config: &Config) -> Option<PathBuf> {
+    locate_from(config, &Config::path())
+}
+
+pub fn locate_from(config: &Config, config_path: &Path) -> Option<PathBuf> {
     if let Some(path) = &config.template {
         return path.is_dir().then(|| path.clone());
+    }
+    let beside = beside_config(config_path);
+    if beside.is_dir() {
+        return Some(beside);
     }
     let path = default_dir();
     path.is_dir().then_some(path)
@@ -752,5 +792,18 @@ mod tests {
         clear_template_path(&config_path).unwrap();
         assert!(Config::load_from(&config_path).unwrap().template.is_none());
         assert_eq!(fs::read_to_string(folder.join("keep.txt")).unwrap(), "stay");
+    }
+
+    #[test]
+    fn locate_prefers_the_folder_beside_the_config() {
+        let dir = tempfile::tempdir().unwrap();
+        let config_path = dir.path().join("repols.json");
+        fs::write(&config_path, "{}\n").unwrap();
+        let beside = dir.path().join("template");
+        fs::create_dir_all(&beside).unwrap();
+        let config = Config::default();
+        assert_eq!(beside_config(&config_path), beside);
+        assert_eq!(locate_from(&config, &config_path).as_deref(), Some(beside.as_path()));
+        assert_eq!(home_from(&config, &config_path), beside);
     }
 }

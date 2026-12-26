@@ -723,8 +723,8 @@ fn update_folder(path: Option<String>, all: bool) -> Result<Option<String>, Stri
 
 fn run_init(path: &str, git: bool, no_git: bool, template: bool, no_template: bool, color: bool) -> Result<(), String> {
     let folder = std::path::Path::new(path);
-    if !folder.is_dir() {
-        return Err(crate::text::not_a_folder_label(&folder.display().to_string()));
+    if !ensure_init_folder(folder, color)? {
+        return Ok(());
     }
     let interactive = io::stdout().is_terminal();
     let git_step = optional_step(folder.join(".git").exists(), git, no_git, interactive);
@@ -736,11 +736,14 @@ fn run_init(path: &str, git: bool, no_git: bool, template: bool, no_template: bo
         crate::git::init_repo(folder)?;
     }
     let registered = init_with(folder, &Config::path())?;
-    render::begin_body();
+    render::leading_blank();
     println!("{}", crate::text::ok_path(&registered.display().to_string()));
     let template_step = optional_step(false, template, no_template, interactive);
     let install = match take_step(template_step, crate::text::init_template_question(), color)? {
-        Take::Stop => return Ok(()),
+        Take::Stop => {
+            offer_init_children(&registered, color)?;
+            return Ok(());
+        }
         Take::Go(value) => value,
     };
     if install {
@@ -749,7 +752,92 @@ fn run_init(path: &str, git: bool, no_git: bool, template: bool, no_template: bo
         }
         deliver_named(&registered.display().to_string(), crate::template::Purpose::Install, color)?;
     }
+    offer_init_children(&registered, color)?;
     Ok(())
+}
+
+/// Depois do registro, procura repositórios git dentro da pasta e pergunta como o `scan`.
+fn offer_init_children(root: &std::path::Path, color: bool) -> Result<(), String> {
+    let found = scan::discover(root)?;
+    if !has_nested_repos(&found, root) {
+        return Ok(());
+    }
+    render::leading_blank();
+    print_scan_lists(&found, color)?;
+    let interactive = io::stdout().is_terminal();
+    if !interactive {
+        for path in &found.outsiders {
+            println!("  {}", path.display());
+        }
+    }
+    let choice = if interactive {
+        let choice = ask_scan(&found, color)?;
+        if !matches!(choice, Choice::Stop) {
+            render::leading_blank();
+        }
+        choice
+    } else {
+        Choice::Stop
+    };
+    let mut failed = false;
+    scan::execute(&found, choice, &Config::path(), |path, error| {
+        print_outcome(path, error, color);
+        if error.is_some() {
+            failed = true;
+        }
+    })?;
+    if failed {
+        trailing_blank();
+        std::process::exit(1);
+    }
+    Ok(())
+}
+
+fn has_nested_repos(found: &scan::Discovery, root: &std::path::Path) -> bool {
+    let root = crate::config::plain_path(root.canonicalize().unwrap_or_else(|_| root.to_path_buf()));
+    found
+        .managed
+        .iter()
+        .chain(found.outsiders.iter())
+        .any(|path| path != &root)
+}
+
+fn print_scan_lists(found: &scan::Discovery, color: bool) -> Result<(), String> {
+    let config = Config::load()?;
+    let updates = update_paths(&outdated_repos(&config.repos));
+    println!("{} {}", crate::text::managed(), found.managed.len());
+    for repo in &found.managed {
+        let shown = if render::name_needs_update(repo, &updates) {
+            render::mark_repo_name(repo, color)
+        } else {
+            repo.display().to_string()
+        };
+        println!("  {shown}");
+    }
+    println!("{} {}", crate::text::not_managed(), found.outsiders.len());
+    Ok(())
+}
+
+/// Pasta existente segue. Pasta ausente pergunta. `Não` e `Sair` param. Fora do terminal, informa e não cria.
+fn ensure_init_folder(folder: &std::path::Path, color: bool) -> Result<bool, String> {
+    if folder.is_dir() {
+        return Ok(true);
+    }
+    if folder.exists() {
+        return Err(crate::text::not_a_folder_label(&folder.display().to_string()));
+    }
+    let interactive = io::stdout().is_terminal();
+    match take_step(optional_step(false, false, false, interactive), crate::text::init_folder_question(), color)? {
+        Take::Stop => Ok(false),
+        Take::Go(true) => {
+            std::fs::create_dir_all(folder).map_err(|error| {
+                crate::text::init_folder_failed(&folder.display().to_string(), &error.to_string())
+            })?;
+            Ok(true)
+        }
+        Take::Go(false) if interactive => Ok(false),
+        Take::Go(false) => Err(crate::text::not_a_folder_label(&folder.display().to_string())),
+    }
 }
 
 fn run_scan(path: Option<String>, quiet: bool, force: bool, color: bool) -> Result<(), String> {
@@ -766,17 +854,7 @@ fn run_scan(path: Option<String>, quiet: bool, force: bool, color: bool) -> Resu
         let outdated = outdated_repos(&config.repos);
         (found, missing, outdated)
     };
-    println!("{} {}", crate::text::managed(), found.managed.len());
-    let updates = update_paths(&outdated);
-    for repo in &found.managed {
-        let shown = if render::name_needs_update(repo, &updates) {
-            render::mark_repo_name(repo, color)
-        } else {
-            repo.display().to_string()
-        };
-        println!("  {shown}");
-    }
-    println!("{} {}", crate::text::not_managed(), found.outsiders.len());
+    print_scan_lists(&found, color)?;
     let choice = if let Some(choice) = scan::resolve_choice(quiet, force) {
         choice
     } else {
@@ -1341,7 +1419,6 @@ fn review_template(path: &std::path::Path, color: bool, ask: bool) -> Result<boo
             Ok(false)
         }
         menu::TemplateChoice::Apply | menu::TemplateChoice::All => {
-            render::leading_blank();
             Ok(report_delivery(path, &folder, color)?)
         }
     }
@@ -1366,13 +1443,13 @@ fn report_delivery(repo: &std::path::Path, template: &std::path::Path, color: bo
         Ok(version) => {
             crate::template::clear_decline(&Config::path(), repo)?;
             let line = crate::text::received_template(&repo.display().to_string(), &version);
-            render::begin_body();
+            render::leading_blank();
             println!("{}", paint_outcome(&line, true, color));
             Ok(true)
         }
         Err(error) => {
             let line = crate::text::could_not_receive(&repo.display().to_string());
-            render::begin_body();
+            render::leading_blank();
             println!("{}", paint_outcome(&line, false, color));
             println!("{}", paint_outcome(&format!("[{error}]"), false, color));
             Ok(false)
@@ -1637,7 +1714,6 @@ fn update_template(
                 }
                 UpdateChoice::Skip => index += 1,
                 UpdateChoice::Update => {
-                    render::leading_blank();
                     if report_delivery(&path, &folder, color)? {
                         delivered.push(path);
                     } else {
@@ -1647,7 +1723,6 @@ fn update_template(
                 }
                 UpdateChoice::All => {
                     for path in &pending[index..] {
-                        render::leading_blank();
                         if report_delivery(path, &folder, color)? {
                             delivered.push(path.clone());
                         } else {
@@ -1987,6 +2062,30 @@ mod tests {
         assert_eq!(optional_step(false, false, true, true), OptionalStep::Skip);
         assert_eq!(optional_step(false, false, false, true), OptionalStep::Ask);
         assert_eq!(optional_step(false, false, false, false), OptionalStep::Inform);
+    }
+
+    #[test]
+    fn init_folder_question_exists_in_both_languages() {
+        crate::text::set_lang(crate::text::Lang::En);
+        assert_eq!(crate::text::init_folder_question(), "This folder does not exist. Create the folder?");
+        crate::text::set_lang(crate::text::Lang::PtBr);
+        assert_eq!(crate::text::init_folder_question(), "Esta pasta não existe. Criar a pasta?");
+        crate::text::set_lang(crate::text::Lang::En);
+    }
+
+    #[test]
+    fn nested_git_repos_are_detected_under_the_init_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let parent = dir.path().join("parent");
+        let child = parent.join("child");
+        std::fs::create_dir_all(parent.join(".git")).unwrap();
+        std::fs::create_dir_all(child.join(".git")).unwrap();
+        let found = scan::discover(&parent).unwrap();
+        assert!(has_nested_repos(&found, &parent));
+        let lone = dir.path().join("lone");
+        std::fs::create_dir_all(lone.join(".git")).unwrap();
+        let only_parent = scan::discover(&lone).unwrap();
+        assert!(!has_nested_repos(&only_parent, &lone));
     }
 
     #[test]

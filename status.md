@@ -36,6 +36,12 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas concluídas
 
+- 2026-12-25: o mini-repo deixa de levar os scripts de montagem. O template passa a `1.7.0`.
+- 2026-12-25: `release.ps1` e `release.sh` copiam `core/template` para `--local-dest/template` junto com o executável.
+- 2026-12-25: na primeira execução, o template fica ao lado do `repols.json` escolhido. `cargo test --offline`: 184 testes.
+- 2026-12-25: depois de registrar a pasta, o `init` procura repositórios git filhos e pergunta como o `scan`. `cargo test --offline`: 182 testes.
+- 2026-12-25: `report_delivery` imprime a linha em branco antes da frase de entrega do template.
+- 2026-12-25: se a pasta do `repols init` não existe, o terminal pergunta se cria. Depois do menu do git e do menu do template, o resultado começa com uma linha em branco. `cargo test --offline`: 181 testes.
 - 2026-12-25: quando o turno inclui commit, o CCIA atual é gravado antes do commit e entra no mesmo commit. O template passa a `1.6.0`.
 - 2026-12-25: o título da tela passa a `GERENCIADOR DE REPOSITÓRIOS` / `REPOSITORY MANAGER`.
 - 2026-12-25: os marcadores `$$...$$` saíram. As telas sem pergunta voltam a ter só a linha em branco. As telas com pergunta ficam com o espaçamento já corrigido, ainda sem o ensaio manual.

@@ -13,7 +13,7 @@ Todo comando passa por aqui antes e depois da área dele. A lista em si está em
 5. `main`, no sucesso e no erro, chama `cli::trailing_blank`. No erro, imprime `FAIL {err}` em vermelho (`31`) e depois a linha em branco. Se o título já saiu e o corpo ainda não começou, `begin_body` abre a linha antes do `FAIL`.
 6. `trailing_blank` é o fim da execução. Sempre imprime uma linha em branco.
 7. `scan`, `remove` e a entrega de template, quando falham no meio e chamam `process::exit(1)`, chamam `trailing_blank` antes, porque o `main` não corre.
-8. Cada pergunta começa com `leading_blank`. A pergunta não imprime linha em branco depois de si. O menu vem na linha seguinte. A pergunta seguinte não fica colada no menu da anterior.
+8. Cada pergunta começa com `leading_blank`. A pergunta não imprime linha em branco depois de si. O menu vem na linha seguinte. A pergunta seguinte não fica colada no menu da anterior. A mensagem de resultado depois do menu também começa com `leading_blank`. No `init`, o `OK` depois da pergunta do git faz isso. `report_delivery` imprime essa linha em branco antes da frase de entrega do template.
 
 ## Cor
 

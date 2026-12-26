@@ -6,7 +6,7 @@ O que acontece com cada pasta de fora é [`init_flow.md`](init_flow.md). As perg
 
 ## Procura
 
-`scan::discover` caminha a partir da pasta. Sem pasta, `discover_all_drives` percorre os discos do Windows. Não rode isso sem o usuário pedir.
+`scan::discover` caminha a partir da pasta. Sem pasta, `discover_all_drives` percorre os discos do Windows. Não rode isso sem o usuário pedir. O `init`, depois de registrar a pasta alvo, usa a mesma procura quando encontra outro repositório git dentro dela.
 
 Entra na conta quem tem `.git` e não é atalho. Pula diretório de nome `.git`, `node_modules` ou `target`. Quem já tem `.managed-repo` vai para `managed`. Os outros, para `outsiders`. Os dois vetores saem ordenados.
 

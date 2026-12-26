@@ -8,7 +8,7 @@ Não há `chrono`. Data local no Windows usa `GetLocalTime` ou `FileTime`. Git �
 
 | Módulo | Fluxo | Papel |
 |---|---|---|
-| `bootstrap` | [`bootstrap_flow.md`](bootstrap_flow.md) | Sem `repols.json` ao lado e sem config anterior, pergunta o local, copia o executável, ajusta o PATH e baixa o template |
+| `bootstrap` | [`bootstrap_flow.md`](bootstrap_flow.md) | Sem `repols.json` ao lado e sem config anterior, pergunta o local, copia o executável, ajusta o PATH e baixa o template para a pasta ao lado da config |
 | `cli` | todos | Comandos, perguntas do fim do `list`, do `scan` e do `view`, linha em branco do fim |
 | `main` | [`saida_flow.md`](saida_flow.md) | `FAIL` em vermelho e `trailing_blank` |
 | `render` | [`list_flow.md`](list_flow.md) | Linha, barras, legenda, pontos de espera, título |

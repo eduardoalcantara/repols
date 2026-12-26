@@ -187,19 +187,21 @@ fn install_to(exe: &Path, dest: &InstallDest, platform: &Path) -> Result<(), Str
             say(&en::add_path_yourself(&path), &pt_br::add_path_yourself(&path));
         }
     }
-    offer_template();
+    offer_template(&dest.config_path);
     Ok(())
 }
 
-fn offer_template() {
-    let config = Config::load().unwrap_or_default();
-    if template::locate(&config).is_some() || config.template.is_some() {
+fn offer_template(config_path: &Path) {
+    let config = Config::load_from(config_path).unwrap_or_default();
+    if config.template.is_some() {
         return;
     }
-    match template::download_into(&template::default_dir()) {
+    let home = template::beside_config(config_path);
+    let download = template::download_into(&home);
+    match &download {
         Download::Present => {}
         Download::Cloned => {
-            let path = template::default_dir().display().to_string();
+            let path = home.display().to_string();
             say(&en::template_downloaded(&path), &pt_br::template_downloaded(&path));
         }
         Download::NoGit => {
@@ -207,8 +209,14 @@ fn offer_template() {
             say(en::TEMPLATE_TRY_LATER, pt_br::TEMPLATE_TRY_LATER);
         }
         Download::Failed(error) => {
-            say(&en::template_download_failed(&error), &pt_br::template_download_failed(&error));
+            say(&en::template_download_failed(error), &pt_br::template_download_failed(error));
             say(en::TEMPLATE_TRY_LATER, pt_br::TEMPLATE_TRY_LATER);
+        }
+    }
+    if matches!(download, Download::Present | Download::Cloned) {
+        if let Ok(mut config) = Config::load_from(config_path) {
+            config.set_template(&home);
+            let _ = config.save_to(config_path);
         }
     }
 }
@@ -535,11 +543,17 @@ pub fn prepare_template() -> Result<bool, String> {
     if template::locate(&config).is_some() || config.template.is_some() {
         return Ok(true);
     }
-    match template::download_into(&template::default_dir()) {
+    let home = template::home(&config);
+    match template::download_into(&home) {
         Download::Present => Ok(true),
         Download::Cloned => {
-            let path = template::default_dir().display().to_string();
+            let path = home.display().to_string();
             println!("{}", text::template_downloaded(&path));
+            if config.template.is_none() {
+                let mut next = config;
+                next.set_template(&home);
+                let _ = next.save();
+            }
             Ok(true)
         }
         Download::NoGit => {
@@ -591,7 +605,25 @@ mod tests {
         let dest = dest_for_other(r"R:\cli").unwrap();
         assert_eq!(dest.exe_dir, PathBuf::from(r"R:\cli"));
         assert_eq!(dest.config_path, PathBuf::from(r"R:\cli").join(CONFIG_FILE));
+        assert_eq!(
+            template::beside_config(&dest.config_path),
+            PathBuf::from(r"R:\cli").join("template")
+        );
         assert!(dest_for_other(r"C:\Users\ana\Downloads").is_err());
+    }
+
+    #[test]
+    fn user_folder_keeps_the_template_beside_the_config() {
+        let windows = PathBuf::from(r"C:\Users\ana\AppData\Roaming\repols\repols.json");
+        assert_eq!(
+            template::beside_config(&windows),
+            PathBuf::from(r"C:\Users\ana\AppData\Roaming\repols\template")
+        );
+        let linux = PathBuf::from("/home/ana/.config/repols/repols.json");
+        assert_eq!(
+            template::beside_config(&linux),
+            PathBuf::from("/home/ana/.config/repols/template")
+        );
     }
 
     #[test]

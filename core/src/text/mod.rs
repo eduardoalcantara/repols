@@ -95,6 +95,7 @@ s! {
     implement => IMPLEMENT,
     yes => YES,
     no => NO,
+    init_folder_question => INIT_FOLDER_QUESTION,
     init_git_question => INIT_GIT_QUESTION,
     init_template_question => INIT_TEMPLATE_QUESTION,
     hint_manage => HINT_MANAGE,
@@ -352,6 +353,7 @@ fwd!(unknown_opener(name: &str) -> String);
 fwd!(not_a_file(path: &str) -> String);
 fwd!(not_a_folder(path: &str) -> String);
 fwd!(not_a_folder_label(path: &str) -> String);
+fwd!(init_folder_failed(path: &str, error: &str) -> String);
 fwd!(exited_with(program: &str, code: &str) -> String);
 fwd!(program_not_found(program: &str) -> String);
 fwd!(could_not_start(program: &str, error: &str) -> String);

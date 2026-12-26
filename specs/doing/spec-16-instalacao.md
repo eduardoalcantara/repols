@@ -25,6 +25,7 @@ Quando o `repols` em uso não tem `repols.json` ao lado e ainda não há config 
 - No Linux, `--install-path ~/.local/bin` instala separado, como `[Pasta do usuário]`. Qualquer outro `--install-path` instala junto.
 - `--quiet` sem `--install-path`, com o `repols` ainda não instalado ou com a pasta do executável fora do PATH do processo, retorna erro.
 - Sem terminal, vale o mesmo que `--quiet`.
+- Na primeira execução, a pasta do template fica ao lado do `repols.json` escolhido. A chave `template` grava esse caminho. O download do mini-repo vai para essa pasta.
 
 ## Escopo
 
@@ -112,6 +113,7 @@ Inglês:
 8. `--quiet` sem `--install-path` exige instalação e PATH do processo.
 9. O binário deste repositório também se copia.
 10. `Config::path()` lê o `repols.json` ao lado do executável; senão, a config anterior da plataforma.
+11. Na primeira execução, a pasta do template fica ao lado do `repols.json` escolhido. A chave `template` grava esse caminho.
 
 ## Resultado esperado
 
@@ -130,6 +132,7 @@ Um `repols.exe` em `Downloads`, sem config anterior, pergunta o local, copia-se 
 - [ ] O binário deste repositório também se copia.
 - [x] Testes do crate passam em pasta temporária.
 - [x] Documentação atualizada (`status.md`, `timeline.md` quando aplicável)
+- [ ] Na primeira execução, o template fica ao lado do `repols.json` escolhido.
 
 ## Impacto
 

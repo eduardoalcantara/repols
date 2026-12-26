@@ -2,6 +2,30 @@
 
 Entrada nova no topo.
 
+## 2026-12-25 — mini-repo sem os scripts de montagem
+
+O mini-repo deixa de levar `assemble-mini-repo.ps1` e `assemble-mini-repo.sh`. O `readme` de `scripts/automation/` e os arquivos de ferramentas deixam de citar a montagem. O template passa a `1.7.0`.
+
+## 2026-12-25 — release copia o template junto com o executável
+
+`core/scripts/release.ps1` e `release.sh` compilam o `repols`, copiam o executável para `--local-dest` e copiam `core/template` para `--local-dest/template`, com o `.git`.
+
+## 2026-12-25 — template ao lado da config na primeira execução
+
+Na primeira execução, a pasta do template segue o `repols.json` escolhido. A chave `template` grava esse caminho e o mini-repo é baixado para lá. Instalação antiga sem a chave continua achando a pasta antiga em `%LOCALAPPDATA%\repols\template` ou `~/.local/share/repols/template` quando ela já existe.
+
+## 2026-12-25 — init pergunta pelos repositórios filhos
+
+Depois de registrar a pasta alvo, o `init` procura repositórios git dentro dela. Se há filho, lista `Managed` e `Not Managed` e, no terminal, pergunta como o `scan`. Fora do terminal, a lista aparece e os filhos não são iniciados.
+
+## 2026-12-25 — entrega do template imprime o branco antes da frase
+
+`report_delivery` passa a imprimir a linha em branco antes de `{repo} recebeu o template {versão} em .repols/template.` e antes da frase de falha. Os chamadores deixam de repetir essa linha.
+
+## 2026-12-25 — init pergunta pasta ausente e separa o resultado do menu
+
+Se `repols init <pasta>` aponta para uma pasta que não existe, o terminal pergunta se cria. `Sim` cria. `Não`, `Sair` e Esc param. Fora do terminal, a pasta não é criada. Depois do menu do git, o `OK` começa com uma linha em branco. Depois do menu do template, a frase de entrega também.
+
 ## 2026-12-25 — CCIA gravado antes do commit
 
 Quando o turno inclui commit, o CCIA atual é gravado antes do commit e entra no mesmo commit. Depois do commit o CCIA não é gravado de novo. A regra entra neste repo e no template. O template passa a `1.6.0`.

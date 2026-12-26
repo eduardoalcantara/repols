@@ -19,6 +19,7 @@ pub const DONT_ASK_AGAIN: &str = "Não perguntar de novo";
 pub const IMPLEMENT: &str = "Implementar";
 pub const YES: &str = "Sim";
 pub const NO: &str = "Não";
+pub const INIT_FOLDER_QUESTION: &str = "Esta pasta não existe. Criar a pasta?";
 pub const INIT_GIT_QUESTION: &str = "Esta pasta não tem .git. Inicializar o git?";
 pub const INIT_TEMPLATE_QUESTION: &str = "Instalar o template neste repositório?";
 pub const HINT_MANAGE: &str = "Selecione os repositórios com ESPAÇO, ENTER confirma e ESC sai.";
@@ -412,6 +413,10 @@ pub fn not_a_folder(path: &str) -> String {
 
 pub fn not_a_folder_label(path: &str) -> String {
     format!("não é uma pasta: {path}")
+}
+
+pub fn init_folder_failed(path: &str, error: &str) -> String {
+    format!("não foi possível criar {path}: {error}")
 }
 
 pub fn exited_with(program: &str, code: &str) -> String {

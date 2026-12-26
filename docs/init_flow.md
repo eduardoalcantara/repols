@@ -6,7 +6,20 @@ O arquivo está em [`managed_repo_flow.md`](managed_repo_flow.md). A data, quand
 
 ## Visão geral
 
-`run_init` decide o git e o template. Sem caminho, `init_folder` usa a pasta atual. `.` e `..` viram o caminho absoluto da pasta atual ou da pasta acima. O registro em si é `init_with`. O `scan` chama `init_with` direto e não faz estas perguntas: a pasta que ele acha já tem `.git`.
+`run_init` decide a pasta, o git e o template. Sem caminho, `init_folder` usa a pasta atual. `.` e `..` viram o caminho absoluto da pasta atual ou da pasta acima. O registro em si é `init_with`. O `scan` chama `init_with` direto e não faz estas perguntas: a pasta que ele acha já tem `.git`. Depois do registro, se a pasta contém outro repositório git, o `init` faz a mesma procura e a mesma pergunta do `scan`.
+
+O `OK` do registro começa com uma linha em branco. `report_delivery` imprime a linha em branco antes da frase de entrega.
+
+### Pasta
+
+A pasta que já existe segue sem pergunta.
+
+| Entrada | Efeito |
+|---|---|
+| Pasta existe | Segue. |
+| Caminho existe e não é pasta | Para: `não é uma pasta`. |
+| Pasta não existe, no terminal | Pergunta `Esta pasta não existe. Criar a pasta?`. Menu `Sair`, `Não`, `Sim`. `Sim` cria a pasta, com os pais que faltarem. `Não`, `Sair` e Esc param antes de registrar. |
+| Pasta não existe, fora do terminal | Imprime a pergunta, não cria e para: `não é uma pasta`. |
 
 ### Git
 
@@ -34,6 +47,12 @@ Acontece depois do `OK` do registro.
 
 `--template` junto de `--no-template` o clap recusa.
 
+`Exit` na pergunta do template deixa o registro feito e ainda oferece os filhos.
+
+### Filhos
+
+Depois do registro, `scan::discover` caminha a pasta alvo. Sem outro repositório git além da própria pasta, o `init` termina. Com filho, imprime `Managed` e `Not Managed` e, no terminal, o menu `Exit`, `Select repos from list above`, `Manage all repos above`. O menu pinta os caminhos de fora, como no `scan`. A escolha chama `scan::execute`. Fora do terminal, os caminhos de fora também saem na lista e ninguém é iniciado. O `scan` continua o comando próprio dessa procura.
+
 ### Registro
 
 `init_with(pasta, config)`:
@@ -44,7 +63,7 @@ Acontece depois do `OK` do registro.
 4. Com arquivo e data achada: `set_updated_at`. Data já preenchida não muda. Se há commit, a data do arquivo fica vazia e a lista usa o commit.
 5. `compat::apply`.
 6. `Config::add` e `save`.
-7. Devolve o caminho. `run_init` imprime `OK   {caminho}`.
+7. Devolve o caminho. `run_init` imprime uma linha em branco e `OK   {caminho}`.
 
 ## Arquivos de agente
 

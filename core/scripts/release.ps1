@@ -1,4 +1,4 @@
-﻿# release.ps1 — compila o repols em release e copia o executável para --local-dest
+﻿# release.ps1 — compila o repols em release e copia o executável e o template para --local-dest
 $ErrorActionPreference = 'Stop'
 
 $LocalDest = $null
@@ -10,7 +10,7 @@ function Show-Usage {
     @"
 Usage: release.ps1 --local-dest <folder> [--quiet] [--help]
 
-Builds the repols release binary and copies it to the folder saved by repols release --path.
+Builds the repols release binary and copies it, with core/template, to the folder saved by repols release --path.
 
 Options:
   --local-dest <folder>  Destination folder. Required
@@ -146,6 +146,35 @@ function Build-ReleaseBinary {
     return $binary
 }
 
+function Copy-TemplateFolder {
+    param([string]$Source, [string]$Dest)
+    if (-not (Test-Path -LiteralPath $Source -PathType Container)) {
+        Fail 'core/template is missing'
+    }
+    if (-not (Test-Path -LiteralPath (Join-Path $Source '.git') -PathType Container)) {
+        Fail 'core/template is not a git repository'
+    }
+    if (-not (Test-Path -LiteralPath (Join-Path $Source '.template-version') -PathType Leaf)) {
+        Fail 'core/template is missing .template-version'
+    }
+    if (Test-Path -LiteralPath $Dest) {
+        Remove-Item -LiteralPath $Dest -Recurse -Force
+    }
+    New-Item -ItemType Directory -Path $Dest -Force | Out-Null
+    $robocopy = Join-Path $env:SystemRoot 'System32\robocopy.exe'
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    & $robocopy $Source $Dest /E /COPY:DAT /DCOPY:DAT /R:2 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = $previous
+    if ($code -ge 8) {
+        Fail "template copy failed with code $code"
+    }
+    if (-not (Test-Path -LiteralPath (Join-Path $Dest '.git') -PathType Container)) {
+        Fail 'copied template is missing .git'
+    }
+}
+
 if ($Help) {
     Show-Usage
     exit 0
@@ -165,7 +194,7 @@ if (-not $root) {
 }
 
 if (-not $Quiet) {
-    Show-ScriptHeader 'release.ps1' 'Builds the repols release binary and copies it to the local dest' $root
+    Show-ScriptHeader 'release.ps1' 'Builds the repols release binary and copies it with the template to the local dest' $root
 }
 
 $source = Build-ReleaseBinary $root
@@ -179,5 +208,11 @@ $destBin = Join-Path $LocalDest 'repols.exe'
 Copy-Item -LiteralPath $source -Destination $destBin -Force
 Write-Info "OK   copied: $source"
 Write-Info "OK   dest: $destBin"
+
+$templateSource = Join-Path $root 'template'
+$templateDest = Join-Path $LocalDest 'template'
+Copy-TemplateFolder $templateSource $templateDest
+Write-Info "OK   copied: $templateSource"
+Write-Info "OK   dest: $templateDest"
 Write-Info 'Summary: release build and copy finished'
 exit 0

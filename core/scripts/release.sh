@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# release.sh — compila o repols em release e copia o executável para --local-dest
+# release.sh — compila o repols em release e copia o executável e o template para --local-dest
 set -euo pipefail
 
 LOCAL_DEST=""
@@ -11,7 +11,7 @@ usage() {
     cat <<'EOF'
 Usage: release.sh --local-dest <folder> [--quiet] [--help]
 
-Builds the repols release binary and copies it to the folder saved by repols release --path.
+Builds the repols release binary and copies it, with core/template, to the folder saved by repols release --path.
 
 Options:
   --local-dest <folder>  Destination folder. Required
@@ -127,6 +127,25 @@ build_release_binary() {
     printf '%s\n' "$binary"
 }
 
+copy_template_folder() {
+    local source="$1" dest="$2"
+    if [[ ! -d "$source" ]]; then
+        fail 'core/template is missing'
+    fi
+    if [[ ! -d "$source/.git" ]]; then
+        fail 'core/template is not a git repository'
+    fi
+    if [[ ! -f "$source/.template-version" ]]; then
+        fail 'core/template is missing .template-version'
+    fi
+    rm -rf "$dest"
+    mkdir -p "$dest"
+    cp -a "$source"/. "$dest"/
+    if [[ ! -d "$dest/.git" ]]; then
+        fail 'copied template is missing .git'
+    fi
+}
+
 if [[ "$HELP" -eq 1 ]]; then
     usage
     exit 0
@@ -145,7 +164,7 @@ if ! ROOT="$(find_product_root)"; then
 fi
 
 if [[ "$QUIET" -eq 0 ]]; then
-    show_header 'release.sh' 'Builds the repols release binary and copies it to the local dest' "$ROOT"
+    show_header 'release.sh' 'Builds the repols release binary and copies it with the template to the local dest' "$ROOT"
 fi
 
 SOURCE="$(build_release_binary "$ROOT")"
@@ -156,5 +175,11 @@ DEST_BIN="$LOCAL_DEST/repols"
 cp -f "$SOURCE" "$DEST_BIN"
 info "OK   copied: $SOURCE"
 info "OK   dest: $DEST_BIN"
+
+TEMPLATE_SOURCE="$ROOT/template"
+TEMPLATE_DEST="$LOCAL_DEST/template"
+copy_template_folder "$TEMPLATE_SOURCE" "$TEMPLATE_DEST"
+info "OK   copied: $TEMPLATE_SOURCE"
+info "OK   dest: $TEMPLATE_DEST"
 info 'Summary: release build and copy finished'
 exit 0
