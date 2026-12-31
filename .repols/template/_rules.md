@@ -22,6 +22,7 @@ Em conflito: nível superior prevalece. Se irresolvido → pause e peça esclare
 - Manter a raiz documental viva e coerente.
 - Conteúdo específico do projeto vive em `/core` sempre que aplicável.
 - Preferir mudanças pequenas; não reescrever o que o pedido não pediu.
+- Ao sugerir comandos ou scripts para execução manual pelo usuário, use sempre o caminho completo (absoluto) do script ou executável, permitindo execução direta sem depender do PATH ou do diretório corrente.
 
 ## Regras de escopo
 

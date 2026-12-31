@@ -1,5 +1,14 @@
 # template-changes.md
 
+## 1.8.1 — 2026-12-31
+
+- **Versão:** 1.8.1
+- **Data:** 2026-12-31
+- **O que mudou:** inclusão de regra para que a IA sempre forneça o caminho completo (absoluto) ao sugerir comandos ou scripts para o usuário executar no terminal.
+- **Por quê:** evitar erros no terminal causados por divergência entre o diretório de trabalho corrente e o local do script, ou ausência do caminho no PATH.
+- **Arquivos afetados:** `AGENTS.md`, `rules.md`, `rules-scripts.md`.
+- **O que a IA do repo alvo deve fazer:** mesclar as regras em `AGENTS.md`, `rules.md` e `rules-scripts.md` para sempre fornecer o caminho absoluto em comandos sugeridos ao usuário. Atualizar `template_version` para `1.8.1`.
+
 ## 1.8.0 — 2026-12-31
 
 - **Versão:** 1.8.0

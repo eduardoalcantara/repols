@@ -2258,6 +2258,80 @@ Isso aconteceu por conta de uma brecha no mecanismo de varredura do `repols scan
 3. **Release**:
    - Compilado e gerado release atualizado em `R:\cli\repols.exe`.
 
+## Turno 104 — 2026-12-31 20:05 (hpz2)
+
+### Prompt
+Agora que já atualizamos o template, gostaria de colocar nos repos uma regra de que, sempre que ele sugira um comando que o usuário precise executar, como por exemplo:
+```
+apply-ad-tweaks.cmd -ApplyFirewall
+```
+que o agente de IA sempre sugira isso com o caminho completo do comando, como nesse caso era `R:\repos\tre-pa\active-directory\core\scripts\automation\vm\apply-ad-tweaks.cmd`
+- então te pergunto, esse tipo de regra deveria ir no template também? isso fará com que precisemos aumentar novamente a versão do template.
+
+### Resposta
+Sim para ambas as perguntas!
+
+### 1. Essa regra deve ir no template?
+**Sim, com certeza.**
+- **Propósito do template**: O template existe exatamente para padronizar as diretrizes operacionais e o comportamento das IAs em todos os repositórios gerenciados.
+- **Elimina atrito de execução**: Como a raiz do terminal do usuário ou da IDE nem sempre coincide com a subpasta onde o script reside, sugerir comandos relativos ou apenas o nome do arquivo frequentemente falha quando o script não está no `PATH` ou no diretório de trabalho atual.
+- **Cópia e execução imediata**: Fornecer o caminho completo/absoluto permite que o usuário copie a instrução e a execute em qualquer terminal ou aba aberta sem erro de "comando não encontrado".
+- **Onde se encaixa**:
+  - Em `_rules.md` (na governança de interação do agente / comandos sugeridos);
+  - Em `_rules-scripts.md` (sob execução e sugestão de scripts ao usuário);
+  - Em `_AGENTS.md` (na seção "Sempre").
+
+### 2. Isso exigirá aumentar novamente a versão do template?
+**Sim.**
+- Qualquer alteração nos arquivos de governança do template (`_rules.md`, `_AGENTS.md`, etc.) exige versionamento formal no ecossistema do `repols`:
+  - Incrementar a versão (por exemplo, para `1.8.1` ou `1.9.0`);
+  - Registrar a nova seção em `template-changes.md`;
+  - Atualizar `.template-version`.
+- **Momento ideal**: Como acabamos de entregar a versão `1.8.0` e os repositórios ainda estão com a flag pendente (`T*`) aguardando aplicação, atualizar a versão agora é excelente: ao rodar novamente o `repols template update --all`, os repositórios receberão a nova versão consolidada antes que você precise abrir e aplicar repositório por repositório.
+
+### Ações Executadas:
+1. **Regra de Caminho Completo**:
+   - Adicionada em `_AGENTS.md` (sob `## Sempre`):
+     `- Ao sugerir comandos ou scripts para o usuário executar no terminal, forneça sempre o caminho completo (absoluto) do arquivo ou executável.`
+   - Adicionada em `_rules.md` (sob `## Regras gerais permanentes`):
+     `- Ao sugerir comandos ou scripts para execução manual pelo usuário, use sempre o caminho completo (absoluto) do script ou executável, permitindo execução direta sem depender do PATH ou do diretório corrente.`
+   - Adicionada em `_rules-scripts.md` (sob `## Mensagens e UX operacional`):
+     `- Quando a IA sugerir ao usuário a execução manual de um script ou comando no terminal, deve sempre fornecer o caminho completo (absoluto) do script ou executável.`
+   - Regras espelhadas em `core/template/`, `.repols/template/` e na raiz do `repols`.
+2. **Versionamento do Template (1.8.1)**:
+   - Registrada a versão `1.8.1` em `template-changes.md` em `core/template/` e `.repols/template/`.
+   - Atualizado `.template-version` para `1.8.1`.
+   - Atualizado `template_version = "1.8.1"` no `.managed-repo` do `repols`.
+3. **Release e Distribuição**:
+   - Reconstruído release com `release.ps1` para `R:\cli`.
+   - Executado `repols template update --all --quiet --force`, atualizando todos os repositórios gerenciados para a nova versão `1.8.1`.
+
+## Turno 105 — 2026-12-31 20:10 (hpz2)
+
+### Prompt
+faça commit e push, depois atualize-se para essa nova versão.
+
+### Resposta
+Atualização para o Template 1.8.1 e commits/pushes finalizados com sucesso!
+
+### 1. Atualização do Repositório `repols` para o Template 1.8.1
+- **`AGENTS.md`**: Adicionada a seção `## Gatilho — Atualização de template` (originada na versão 1.8.0) e a regra de caminho absoluto para comandos sugeridos.
+- **`rules.md`** e **`rules-scripts.md`**: Incorporada a regra de sempre fornecer o caminho completo (absoluto) ao sugerir comandos e scripts para o usuário executar no terminal.
+- **`.managed-repo`**: Atualizado para `template_version = "1.8.1"` e `target_os = "both"`.
+
+### 2. Commits e Pushes Realizados
+- **Template (`core/template`)**:
+  - **Commit**: `feat(template): bump to 1.8.1 with absolute path rule for suggested commands`
+  - **Push**: Enviado para `https://github.com/eduardoalcantara/repols-template.git` (`main`).
+- **Repositório Principal (`repols`)**:
+  - **Commit**: `feat: update template to 1.8.1 and sync repository agents/rules`
+  - **Push**: Enviado para `https://github.com/eduardoalcantara/repols.git` (`main`).
+
+Todos os arquivos estão sincronizados e as árvores de trabalho estão limpas!
+
+
+
+
 
 
 

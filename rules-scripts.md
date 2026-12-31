@@ -77,6 +77,7 @@ Scripts interativos que alteram estado devem obrigatoriamente aceitar as seguint
 - Mensagens curtas, com status (`OK`, `FAIL`, `SKIP`, `WARN`).
 - Separar stdout informativo de erros em stderr quando possível.
 - Ao terminar: resumo do que foi feito / desfeito.
+- Quando a IA sugerir ao usuário a execução manual de um script ou comando no terminal, deve sempre fornecer o caminho completo (absoluto) do script ou executável.
 
 ## Equivalência comportamental entre Linux e Windows
 
