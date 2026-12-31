@@ -36,6 +36,7 @@
 - Repo fora do registro para com a mesma frase do `view`.
 - Repo gerenciado sem `template_version` para. O comando não roda em repo que não aderiu ao template.
 - Sem `core/scripts/release.ps1` no Windows, ou sem `core/scripts/release.sh` no Linux, o comando para.
+- O acréscimo de 2026-12-29 troca a exigência de `template_version` pela presença do script. Até esse acréscimo entrar no código, vale a recusa por `template_version` vazio.
 - `repols release` sem repositório e sem `--path`, dentro da pasta de um repo registrado ou de uma subpasta dessa raiz, usa esse repo.
 - `repols release` sem repositório e sem `--path`, fora dessa pasta: se algum repo já teve o script executado, mostra o `list` só com esses repos. Se nenhum teve, chama a mesma função de `--path`. Se nenhum teve e o caminho já está gravado, mostra a ajuda de `repols release`.
 - O repo entra na lista depois que `repols release <repo>` executa o script, com código `0` ou outro.
@@ -120,9 +121,27 @@ Inglês:
 - Implementar nesta escrita da spec.
 - Desfazer o que o script gravou.
 
+## Acréscimo — o script basta (2026-12-29)
+
+- `repols release <repo>` roda quando o repo é gerenciado e o script da plataforma existe em `core/scripts/`.
+- `template_version` preenchido deixa de ser exigência. Repo gerenciado sem `template_version`, com o script presente, executa o script.
+- Sem o script da plataforma, o comando continua parando.
+- Repo fora do registro continua parando com a frase do `view`.
+- A frase `{repo} ainda não implementou o template do repols.` deixa de sair só porque `template_version` está vazio.
+
+## Acréscimo — prompt para a IA na ausência ou esqueleto do script (2026-12-31)
+
+- Quando `repols release <repo>|.` não encontra `core/scripts/release.ps1` (no Windows) ou `core/scripts/release.sh` (no Linux), ou quando o script executado falha e ainda é o esqueleto original não preenchido do template:
+  - O terminal emite a mensagem de falha e, em seguida, imprime o prompt para que o usuário copie e cole na IA do repositório alvo.
+  - Cabeçalho: `Copie este prompt para a IA de {repo}:` (ou `Copy this prompt into the AI of {repo}:`).
+  - Corpo:
+    `- Crie core/scripts/release.ps1 (no Windows) ou core/scripts/release.sh (no Linux). O script deve receber o parâmetro --local-dest com o caminho de destino do release. Pergunte ao usuário o que deve ser compilado e quais arquivos devem ser movidos para a pasta de destino. O script deve terminar com código 0 em caso de sucesso. Mostre o que vai mudar e aplique só depois de um sim.`
+  - Em inglês:
+    `- Create core/scripts/release.ps1 (on Windows) or core/scripts/release.sh (on Linux). The script must accept the --local-dest parameter with the release destination folder. Ask the user what should be compiled and which files should be moved to the destination folder. The script must exit with code 0 on success. Show what will change and apply only after a yes.`
+
 ## Requisitos
 
-1. `repols release <repo>` resolve o alvo como o `view`, recusa repo não gerenciado e recusa repo sem `template_version`.
+1. `repols release <repo>` resolve o alvo como o `view` e recusa repo não gerenciado. O acréscimo de 2026-12-29 deixa de recusar repo sem `template_version` quando o script da plataforma existe. Até esse acréscimo entrar no código, a recusa por `template_version` vazio permanece.
 2. Sem os scripts da plataforma em `core/scripts/`, o comando para.
 3. `repols release --path <pasta>` grava a pasta comum no `repols.json` e não executa script.
 4. Sem pasta gravada, `repols release <repo>` inicializa pela mesma função de `--path` e depois executa o script.
@@ -138,7 +157,7 @@ Inglês:
 
 ## Critérios de aceite
 
-- [ ] O alvo resolve como o `view`. Repo não gerenciado é recusado. Repo sem `template_version` é recusado.
+- [ ] O alvo resolve como o `view`. Repo não gerenciado é recusado. Com o acréscimo de 2026-12-29, repo gerenciado com o script da plataforma segue mesmo sem `template_version`.
 - [ ] Sem o script da plataforma, o comando para.
 - [ ] `--path` grava a pasta comum e não executa script.
 - [ ] Sem pasta gravada, o terminal inicializa e depois executa o script. `--quiet` pede `--path`.

@@ -467,6 +467,7 @@ fwd!(release_path_already(path: &str) -> String);
 fwd!(release_path_denied(path: &str) -> String);
 fwd!(release_ok(repo: &str) -> String);
 fwd!(release_failed(repo: &str, code: i32) -> String);
+fwd!(release_prompt(repo: &str) -> String);
 fwd!(could_not_copy(error: &str) -> String);
 fwd!(category_exists(name: &str) -> String);
 fwd!(category_unknown(name: &str) -> String);
@@ -516,12 +517,16 @@ mod tests {
     fn portuguese_labels_differ_and_the_guard_restores_english() {
         assert_eq!(status_label(&RepoStatus::Active), "ACTIVE");
         assert_eq!(exit(), "Exit");
+        assert!(release_prompt("my-repo").contains("Copy this prompt into the AI of my-repo"));
+        assert!(release_prompt("my-repo").contains("--local-dest"));
         {
             let _guard = Guard::set(Lang::PtBr);
             assert_eq!(status_label(&RepoStatus::NotFound), "NÃO ENCONTRADO");
             assert_eq!(exit(), "Sair");
             assert!(language_question().contains("Choose the language"));
             assert!(language_question().contains("Escolha o idioma"));
+            assert!(release_prompt("my-repo").contains("Copie este prompt para a IA de my-repo"));
+            assert!(release_prompt("my-repo").contains("--local-dest"));
         }
         assert_eq!(status_label(&RepoStatus::Active), "ACTIVE");
     }

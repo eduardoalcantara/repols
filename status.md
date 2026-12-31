@@ -4,7 +4,7 @@ Pendências e estado deste repositório.
 
 ## Última atualização
 
-2026-12-26
+2026-12-29
 
 ## Resumo do estado atual
 
@@ -36,6 +36,10 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas concluídas
 
+- 2026-12-29: spec 20 escrita em `specs/to-do/spec-20-estado-ja-feito.md`. Estado já feito deixa de ser `FALHA`. A implementação espera o sim.
+- 2026-12-31: implementados os acréscimos da spec 14: `repols release` passa a rodar quando o script existe mesmo sem `template_version`, e quando o script não existe ou falha por ser o esqueleto original não preenchido, o repols imprime o prompt para que a IA do repo alvo programe `core/scripts/release.*` com `--local-dest`. `cargo test --offline`: 203 testes.
+- 2026-12-31: o prompt impresso para a IA do repo que recebe o template passa a abrir com as instruções (- Leia AGENTS.md...), inclui a pergunta ao usuário sobre ativar ou desativar o CCIA, pergunta se a regra local vence em conflito, e traz no final a explicação sobre o gerenciamento pelo repols e seus benefícios.
+- 2026-12-29: a spec 14 ganhou o acréscimo de que o script em `core/scripts/` basta para `repols release`. A implementação espera o sim.
 - 2026-12-26: spec 19 escrita em `specs/to-do/spec-19-ajuda-e-backup.md`. A ajuda de cada comando, `repols list --backup` e `repols backup add --decide` esperam o sim para implementar.
 - 2026-12-26: a ajuda de cada comando deixa de listar `--install-path` e `--install-git`. `repols --help` continua listando as duas. A spec 10 voltou para `specs/doing/` com o acréscimo de `--default` junto com `--path`. Essa combinação ainda não está no código. `cargo test --offline`: 202 testes.
 - 2026-12-26: a tela de erro, da ajuda e de `--version` abre com o título no idioma da config. Erro de parse sai como `FALHA` / `FAIL`. A ajuda traduz `Uso`, `Argumentos`, `Opções` e `Comandos`. Se o corpo já começou, o `FALHA` ganha uma linha em branco. `cargo test --offline`: 202 testes.
@@ -111,10 +115,11 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas pendentes
 
+- Spec 20 em `specs/to-do/spec-20-estado-ja-feito.md`: estado já feito deixa de ser `FALHA`. A implementação espera o sim.
 - Spec 19 em `specs/to-do/spec-19-ajuda-e-backup.md`: ajuda de cada comando, `repols list --backup` e `repols backup add --decide`. A implementação espera o sim.
 - Spec 10 em `specs/doing/spec-10-abrir-repo.md`: a ajuda do comando já não lista as flags de instalação. Falta `repols open --default <ferramenta> --path <executável>` gravar o caminho e o padrão juntos.
 - Spec 17 em `specs/doing/spec-17-categoria.md`: categoria implementada. Falta o ensaio manual de `category add`, `init` e `list`.
-- Spec 14 em `specs/doing/spec-14-cli-release.md`: `repols release` implementado no crate. Falta o ensaio manual de `--path`, do script de prova e do PATH com terminal novo. Os textos da tela continuam proposta.
+- Spec 14 em `specs/doing/spec-14-cli-release.md`: `repols release` implementado no crate. O acréscimo de 2026-12-29 diz que o script em `core/scripts/` basta, sem exigir `template_version`. Essa implementação espera o sim. Falta o ensaio manual de `--path`, do script de prova e do PATH com terminal novo. Os textos da tela continuam proposta.
 - Spec 15 em `specs/doing/spec-15-repo-da-pasta-atual.md`: pasta atual e `.` implementados. Falta o ensaio manual dentro e fora de um repo registrado.
 - Spec 16 em `specs/doing/spec-16-instalacao.md`: instalação perguntada implementada. Falta o ensaio manual da pergunta e dos destinos ainda não conferidos.
 - Spec 11 em `specs/doing/spec-11-backup.md`: `repols backup` implementado. Cópia, `.bkpignore`, `BK` no `list` e linha `backup` no `view` conferidos em pasta temporária. Sem elevação, criar a tarefa de bloqueio falha com acesso negado; a mensagem agora pede terminal administrador. Falta o ensaio de `schedule on` e `schedule off` nesse terminal. A spec permanece em `doing`. Os textos da tela continuam proposta.

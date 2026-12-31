@@ -1421,7 +1421,7 @@ fn run_view(
 
 fn run_release(target: Option<String>, path: Option<String>, quiet: bool, color: bool) -> Result<(), String> {
     render::begin_body();
-    match crate::release::run(crate::release::Request {
+    let outcome = crate::release::run(crate::release::Request {
         target: target.as_deref(),
         path: path.as_deref(),
         path_flag: path.is_some(),
@@ -1429,14 +1429,33 @@ fn run_release(target: Option<String>, path: Option<String>, quiet: bool, color:
         color,
         config_path: &Config::path(),
         cwd: None,
-    })? {
-        crate::release::Outcome::Done => {}
-        crate::release::Outcome::Help => {
+    });
+    match outcome {
+        Ok(crate::release::Outcome::Done) => Ok(()),
+        Ok(crate::release::Outcome::Help) => {
             print!("{}", release_help());
+            Ok(())
         }
-        crate::release::Outcome::List(paths) => print_release_list(&paths, color)?,
+        Ok(crate::release::Outcome::List(paths)) => print_release_list(&paths, color),
+        Err(err) => {
+            if let Some(prompt) = err.prompt {
+                let fail_line = format!("{} {}", crate::text::fail(), err.message);
+                if render::opening_printed() {
+                    if render::body_started() {
+                        render::leading_blank();
+                    } else {
+                        render::begin_body();
+                    }
+                }
+                println!("{}", render::paint_error(&fail_line, color));
+                render::leading_blank();
+                println!("{prompt}");
+                trailing_blank();
+                std::process::exit(1);
+            }
+            Err(err.message)
+        }
     }
-    Ok(())
 }
 
 fn print_release_list(paths: &[std::path::PathBuf], color: bool) -> Result<(), String> {
@@ -2121,6 +2140,7 @@ mod tests {
         assert!(template.contains("end product you created"));
         assert!(template.contains("Do not move or alter child repositories"));
         assert!(template.contains("objects you leave in place"));
+        assert!(template.contains("enable or disable CCIA"));
         assert!(template.contains("validate-structure.ps1"));
         assert_eq!(management.matches("Copy this prompt").count(), 1);
     }

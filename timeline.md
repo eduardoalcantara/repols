@@ -2,6 +2,18 @@
 
 Entrada nova no topo.
 
+## 2026-12-31 — acréscimos da spec 14: o script basta e prompt de release
+
+`repols release` passa a rodar quando o repositório é gerenciado e o script da plataforma existe em `core/scripts/`, mesmo se `template_version` estiver vazio. Quando o script não existe ou quando falha por ainda ser o esqueleto original não preenchido do template, o comando exibe a falha e imprime um prompt para a IA do repositório programar `core/scripts/release.*` com `--local-dest`, perguntar o que compilar/mover e sair 0 em caso de sucesso. `cargo test --offline`: 203 testes.
+
+## 2026-12-31 — novo texto do prompt para a IA do repo
+
+O prompt exibido ao entregar o template a um repositório passa a abrir diretamente com a instrução `- Leia AGENTS.md e .managed-repo.`, orienta a perguntar ao usuário se a regra local vence em conflito, inclui a pergunta sobre ativar ou desativar o CCIA após o commit com `template_version`, e encerra explicando a necessidade e os benefícios da gestão pelo repols.
+
+## 2026-12-29 — spec 20 e acréscimo da spec 14
+
+A spec `specs/to-do/spec-20-estado-ja-feito.md` lista as mensagens que hoje saem `FALHA` quando o estado já está feito. A spec 14 passa a dizer que `repols release` exige o script em `core/scripts/`, sem exigir `template_version`. As duas implementações esperam o sim.
+
 ## 2026-12-26 — spec 19 da ajuda do comando e da escolha de backup
 
 A spec `specs/to-do/spec-19-ajuda-e-backup.md` pede que `repols <comando> --help` baste para usar aquele comando. `repols list --backup` mostra quem já tem backup. `repols backup add <repo>` configura um repo. `repols backup add --decide` pergunta, um a um, pelos repos sem backup. A implementação espera o sim.

@@ -264,9 +264,7 @@ Read AGENTS.md and .managed-repo at the root. Follow the rules in .managed-repo.
 pub const TEMPLATE_PROMPT: &str = "\
 Copy this prompt into the AI of each repository that received the template:
 
-This change is needed so that repols, the repository management tool, can start managing this repository and bring benefits to the user, such as centralization, joint actions, backup, work status, and the other functions of repols.
-
-Read AGENTS.md and .managed-repo. The template is in .repols/template. Read the sections of .repols/template/template-changes.md above template_version. Compare them with this repository, show what you will change, and apply only after a yes. Copy a missing file whole. Merge a file this repository already has. Strip exactly one leading _ from the name. On a conflict, the local rule of this repository wins, and you ask. Merge AGENTS.md from the file already in this repository and from .repols/template/_AGENTS.md. Do not replace the user's AGENTS.md. Keep the user's text and complement it with the repols rule and the template rules. You know whether this repository is new or already has end product you created. If it is new, new product belongs in core/. If it already has end product, decide what of the existing content moves to core/. Do not move or alter child repositories (folders with their own .git); treat them as autonomous unless the user explicitly asks to move them. Update the folder and file references those moves require, in the objects you move and in the objects you leave in place. Show that plan and apply it only after a yes. When finished, write template_version and commit it together with .repols/template. Then run scripts/validation/validate-structure.ps1 or scripts/validation/validate-structure.sh.";
+- Read AGENTS.md and .managed-repo. The template is in .repols/template. Read the sections of .repols/template/template-changes.md above template_version. Compare them with this repository, show what you will change, and apply only after a yes. Copy a missing file whole. Merge a file this repository already has. Strip exactly one leading _ from the name. On a conflict, ask the user if the local rule of this repository wins. Merge AGENTS.md from the file already in this repository and from .repols/template/_AGENTS.md. Do not replace the user's AGENTS.md. Keep the user's text and complement it with the repols rule and the template rules. You know whether this repository is new or already has end product you created. If it is new, new product belongs in core/. If it already has end product, decide what of the existing content moves to core/. Do not move or alter child repositories (folders with their own .git); treat them as autonomous unless the user explicitly asks to move them. Update the folder and file references those moves require, in the objects you move and in the objects you leave in place. Show that plan and apply it only after a yes. When finished, write template_version and commit it together with .repols/template. and ask the user whether they want to enable or disable CCIA. Then run scripts/validation/validate-structure.ps1 or scripts/validation/validate-structure.sh. This change is needed so that repols, the repository management tool, can start managing this repository and bring benefits to the user, such as centralization, joint actions, backup, work status, and the other functions of repols.";
 
 pub fn status(status: &RepoStatus) -> &'static str {
     match status {
@@ -761,6 +759,11 @@ pub fn release_ok(repo: &str) -> String {
 }
 pub fn release_failed(repo: &str, code: i32) -> String {
     format!("Release of {repo} failed with exit code {code}.")
+}
+pub fn release_prompt(repo: &str) -> String {
+    format!(
+        "Copy this prompt into the AI of {repo}:\n\n- Create core/scripts/release.ps1 (on Windows) or core/scripts/release.sh (on Linux). The script must accept the --local-dest parameter with the release destination folder. Ask the user what should be compiled and which files should be moved to the destination folder. The script must exit with code 0 on success. Show what will change and apply only after a yes."
+    )
 }
 pub fn category_exists(name: &str) -> String {
     format!("{name} is already registered. Use `repols category {name} --path`.")

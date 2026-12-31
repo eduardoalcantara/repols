@@ -26,6 +26,55 @@ pub enum Outcome {
     List(Vec<PathBuf>),
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReleaseError {
+    pub message: String,
+    pub prompt: Option<String>,
+}
+
+impl ReleaseError {
+    pub fn simple(message: impl Into<String>) -> Self {
+        Self {
+            message: message.into(),
+            prompt: None,
+        }
+    }
+
+    pub fn with_prompt(message: impl Into<String>, prompt: impl Into<String>) -> Self {
+        Self {
+            message: message.into(),
+            prompt: Some(prompt.into()),
+        }
+    }
+}
+
+impl std::ops::Deref for ReleaseError {
+    type Target = str;
+    fn deref(&self) -> &str {
+        &self.message
+    }
+}
+
+impl std::fmt::Display for ReleaseError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.message)
+    }
+}
+
+impl std::error::Error for ReleaseError {}
+
+impl From<String> for ReleaseError {
+    fn from(s: String) -> Self {
+        Self::simple(s)
+    }
+}
+
+impl From<&str> for ReleaseError {
+    fn from(s: &str) -> Self {
+        Self::simple(s)
+    }
+}
+
 pub(crate) trait UserPath {
     fn contains(&self, dir: &Path) -> bool;
     fn add(&self, dir: &Path) -> Result<bool, String>;
@@ -43,11 +92,11 @@ impl UserPath for LivePath {
     }
 }
 
-pub fn run(req: Request<'_>) -> Result<Outcome, String> {
+pub fn run(req: Request<'_>) -> Result<Outcome, ReleaseError> {
     run_with(req, &LivePath)
 }
 
-pub(crate) fn run_with(req: Request<'_>, path_ctl: &dyn UserPath) -> Result<Outcome, String> {
+pub(crate) fn run_with(req: Request<'_>, path_ctl: &dyn UserPath) -> Result<Outcome, ReleaseError> {
     let mut config = Config::load_from(req.config_path)?;
     if req.path_flag && req.target.is_none() {
         set_path(&mut config, &req, path_ctl, true)?;
@@ -59,17 +108,20 @@ pub(crate) fn run_with(req: Request<'_>, path_ctl: &dyn UserPath) -> Result<Outc
     } else if let Some(repo) = crate::view::repo_from_folder(&cwd, &config.repos) {
         plain_path(repo)
     } else {
-        return outside_without_repo(&config, &req, path_ctl);
+        return outside_without_repo(&config, &req, path_ctl).map_err(ReleaseError::from);
     };
     let shown = repo
         .file_name()
         .and_then(|name| name.to_str())
         .unwrap_or("")
         .to_string();
-    require_template(&repo, &shown)?;
+    require_managed(&repo, &shown)?;
     let script = script_path(&repo);
     if !script.is_file() {
-        return Err(crate::text::release_script_missing(&script.display().to_string()));
+        return Err(ReleaseError::with_prompt(
+            crate::text::release_script_missing(&script.display().to_string()),
+            crate::text::release_prompt(&shown),
+        ));
     }
     if req.path_flag {
         set_path(&mut config, &req, path_ctl, true)?;
@@ -93,7 +145,12 @@ pub(crate) fn run_with(req: Request<'_>, path_ctl: &dyn UserPath) -> Result<Outc
             crate::render::begin_body();
             println!("{}", crate::text::release_path_denied(&dest.display().to_string()));
         }
-        return Err(crate::text::release_failed(&shown, code));
+        let message = crate::text::release_failed(&shown, code);
+        return if is_skeleton(&script) {
+            Err(ReleaseError::with_prompt(message, crate::text::release_prompt(&shown)))
+        } else {
+            Err(ReleaseError::simple(message))
+        };
     }
     crate::render::begin_body();
     println!("{}", crate::text::release_ok(&shown));
@@ -167,16 +224,21 @@ fn ensure_ready(dest: &Path, path_ctl: &dyn UserPath) -> Result<bool, String> {
     Ok(false)
 }
 
-fn require_template(repo: &Path, shown: &str) -> Result<(), String> {
+fn require_managed(repo: &Path, shown: &str) -> Result<(), String> {
     let marker = repo.join(".managed-repo");
     if !marker.is_file() {
         return Err(crate::text::no_match(shown));
     }
-    let file = ManagedFile::read(&marker)?;
-    if file.data.template_version().is_none() {
-        return Err(crate::text::release_no_template(shown));
-    }
+    ManagedFile::read(&marker).map_err(|e| e.to_string())?;
     Ok(())
+}
+
+fn is_skeleton(script: &Path) -> bool {
+    if let Ok(content) = fs::read_to_string(script) {
+        content.contains("this repository has not filled core/scripts/release")
+    } else {
+        false
+    }
 }
 
 fn script_path(repo: &Path) -> PathBuf {
@@ -364,14 +426,16 @@ mod tests {
     }
 
     #[test]
-    fn repo_without_template_is_refused() {
+    fn repo_without_template_runs_when_script_exists() {
         let (_root, repo, dest, config_path) = setup();
         managed(&repo, false);
         let mut config = Config::load_from(&config_path).unwrap();
         config.release_path = Some(dest);
         config.save_to(&config_path).unwrap();
-        let err = run_with(req(&config_path, Some("repo"), None, false, true), &FakePath::ready()).unwrap_err();
-        assert!(err.contains("template"));
+        assert_eq!(
+            run_with(req(&config_path, Some("repo"), None, false, true), &FakePath::ready()).unwrap(),
+            Outcome::Done
+        );
     }
 
     #[test]
@@ -384,6 +448,26 @@ mod tests {
         config.save_to(&config_path).unwrap();
         let err = run_with(req(&config_path, Some("repo"), None, false, true), &FakePath::ready()).unwrap_err();
         assert!(err.contains("release.ps1") || err.contains("release.sh"));
+        assert!(err.prompt.is_some());
+        assert!(err.prompt.as_ref().unwrap().contains("core/scripts/release"));
+    }
+
+    #[test]
+    fn skeleton_script_failure_shows_prompt() {
+        let (_root, repo, dest, config_path) = setup();
+        let script = script_path(&repo);
+        let skeleton_body = if cfg!(windows) {
+            "Write-Host 'Release path'\n[Console]::Error.WriteLine('FAIL: this repository has not filled core/scripts/release.ps1')\nexit 1\n"
+        } else {
+            "echo 'Release path'\necho 'FAIL: this repository has not filled core/scripts/release.sh' >&2\nexit 1\n"
+        };
+        fs::write(&script, skeleton_body).unwrap();
+        let mut config = Config::load_from(&config_path).unwrap();
+        config.release_path = Some(dest);
+        config.save_to(&config_path).unwrap();
+        let err = run_with(req(&config_path, Some("repo"), None, false, true), &FakePath::ready()).unwrap_err();
+        assert!(err.prompt.is_some());
+        assert!(err.prompt.as_ref().unwrap().contains("core/scripts/release"));
     }
 
     #[test]
