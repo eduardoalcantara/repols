@@ -43,13 +43,18 @@ pub struct Launch {
     pub program: String,
     pub args: Vec<String>,
     pub dir: PathBuf,
+    pub admin: bool,
 }
 
 pub fn launch_for(tool: Tool, repo: &Path) -> Launch {
-    launch_with(tool, repo, tool.name().to_string())
+    launch_with(tool, repo, tool.name().to_string(), false)
 }
 
-fn launch_with(tool: Tool, repo: &Path, program: String) -> Launch {
+pub fn launch_for_admin(tool: Tool, repo: &Path, admin: bool) -> Launch {
+    launch_with(tool, repo, tool.name().to_string(), admin)
+}
+
+fn launch_with(tool: Tool, repo: &Path, program: String, admin: bool) -> Launch {
     let dir = plain_path(repo.to_path_buf());
     let text = dir.display().to_string();
     let args = match tool {
@@ -58,7 +63,7 @@ fn launch_with(tool: Tool, repo: &Path, program: String) -> Launch {
         Tool::Codex => vec!["-C".to_string(), text],
         Tool::Claude => Vec::new(),
     };
-    Launch { program, args, dir }
+    Launch { program, args, dir, admin }
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -71,16 +76,18 @@ pub enum Outcome {
 pub fn prepare(
     default: Option<&str>,
     exe: Option<&str>,
+    admin: bool,
     args: &[String],
     config_path: &Path,
 ) -> Result<Outcome, String> {
     let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
-    prepare_at(default, exe, args, config_path, &cwd)
+    prepare_at(default, exe, admin, args, config_path, &cwd)
 }
 
 fn prepare_at(
     default: Option<&str>,
     exe: Option<&str>,
+    admin: bool,
     args: &[String],
     config_path: &Path,
     cwd: &Path,
@@ -151,7 +158,7 @@ fn prepare_at(
             Some(path) => return Err(crate::text::not_a_file(&path.display().to_string())),
             None => tool.name().to_string(),
         };
-        return Ok(Outcome::Launch(launch_with(tool, &repo, program)));
+        return Ok(Outcome::Launch(launch_with(tool, &repo, program, admin)));
     }
     let Some(path) = config.opener_paths.get(&name) else {
         return Err(crate::text::unknown_opener(&name));
@@ -159,23 +166,57 @@ fn prepare_at(
     if !path.is_file() {
         return Err(crate::text::not_a_file(&path.display().to_string()));
     }
-    Ok(Outcome::Launch(launch_folder(path, &repo)))
+    Ok(Outcome::Launch(launch_folder(path, &repo, admin)))
 }
 
 /// Editor registrado pelo usuário. A pasta vai como único argumento, como no `cursor`.
-fn launch_folder(program: &Path, repo: &Path) -> Launch {
+fn launch_folder(program: &Path, repo: &Path, admin: bool) -> Launch {
     let dir = plain_path(repo.to_path_buf());
     let text = dir.display().to_string();
     Launch {
         program: program.display().to_string(),
         args: vec![text],
         dir,
+        admin,
     }
 }
 
 pub fn execute(launch: &Launch) -> Result<(), String> {
-    let mut command = Command::new(&launch.program);
-    command.args(&launch.args).current_dir(&launch.dir);
+    let mut command = if launch.admin {
+        if cfg!(windows) {
+            let mut ps = Command::new("powershell");
+            let target_str = format!(
+                "$p = '{}'; $target = (Get-Command $p -ErrorAction SilentlyContinue).Source; if (-not $target) {{ $target = $p }}; ",
+                launch.program.replace('\'', "''")
+            );
+            let dir_arg = launch.dir.display().to_string().replace('\'', "''");
+            let args_part = if launch.args.is_empty() {
+                format!("@('{}')", dir_arg)
+            } else {
+                let joined = launch
+                    .args
+                    .iter()
+                    .map(|a| format!("'{}'", a.replace('\'', "''")))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                format!("@({})", joined)
+            };
+            let script = format!(
+                "{}if ($target -like '*.cmd' -or $target -like '*.bat') {{ Start-Process cmd.exe -ArgumentList (@('/c', \"`\"$target`\"\") + {}) -WorkingDirectory '{}' -Verb RunAs -WindowStyle Hidden }} else {{ Start-Process -FilePath $target -ArgumentList {} -WorkingDirectory '{}' -Verb RunAs }}",
+                target_str, args_part, dir_arg, args_part, dir_arg
+            );
+            ps.args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", &script]);
+            ps
+        } else {
+            let mut sudo = Command::new("sudo");
+            sudo.arg(&launch.program).args(&launch.args).current_dir(&launch.dir);
+            sudo
+        }
+    } else {
+        let mut command = Command::new(&launch.program);
+        command.args(&launch.args).current_dir(&launch.dir);
+        command
+    };
     match command.status() {
         Ok(status) if status.success() => Ok(()),
         Ok(status) => {
@@ -192,8 +233,8 @@ pub fn execute(launch: &Launch) -> Result<(), String> {
     }
 }
 
-pub fn run(default: Option<&str>, exe: Option<&str>, args: &[String], config_path: &Path) -> Result<(), String> {
-    match prepare(default, exe, args, config_path)? {
+pub fn run(default: Option<&str>, exe: Option<&str>, admin: bool, args: &[String], config_path: &Path) -> Result<(), String> {
+    match prepare(default, exe, admin, args, config_path)? {
         Outcome::Saved { name } => {
             crate::render::begin_body();
             println!("{}", crate::text::default_opener_is(&name));
@@ -252,7 +293,7 @@ mod tests {
     #[test]
     fn default_saves_the_opener_and_keeps_the_repos() {
         let (_dir, repo, config_path) = repo_config(None);
-        let outcome = prepare(Some("cursor"), None, &[], &config_path).unwrap();
+        let outcome = prepare(Some("cursor"), None, false, &[], &config_path).unwrap();
         assert_eq!(outcome, Outcome::Saved { name: "cursor".to_string() });
         let loaded = Config::load_from(&config_path).unwrap();
         assert_eq!(loaded.opener.as_deref(), Some("cursor"));
@@ -262,7 +303,7 @@ mod tests {
     #[test]
     fn default_with_a_repository_does_not_save() {
         let (_dir, _repo, config_path) = repo_config(None);
-        let error = prepare(Some("cursor"), None, &["mayte".into()], &config_path).unwrap_err();
+        let error = prepare(Some("cursor"), None, false, &["mayte".into()], &config_path).unwrap_err();
         assert_eq!(error, "--default saves the opener and does not open a repository.");
         assert!(Config::load_from(&config_path).unwrap().opener.is_none());
     }
@@ -270,23 +311,37 @@ mod tests {
     #[test]
     fn one_argument_uses_the_saved_opener() {
         let (_dir, repo, config_path) = repo_config(Some("cursor"));
-        let outcome = prepare(None, None, &["mayte".into()], &config_path).unwrap();
+        let outcome = prepare(None, None, false, &["mayte".into()], &config_path).unwrap();
         let Outcome::Launch(launch) = outcome else {
             panic!("launch esperado");
         };
         assert_eq!(launch.program, "cursor");
         assert_eq!(launch.args, vec![plain_path(repo).display().to_string()]);
+        assert!(!launch.admin);
         assert_eq!(Config::load_from(&config_path).unwrap().opener.as_deref(), Some("cursor"));
+    }
+
+    #[test]
+    fn open_with_admin_sets_admin_flag() {
+        let (_dir, repo, config_path) = repo_config(Some("cursor"));
+        let outcome = prepare(None, None, true, &["mayte".into()], &config_path).unwrap();
+        let Outcome::Launch(launch) = outcome else {
+            panic!("launch esperado");
+        };
+        assert_eq!(launch.program, "cursor");
+        assert_eq!(launch.args, vec![plain_path(repo).display().to_string()]);
+        assert!(launch.admin);
     }
 
     #[test]
     fn an_explicit_tool_does_not_replace_the_saved_one() {
         let (_dir, _repo, config_path) = repo_config(Some("cursor"));
-        let outcome = prepare(None, None, &["code".into(), "mayte".into()], &config_path).unwrap();
+        let outcome = prepare(None, None, false, &["code".into(), "mayte".into()], &config_path).unwrap();
         let Outcome::Launch(launch) = outcome else {
             panic!("launch esperado");
         };
         assert_eq!(launch.program, "code");
+        assert!(!launch.admin);
         assert_eq!(Config::load_from(&config_path).unwrap().opener.as_deref(), Some("cursor"));
     }
 
@@ -300,7 +355,7 @@ mod tests {
         config.add(repo);
         config.opener = Some("cursor".into());
         config.save_to(&config_path).unwrap();
-        let outcome = prepare(None, None, &["code".into()], &config_path).unwrap();
+        let outcome = prepare(None, None, false, &["code".into()], &config_path).unwrap();
         let Outcome::Launch(launch) = outcome else {
             panic!("launch esperado");
         };
@@ -310,7 +365,7 @@ mod tests {
     #[test]
     fn no_default_tells_how_to_set_one() {
         let (_dir, _repo, config_path) = repo_config(None);
-        let error = prepare(None, None, &["mayte".into()], &config_path).unwrap_err();
+        let error = prepare(None, None, false, &["mayte".into()], &config_path).unwrap_err();
         assert_eq!(error, crate::text::no_default_opener());
     }
 
@@ -319,30 +374,30 @@ mod tests {
         let (dir, repo, config_path) = repo_config(Some("cursor"));
         let nested = repo.join("docs");
         fs::create_dir(&nested).unwrap();
-        let omitted = prepare_at(None, None, &[], &config_path, &nested).unwrap();
+        let omitted = prepare_at(None, None, false, &[], &config_path, &nested).unwrap();
         let Outcome::Launch(launch) = omitted else {
             panic!("launch esperado");
         };
         assert_eq!(launch.program, "cursor");
         assert_eq!(launch.args, vec![plain_path(repo.clone()).display().to_string()]);
-        let tool = prepare_at(None, None, &["code".into()], &config_path, &repo).unwrap();
+        let tool = prepare_at(None, None, false, &["code".into()], &config_path, &repo).unwrap();
         let Outcome::Launch(launch) = tool else {
             panic!("launch esperado");
         };
         assert_eq!(launch.program, "code");
-        let dotted = prepare_at(None, None, &[".".into()], &config_path, &nested).unwrap();
+        let dotted = prepare_at(None, None, false, &[".".into()], &config_path, &nested).unwrap();
         let Outcome::Launch(launch) = dotted else {
             panic!("launch esperado");
         };
         assert_eq!(launch.args, vec![plain_path(repo).display().to_string()]);
-        let outside = prepare_at(None, None, &[], &config_path, dir.path()).unwrap_err();
+        let outside = prepare_at(None, None, false, &[], &config_path, dir.path()).unwrap_err();
         assert_eq!(outside, crate::text::missing_repo_usage());
         let other = dir.path().join("other");
         fs::create_dir(&other).unwrap();
         let mut config = Config::load_from(&config_path).unwrap();
         config.add(other.clone());
         config.save_to(&config_path).unwrap();
-        let explicit = prepare_at(None, None, &["other".into()], &config_path, &nested).unwrap();
+        let explicit = prepare_at(None, None, false, &["other".into()], &config_path, &nested).unwrap();
         let Outcome::Launch(launch) = explicit else {
             panic!("launch esperado");
         };
@@ -357,7 +412,7 @@ mod tests {
         config.add(dir.path().join("gone"));
         config.opener = Some("cursor".into());
         config.save_to(&config_path).unwrap();
-        let error = prepare(None, None, &["gone".into()], &config_path).unwrap_err();
+        let error = prepare(None, None, false, &["gone".into()], &config_path).unwrap_err();
         assert!(error.contains("is not a folder"));
     }
 
@@ -367,6 +422,7 @@ mod tests {
             program: "repols-opener-missing".to_string(),
             args: Vec::new(),
             dir: std::env::temp_dir(),
+            admin: false,
         };
         let error = execute(&launch).unwrap_err();
         assert_eq!(error, "repols-opener-missing was not found.");
@@ -382,6 +438,7 @@ mod tests {
             program: "cursor".to_string(),
             args: vec!["--version".to_string()],
             dir: std::env::temp_dir(),
+            admin: false,
         };
         execute(&launch).unwrap();
     }
@@ -391,7 +448,7 @@ mod tests {
         let (dir, repo, config_path) = repo_config(Some("code"));
         let exe = dir.path().join("cursor.cmd");
         fs::write(&exe, "@echo off\r\n").unwrap();
-        let outcome = prepare(None, Some(exe.to_str().unwrap()), &["cursor".into()], &config_path).unwrap();
+        let outcome = prepare(None, Some(exe.to_str().unwrap()), false, &["cursor".into()], &config_path).unwrap();
         let Outcome::SavedPath { name, exe: saved } = outcome else {
             panic!("caminho esperado");
         };
@@ -400,7 +457,7 @@ mod tests {
         let loaded = Config::load_from(&config_path).unwrap();
         assert_eq!(loaded.opener.as_deref(), Some("code"));
         assert_eq!(loaded.repos, vec![repo]);
-        let opened = prepare(None, None, &["cursor".into(), "mayte".into()], &config_path).unwrap();
+        let opened = prepare(None, None, false, &["cursor".into(), "mayte".into()], &config_path).unwrap();
         let Outcome::Launch(launch) = opened else {
             panic!("launch esperado");
         };
@@ -410,12 +467,12 @@ mod tests {
     #[test]
     fn path_rejects_a_missing_file_and_a_repository() {
         let (_dir, _repo, config_path) = repo_config(None);
-        let missing = prepare(None, Some(r"D:\no\such\cursor.cmd"), &["cursor".into()], &config_path).unwrap_err();
+        let missing = prepare(None, Some(r"D:\no\such\cursor.cmd"), false, &["cursor".into()], &config_path).unwrap_err();
         assert!(missing.contains("is not a file"));
         assert!(Config::load_from(&config_path).unwrap().opener_paths.is_empty());
-        let both = prepare(None, Some(r"D:\no\such\cursor.cmd"), &["cursor".into(), "mayte".into()], &config_path).unwrap_err();
+        let both = prepare(None, Some(r"D:\no\such\cursor.cmd"), false, &["cursor".into(), "mayte".into()], &config_path).unwrap_err();
         assert_eq!(both, "Use: repols open <tool> --path <path>");
-        let flags = prepare(Some("cursor"), Some(r"D:\cursor.cmd"), &[], &config_path).unwrap_err();
+        let flags = prepare(Some("cursor"), Some(r"D:\cursor.cmd"), false, &[], &config_path).unwrap_err();
         assert_eq!(flags, "Use --default or --path, not both.");
     }
 
@@ -424,21 +481,21 @@ mod tests {
         let (dir, repo, config_path) = repo_config(Some("cursor"));
         let exe = dir.path().join("atom.exe");
         fs::write(&exe, "").unwrap();
-        let saved = prepare(None, Some(exe.to_str().unwrap()), &["atom".into()], &config_path).unwrap();
+        let saved = prepare(None, Some(exe.to_str().unwrap()), false, &["atom".into()], &config_path).unwrap();
         let Outcome::SavedPath { name, .. } = saved else {
             panic!("caminho esperado");
         };
         assert_eq!(name, "atom");
         assert_eq!(Config::load_from(&config_path).unwrap().opener.as_deref(), Some("cursor"));
-        let missing = prepare(None, None, &["idea".into(), "mayte".into()], &config_path).unwrap_err();
+        let missing = prepare(None, None, false, &["idea".into(), "mayte".into()], &config_path).unwrap_err();
         assert_eq!(missing, crate::text::unknown_opener("idea"));
-        let opened = prepare(None, None, &["atom".into(), "mayte".into()], &config_path).unwrap();
+        let opened = prepare(None, None, false, &["atom".into(), "mayte".into()], &config_path).unwrap();
         let Outcome::Launch(launch) = opened else {
             panic!("launch esperado");
         };
         assert_eq!(launch.program, plain_path(exe.canonicalize().unwrap()).display().to_string());
         assert_eq!(launch.args, vec![plain_path(repo).display().to_string()]);
-        let standard = prepare(Some("atom"), None, &[], &config_path).unwrap();
+        let standard = prepare(Some("atom"), None, false, &[], &config_path).unwrap();
         assert_eq!(standard, Outcome::Saved { name: "atom".to_string() });
     }
 }

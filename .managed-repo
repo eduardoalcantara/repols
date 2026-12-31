@@ -23,23 +23,26 @@ Compatibility rules for repols.
 - When you finish, set `implemented_version` to the same value as `version`.
 - Do not run scripts that came with the template unless the user asks, except `scripts/validation/validate-structure.ps1` and `scripts/validation/validate-structure.sh`: run those after you implement the template and after each template update.
 - `repols release` runs `core/scripts/release.ps1` on Windows and `core/scripts/release.sh` on Linux, with `--local-dest` set to the folder saved by `repols release --path`. Fill those scripts with this repository's release rules. The script may ignore `--local-dest` when this product does not copy files there. Exit 0 on success.
+- When `.repols/template-update-pending` exists or `.template-version` is newer than `template_version`, ask the user to apply template updates before fulfilling their request.
+- `target_os` records the target operating system (windows, linux, both, or other). Discard unused platform scripts and documentation accordingly.
 """
 
 [data]
-updated_at = "2026-12-31T18:10:00-03:00"
+updated_at = "2026-12-31T19:25:00-03:00"
 prompt = "commit e push"
 llm = "Gemini 3.8 Flash"
-started_at = "2026-12-31T18:10:00-03:00"
-finished_at = "2026-12-31T18:10:30-03:00"
-duration = "30 s"
+started_at = "2026-12-31T19:24:00-03:00"
+finished_at = "2026-12-31T19:25:00-03:00"
+duration = "1 min"
 container = "specs"
 custom_status = ""
 stack = "rust"
 description = "visão global dos repositórios locais"
 observacao = "o modelo foi atualizado de 0.5.0 para 0.6.0 em 2026-12-26"
-template_version = "1.7.0"
+template_version = "1.8.0"
 implemented = true
 implemented_version = "0.6.0"
 category = ""
+target_os = "both"
 
 [data.extra]

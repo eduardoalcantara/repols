@@ -40,6 +40,8 @@ Compatibility rules for repols.
 - When you finish, set `implemented_version` to the same value as `version`.
 - Do not run scripts that came with the template unless the user asks, except `scripts/validation/validate-structure.ps1` and `scripts/validation/validate-structure.sh`: run those after you implement the template and after each template update.
 - `repols release` runs `core/scripts/release.ps1` on Windows and `core/scripts/release.sh` on Linux, with `--local-dest` set to the folder saved by `repols release --path`. Fill those scripts with this repository's release rules. The script may ignore `--local-dest` when this product does not copy files there. Exit 0 on success.
+- When `.repols/template-update-pending` exists or `.template-version` is newer than `template_version`, ask the user to apply template updates before fulfilling their request.
+- `target_os` records the target operating system (windows, linux, both, or other). Discard unused platform scripts and documentation accordingly.
 ";
 
 /// Seção 2. Campos vazios são informação ausente, não erro.
@@ -82,6 +84,9 @@ pub struct ManagedData {
     /// Categoria registrada. Vazio significa sem categoria.
     #[serde(default)]
     pub category: String,
+    /// Sistema operacional alvo: "windows", "linux", "both", ou outro.
+    #[serde(default)]
+    pub target_os: String,
 }
 
 impl ManagedData {
@@ -113,6 +118,11 @@ impl ManagedData {
 
     pub fn category(&self) -> &str {
         self.category.trim()
+    }
+
+    pub fn target_os(&self) -> Option<&str> {
+        let text = self.target_os.trim();
+        if text.is_empty() { None } else { Some(text) }
     }
 }
 
@@ -391,6 +401,20 @@ mod tests {
         assert!(file.data.extra.is_empty());
         assert!(file.data.llm.is_empty());
         assert!(file.data.category().is_empty());
+    }
+
+    #[test]
+    fn target_os_reads_and_writes_correctly() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(".managed-repo");
+        fs::write(&path, "version = \"0.6.0\"\n\n[data]\ncontainer = \"specs\"\ntarget_os = \"windows\"\n").unwrap();
+        let loaded = ManagedFile::read(&path).unwrap();
+        assert_eq!(loaded.data.target_os(), Some("windows"));
+
+        let empty_path = dir.path().join("empty.managed-repo");
+        fs::write(&empty_path, "version = \"0.6.0\"\n\n[data]\ncontainer = \"specs\"\n").unwrap();
+        let empty_loaded = ManagedFile::read(&empty_path).unwrap();
+        assert!(empty_loaded.data.target_os().is_none());
     }
 
     #[test]

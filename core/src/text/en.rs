@@ -169,6 +169,7 @@ pub const HELP_QUIET_PATH: &str = "Does not ask. Replacing a folder requires --c
 pub const HELP_OPEN: &str = "Opens a managed repository in an editor or agent.";
 pub const HELP_OPEN_DEFAULT: &str = "Saves the tool used by `repols open <repo>`.";
 pub const HELP_OPEN_PATH: &str = "Saves the executable for this name. A new name becomes an opener.";
+pub const HELP_OPEN_ADMIN: &str = "Runs the editor with elevated privileges (as administrator).";
 pub const HELP_BROWSE: &str = "Opens the repository folder in a new Explorer window.";
 pub const HELP_NOTE: &str = "Saves the user note of a managed repository.";
 pub const HELP_NOTE_TEXT: &str = "Note text. Without it, asks.";

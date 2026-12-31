@@ -337,6 +337,9 @@ pub fn deliver(repo: &Path, template: &Path) -> Result<String, String> {
     drop_license(template)?;
     copy_without_git(template, &dest)?;
     ManagedFile::ensure_product_rule(&repo.join(".managed-repo"))?;
+    let repols_dir = repo.join(".repols");
+    let flag_file = repols_dir.join("template-update-pending");
+    let _ = fs::write(flag_file, "");
     Ok(version)
 }
 
@@ -651,6 +654,7 @@ mod tests {
         let dest = repo.join(".repols").join("template");
         assert!(dest.join("docs").join("_readme.md").is_file());
         assert!(!dest.join(".git").exists());
+        assert!(repo.join(".repols").join("template-update-pending").is_file());
 
         for name in ["LICENSE", "LICENSE.md", "_LICENSE", "_LICENSE.md"] {
             fs::write(template.join(name), "mit").unwrap();

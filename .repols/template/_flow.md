@@ -20,7 +20,7 @@ Um prompt → um modo: `explorar` | `implementar` | `corrigir` | `documentar` | 
 
 ## Fluxo de execução
 
-Se `AGENTS.md` ainda tiver a seção "Gatilho — sair do modo template", execute esse gatilho antes dos passos abaixo. Se essa seção já não existir e existir "Gatilho — CCIA", siga essa seção antes de gravar CCIA. Se existir "Gatilho — table-cli", siga essa seção sem bloquear o pedido.
+Se `AGENTS.md` tiver o gatilho "Gatilho — Atualização de template" ativo (arquivo flag `.repols/template-update-pending` presente ou versão superior em `.repols/template/.template-version`), pause e pergunte ao usuário se deseja atualizar o template agora. Se ainda tiver a seção "Gatilho — sair do modo template", execute esse gatilho antes dos passos abaixo. Se essa seção já não existir e existir "Gatilho — CCIA", siga essa seção antes de gravar CCIA. Se existir "Gatilho — table-cli", siga essa seção sem bloquear o pedido.
 
 1. Identificar modo e escopo.
 2. Ler só o necessário (tabela acima).

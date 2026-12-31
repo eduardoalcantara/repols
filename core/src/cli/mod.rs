@@ -146,6 +146,9 @@ pub enum Command {
         /// Saves the executable used for this tool when it is not on PATH.
         #[arg(long, value_name = "EXE")]
         path: Option<String>,
+        /// Runs the editor with elevated privileges (as administrator).
+        #[arg(long, short = 'a')]
+        admin: bool,
         /// A repository, or a tool when a repository follows.
         tool_or_repo: Option<String>,
         /// Repository, when the previous argument is the tool.
@@ -427,9 +430,9 @@ pub fn run() -> Result<(), String> {
             run_view(target, fetch, quiet, wrap, max_col_width, last_prompt, color)
         }
         Some(Command::Template { pull, quiet, action }) => run_template(pull, quiet, action, color),
-        Some(Command::Open { default, path, tool_or_repo, repo }) => {
+        Some(Command::Open { default, path, admin, tool_or_repo, repo }) => {
             let args = [tool_or_repo, repo].into_iter().flatten().collect::<Vec<_>>();
-            crate::open::run(default.as_deref(), path.as_deref(), &args, &Config::path())
+            crate::open::run(default.as_deref(), path.as_deref(), admin, &args, &Config::path())
         }
         Some(Command::Browse { target }) => {
             let target = required_repo(target)?;
@@ -569,6 +572,7 @@ fn localized_command() -> clap::Command {
     cmd = help_sub(cmd, "open", crate::text::help_open(), &[
         ("default", crate::text::help_open_default()),
         ("path", crate::text::help_open_path()),
+        ("admin", crate::text::help_open_admin()),
         ("tool_or_repo", crate::text::help_tool_or_repo()),
         ("repo", crate::text::help_open_repo()),
     ]);
@@ -2149,9 +2153,10 @@ mod tests {
     fn open_parses_the_default_the_repo_and_the_tool() {
         let saved = Cli::try_parse_from(["repols", "open", "--default", "cursor"]).unwrap();
         match saved.command {
-            Some(Command::Open { default, path, tool_or_repo, repo }) => {
+            Some(Command::Open { default, path, admin, tool_or_repo, repo }) => {
                 assert_eq!(default.as_deref(), Some("cursor"));
                 assert!(path.is_none());
+                assert!(!admin);
                 assert!(tool_or_repo.is_none());
                 assert!(repo.is_none());
             }
@@ -2159,9 +2164,10 @@ mod tests {
         }
         let repo = Cli::try_parse_from(["repols", "open", "mayte"]).unwrap();
         match repo.command {
-            Some(Command::Open { default, path, tool_or_repo, repo }) => {
+            Some(Command::Open { default, path, admin, tool_or_repo, repo }) => {
                 assert!(default.is_none());
                 assert!(path.is_none());
+                assert!(!admin);
                 assert_eq!(tool_or_repo.as_deref(), Some("mayte"));
                 assert!(repo.is_none());
             }
@@ -2169,9 +2175,10 @@ mod tests {
         }
         let once = Cli::try_parse_from(["repols", "open", "code", "mayte"]).unwrap();
         match once.command {
-            Some(Command::Open { default, path, tool_or_repo, repo }) => {
+            Some(Command::Open { default, path, admin, tool_or_repo, repo }) => {
                 assert!(default.is_none());
                 assert!(path.is_none());
+                assert!(!admin);
                 assert_eq!(tool_or_repo.as_deref(), Some("code"));
                 assert_eq!(repo.as_deref(), Some("mayte"));
             }
@@ -2179,11 +2186,31 @@ mod tests {
         }
         let pointed = Cli::try_parse_from(["repols", "open", "cursor", "--path", r"D:\app\dev\cursor\resources\app\bin\cursor.cmd"]).unwrap();
         match pointed.command {
-            Some(Command::Open { default, path, tool_or_repo, repo }) => {
+            Some(Command::Open { default, path, admin, tool_or_repo, repo }) => {
                 assert!(default.is_none());
                 assert_eq!(path.as_deref(), Some(r"D:\app\dev\cursor\resources\app\bin\cursor.cmd"));
+                assert!(!admin);
                 assert_eq!(tool_or_repo.as_deref(), Some("cursor"));
                 assert!(repo.is_none());
+            }
+            other => panic!("open esperado, veio {other:?}"),
+        }
+        let admin_long = Cli::try_parse_from(["repols", "open", "mayte", "--admin"]).unwrap();
+        match admin_long.command {
+            Some(Command::Open { default, path, admin, tool_or_repo, repo }) => {
+                assert!(default.is_none());
+                assert!(path.is_none());
+                assert!(admin);
+                assert_eq!(tool_or_repo.as_deref(), Some("mayte"));
+                assert!(repo.is_none());
+            }
+            other => panic!("open esperado, veio {other:?}"),
+        }
+        let admin_short = Cli::try_parse_from(["repols", "open", "mayte", "-a"]).unwrap();
+        match admin_short.command {
+            Some(Command::Open { admin, tool_or_repo, .. }) => {
+                assert!(admin);
+                assert_eq!(tool_or_repo.as_deref(), Some("mayte"));
             }
             other => panic!("open esperado, veio {other:?}"),
         }

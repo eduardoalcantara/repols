@@ -4,7 +4,7 @@ Pendências e estado deste repositório.
 
 ## Última atualização
 
-2026-12-29
+2026-12-31
 
 ## Resumo do estado atual
 
@@ -36,6 +36,8 @@ Toda saída termina com uma linha em branco. No terminal essa linha é a quebra 
 
 ## Tarefas concluídas
 
+- 2026-12-31: implementado o parâmetro `repols open <repo> --admin` (ou `-a`) para iniciar o editor no modo elevado (Administrador via PowerShell `Start-Process -Verb RunAs` no Windows, ou `sudo` no Linux). Coberto com testes no parser da CLI e no módulo `open`.
+- 2026-12-31: spec 21 implementada no crate e na governança do template. Template passa a `1.8.0`. Inclusão do flag `.repols/template-update-pending` na entrega do template, gatilho explícito no `AGENTS.md` para priorizar a atualização do template, e suporte ao campo `target_os` (`windows`, `linux`, `both`, outro) no `.managed-repo` e em `ManagedData`. `cargo test --offline`: 205 testes.
 - 2026-12-29: spec 20 escrita em `specs/to-do/spec-20-estado-ja-feito.md`. Estado já feito deixa de ser `FALHA`. A implementação espera o sim.
 - 2026-12-31: implementados os acréscimos da spec 14: `repols release` passa a rodar quando o script existe mesmo sem `template_version`, e quando o script não existe ou falha por ser o esqueleto original não preenchido, o repols imprime o prompt para que a IA do repo alvo programe `core/scripts/release.*` com `--local-dest`. `cargo test --offline`: 203 testes.
 - 2026-12-31: o prompt impresso para a IA do repo que recebe o template passa a abrir com as instruções (- Leia AGENTS.md...), inclui a pergunta ao usuário sobre ativar ou desativar o CCIA, pergunta se a regra local vence em conflito, e traz no final a explicação sobre o gerenciamento pelo repols e seus benefícios.

@@ -66,6 +66,8 @@ O alvo é o mesmo do `view`: nome, caminho ou pedaço final. Se mais de um servi
 
 Um editor que o repols não conhece entra do mesmo jeito: `repols open atom --path <executável>` grava o nome. `repols open atom <repo>` abre esse arquivo e passa a pasta. Sem o caminho gravado, o nome para. Depois de gravado, `repols open --default atom` pode usá-lo como padrão.
 
+Para abrir o editor no modo elevado (como Administrador no Windows, ou com `sudo` no Linux), passe o parâmetro `--admin` (ou `-a`): `repols open mayte --admin`, `repols open code mayte --admin` ou dentro da pasta do repo: `repols open --admin`.
+
 ## browse
 
 `repols browse <repo>` abre a pasta numa janela nova do Explorer. Sem alvo, dentro da pasta registrada, abre esse repo. O alvo é o mesmo do `view`: nome, caminho, pedaço final, `.` ou `..`. Fora do Windows, o comando para.

@@ -48,7 +48,7 @@ Em conflito: nível superior prevalece. Se irresolvido → pause e peça esclare
 ## Regras de validação
 
 - Validar o possível; não afirmar sucesso sem evidência; registrar o não validado.
-- `scripts/validation/validate-structure.ps1` e `validate-structure.sh` não rodam ao abrir um chat, ao seguir uma spec ou numa tarefa intermediária. Rodam sozinhos depois de implementar o template neste repo e depois de cada atualização de template. A lista continua em `scripts/validation/min-tree.txt`. A saída do modo template não apaga esta regra.
+- `scripts/validation/validate-structure.ps1` e `validate-structure.sh` não rodam ao abrir um chat, ao seguir uma spec ou numa tarefa intermediária. Rodam sozinhos depois de implementar o template neste repo e depois de cada atualização de template. Em repositórios com `target_os` definido, apenas o script da plataforma selecionada é mantido e executado. A lista continua em `scripts/validation/min-tree.txt`. A saída do modo template não apaga esta regra.
 
 ## Regras de bloqueio
 

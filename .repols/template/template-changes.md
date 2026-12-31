@@ -1,5 +1,17 @@
 # template-changes.md
 
+## 1.8.0 — 2026-12-31
+
+- **Versão:** 1.8.0
+- **Data:** 2026-12-31
+- **O que mudou:** inclusão do `Gatilho — Atualização de template` no `AGENTS.md` e do arquivo flag `.repols/template-update-pending`, obrigando a IA a perguntar sobre a atualização assim que o template é entregue. Inclusão da pergunta sobre o SO alvo (`target_os`: só windows, só linux, ambos, ou outro) no primeiro setup/implantação, preservando apenas os scripts (`.ps1` ou `.sh`) e guias (`tools-windows.md` ou `tools-linux.md`) pertinentes.
+- **Por quê:** evitar que agentes deixem atualizações de template em espera sem perguntar ao usuário, e evitar scripts e regras desnecessárias de plataformas não utilizadas pelo repositório.
+- **Arquivos afetados:** `AGENTS.md`, `.managed-repo`, `min-tree.txt`, `tools-windows.md`, `tools-linux.md`, `core/scripts/release.*`, `scripts/validation/validate-structure.*`.
+- **O que a IA do repo alvo deve fazer:** 
+  1. No início do turno, se `.repols/template-update-pending` existir ou se `.template-version` for mais recente que `template_version` em `.managed-repo`, pause e pergunte ao usuário se quer aplicar as mudanças do template agora.
+  2. Ao aplicar, se `target_os` não estiver definido em `.managed-repo`, pergunte ao usuário qual SO será usado (só Windows, só Linux, ambos, outro), registre o campo `target_os` no `.managed-repo` e remova scripts/arquivos da plataforma não utilizada, ajustando `min-tree.txt` e `AGENTS.md`.
+  3. Atualize `template_version` no `.managed-repo`, apague `.repols/template-update-pending` e comite tudo junto com `.repols/template/`. Mostre o que vai mudar e aplique só depois de um sim.
+
 ## 1.7.0 — 2026-12-25
 
 - **Versão:** 1.7.0

@@ -30,6 +30,21 @@ Cursor, OpenCode e Codex leem este arquivo. Claude Code entra por `CLAUDE.md` (`
 
 Conflito entre documentos: a hierarquia de `rules.md` prevalece. Se continuar irresolvido, pause.
 
+## Gatilho — Atualização de template
+
+No início de cada turno, antes de atender ao pedido do usuário:
+
+1. Verifique se o arquivo `.repols/template-update-pending` existe, ou se `.repols/template/.template-version` contém uma versão superior à `template_version` registrada em `.managed-repo`.
+2. Se uma dessas condições for verdadeira: pause imediatamente e pergunte ao usuário:
+   "Detectei que o template do repols foi atualizado para a versão {nova} (atual neste repositório: {atual}). Deseja aplicar as mudanças do template agora? Sim mostra o que vai mudar antes de aplicar. Não adia a atualização."
+3. Se o usuário responder Sim:
+   - Leia as seções de `.repols/template/template-changes.md` acima da `template_version` deste repositório.
+   - Se `target_os` ainda não estiver definido em `.managed-repo`, pergunte qual SO será usado no repositório: (1) só Windows, (2) só Linux, (3) ambos, ou (4) outro. Registre o campo `target_os` no `.managed-repo` e remova scripts e guias da plataforma descartada (`.ps1`/`tools-windows.md` ou `.sh`/`tools-linux.md`), ajustando `min-tree.txt` e `AGENTS.md`.
+   - Mostre o que vai mudar e aplique somente após confirmação.
+   - Atualize `template_version` no `.managed-repo`.
+   - Exclua o arquivo `.repols/template-update-pending`.
+   - Faça o commit das alterações do template junto com `.repols/template/` e `.managed-repo`.
+
 ## Gatilho — sair do modo template
 
 No início do turno, antes do pedido, olhe só o nome da pasta que contém este arquivo (a raiz do repo, não o caminho inteiro).

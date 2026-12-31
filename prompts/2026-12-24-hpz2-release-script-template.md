@@ -2106,6 +2106,94 @@ Acréscimos da `spec-14-cli-release.md` atualizados e implementados:
 
 Nada foi commitado.
 
+## Turno 98 — 2026-12-31 18:49 (hpz2)
+
+### Prompt
+Precisamos de uma atualização da versão do Template:
+- nenhum agente, quando detecta que o template mudou de versão, pergunta imediatamente ao usuário se quer aplicar as mudanças do novo template, e quando pergunto o motivo, eles sempre respondem que viram as mudanças mas estavam esperando que eu pedisse para implementar. Isso precisa ser mudado, não sei se no AGENTS.md ou se no .managed_repo, precisa ter uma regra para reforçar que as mudanças devem ser aplicadas o mais rápido possível, para evitar problemas de pulo de versão e outros problemas. Seria necessário um arquivo flag que só existisse quando o template do repo precisasse de atualização e depois fosse excluído?
+- durante a inicialização do template no repo sem template, o agente do repo deve perguntar ao usuário que SO ele vai usar no repo: só windows, só linux, os dois, ou outro. Isso deve definir se do template e das regras, o agende deve preservar arquivos .ps1, .cmd e .sh - para evitar versões desnecessárias no repo do usuário.
+
+### Resposta
+Pauso para alinhar as decisões de especificação do Template 1.8.0.
+
+Identifiquei com precisão a causa dos dois pontos:
+
+1. **Por que os agentes não perguntam sobre a atualização**:
+   - No `AGENTS.md`, a primeira regra é "Não invente requisitos. Não extrapole o escopo confirmado."
+   - Quando o `repols template update` entrega arquivos em `.repols/template/`, a regra que manda ler `template-changes.md` estava apenas no `.managed-repo`, mas não havia um gatilho explícito no `AGENTS.md` (como o `Gatilho — CCIA` ou `Gatilho — sair do modo template`).
+   - Por isso, diante de qualquer pedido do usuário, os agentes colocavam a atualização em segundo plano aguardando ordem direta.
+
+2. **Seleção de Sistema Operacional (Windows / Linux / Ambos / Outro)**:
+   - Na inicialização inicial do template, o agente deve perguntar ao usuário qual o ambiente-alvo e expurgar do repo os scripts e ferramentas desnecessárias (`.ps1`/`tools-windows.md` ou `.sh`/`tools-linux.md`).
+
+Apresento as opções no formulário abaixo para definirmos o mecanismo de gatilho e o registro do SO no repositório.
+
+## Turno 100 — 2026-12-31 19:15 (hpz2)
+
+### Prompt
+- Execute a implementação das pendencias da spec 21
+- Depois, crie um novo parametro: `repols open <repo> -admin` para executar o editor padrão de open no modo elevado.
+
+### Resposta
+Implementações concluídas com sucesso:
+
+### 1. Implementação da Spec 21 (Template 1.8.0)
+- **Flag de atualização**: O comando `template::deliver` agora gera automaticamente o arquivo flag `.repols/template-update-pending` ao entregar o template em `.repols/template/`.
+- **Gatilho no `AGENTS.md`**: Adicionada a seção `## Gatilho — Atualização de template` no `_AGENTS.md` do template e no template entregue, instruindo os agentes de IA a pausarem no início de cada turno quando o arquivo flag existir ou a versão do template for superior à registrada em `.managed-repo`, perguntando imediatamente se o usuário deseja aplicar as alterações.
+- **Seleção de SO (`target_os`)**: Adicionado o campo `target_os` na seção `[data]` do modelo `.managed-repo` e na estrutura `ManagedData`, orientando a IA a perguntar o sistema operacional no primeiro setup e remover scripts (`.ps1` ou `.sh`) e guias (`tools-windows.md` ou `tools-linux.md`) da plataforma não utilizada.
+- **Versionamento**: O template foi elevado para `1.8.0` em `core/template` e `.repols/template`, com registro detalhado em `template-changes.md`.
+- **Spec**: Movida de `specs/to-do/` para `specs/doing/spec-21-template-180.md`, com todos os critérios de aceite atendidos.
+
+### 2. Novo Parâmetro `repols open <repo> -admin`
+- Adicionado suporte ao parâmetro `-admin` (também acessível como `--admin` e `-a`) no comando `repols open`.
+- Execução em modo elevado:
+  - **No Windows**: executa via PowerShell com `-Verb RunAs`, abrindo o processo elevado com o prompt UAC. Trata executáveis diretos e scripts `.cmd`/`.bat` (como `cursor.cmd` ou `code.cmd`) com janela oculta do console.
+  - **No Linux**: executa via `sudo`.
+- Compatível com:
+  - Repositório com editor padrão: `repols open <repo> -admin`
+  - Ferramenta explícita: `repols open code <repo> -admin`
+  - Diretório de trabalho atual: `repols open -admin`
+- Documentado na ajuda localizada (`repols open --help`), no manual de usuário (`docs/usuario.md`) e no fluxo interno (`docs/open_flow.md`).
+
+### Validações
+- `cargo test --offline`: 205 testes passando (100% de sucesso).
+- Script de release executado com sucesso: executável atualizado em `R:\cli\repols.exe` junto com o template `1.8.0` em `R:\cli\template`.
+- Nenhuma alteração foi commitada (aguarda pedido explícito).
+
+## Turno 101 — 2026-12-31 19:25 (hpz2)
+
+### Prompt
+desculpe, coloquei errado `-admin` - era para ser `--admin` mesmo confirme as regras de parametrização.
+
+### Resposta
+Perfeito! Confirmo e detalho as regras de parametrização da CLI:
+
+### Regras de Parametrização do `repols` (Padrão GNU/POSIX)
+
+1. **Parâmetros por extenso / flags longas (`--palavra`)**:
+   - Todo parâmetro ou flag composto por palavras completas utiliza obrigatoriamente **dois traços** (`--`).
+   - Exemplos vigentes: `--admin`, `--default`, `--path`, `--help`, `--quiet`, `--force`, `--all`, `--category`, `--sort`, `--fetch`, `--no-color`.
+   - Nomes compostos utilizam kebab-case com duplo traço: `--no-color`, `--install-path`, `--install-git`, `--max-col-width`, `--last-prompt`, `--include-children`, `--local-dest`.
+
+2. **Abreviações de uma letra / flags curtas (`-c`)**:
+   - Atalhos de um único caractere utilizam **um único traço** (`-`).
+   - Exemplos vigentes: `-a` (para `--admin`), `-h` (para `--help`), `-q` (para `--quiet`).
+
+3. **Rejeição de traço único para nomes longos**:
+   - A CLI não adota o formato do PowerShell (`-admin` com um traço só) para evitar conflitos com o padrão POSIX, no qual múltiplos caracteres após um único traço são interpretados como agrupamento de flags curtas (`-a -d -m -i -n`).
+   - Removemos a normalização ad-hoc que havíamos criado para `-admin`; a opção oficial e canônica agora é estritamente `--admin` (ou `-a`).
+
+### Ajustes Realizados
+- **CLI (`core/src/cli/mod.rs`)**: Removida a normalização de `-admin`; o comando utiliza diretamente o parser do clap com `#[arg(long, short = 'a')] admin: bool`, aceitando estritamente `--admin` e `-a`.
+- **Documentação e Specs**: Atualizados `specs/doing/spec-10-abrir-repo.md`, `docs/usuario.md`, `docs/open_flow.md`, `status.md` e `timeline.md` para documentar exclusivamente `--admin` e `-a`.
+- **Testes e Release**:
+  - `cargo test --offline`: 205 testes passando.
+  - `release.ps1 --local-dest R:\cli`: executável e template atualizados com sucesso em `R:\cli`.
+
+
+
+
+
 
 
 

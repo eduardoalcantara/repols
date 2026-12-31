@@ -96,6 +96,11 @@ Depois de `repols open --default cursor`, `repols open mayte` abre a pasta regis
 - O arquivo de `--path` precisa existir.
 - A combinação `--default` com `--path` ainda não está no código. Hoje o comando para e diz para usar um ou o outro.
 
+## Acréscimo — modo elevado (`--admin` / `-a`)
+
+- `repols open <repo> --admin` (ou `-a`) executa o editor no modo elevado (como Administrador no Windows via PowerShell `Start-Process -Verb RunAs`, ou `sudo` no Linux).
+- Funciona com ferramenta explícita (`repols open code <repo> --admin`), ferramenta padrão, ou repositório do diretório de trabalho (`repols open --admin`).
+
 ## Próxima spec
 
 - a definir

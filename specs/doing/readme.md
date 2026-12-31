@@ -9,3 +9,4 @@ Specs já implementadas que ainda têm pendência, em geral ensaio manual.
 - `spec-16-instalacao.md`
 - `spec-10-abrir-repo.md`
 - `spec-17-categoria.md`
+- `spec-21-template-180.md`

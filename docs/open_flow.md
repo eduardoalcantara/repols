@@ -12,6 +12,7 @@
 | `repols open <ferramenta>` | Dentro da pasta registrada, abre esse repo nessa ferramenta. Fora dela, o argumento continua sendo o repo. |
 | `repols open <ferramenta> <repo>` | Abre com essa ferramenta só nessa vez. O `opener` fica. |
 | `repols open <ferramenta> --path <executável>` | Grava o executável no campo `opener_paths`. Não abre repo. Um nome que não está na lista também é gravado. |
+| `repols open <repo> --admin` | Abre o repositório no modo elevado (administrador). Também aceita `-a`. |
 
 Um argumento só é o repo, mesmo quando o texto é `cursor` ou `code`. `--default` junto com um repo para, sem gravar e sem abrir. Sem `opener`, `repols open <repo>` para e pede `repols open --default cursor`.
 
@@ -38,3 +39,8 @@ O repols espera o processo terminar. Sem caminho gravado, procura o nome no PATH
 Antes de abrir, a tela diz `Opening {pasta} with {ferramenta}.` Se houver caminho gravado, o segundo campo é esse arquivo. Ao gravar o padrão, diz `Default opener is {ferramenta}.`
 
 O `update` não abre o repo.
+
+## Modo elevado (`--admin` / `-a`)
+
+`repols open <repo> --admin` (ou `-a`) executa o editor no modo elevado. No Windows, o processo é iniciado através do PowerShell com `-Verb RunAs` (elevando privilégios com o UAC). No Linux, o processo é disparado via `sudo`. Funciona tanto com o opener padrão quanto com ferramenta explícita (`repols open code <repo> --admin`) ou diretório atual (`repols open --admin`).
+

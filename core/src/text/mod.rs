@@ -242,6 +242,7 @@ s! {
     help_open => HELP_OPEN,
     help_open_default => HELP_OPEN_DEFAULT,
     help_open_path => HELP_OPEN_PATH,
+    help_open_admin => HELP_OPEN_ADMIN,
     help_browse => HELP_BROWSE,
     help_note => HELP_NOTE,
     help_note_text => HELP_NOTE_TEXT,

@@ -169,6 +169,7 @@ pub const HELP_QUIET_PATH: &str = "Não pergunta. Substituir uma pasta precisa d
 pub const HELP_OPEN: &str = "Abre um repositório gerenciado num editor ou agente.";
 pub const HELP_OPEN_DEFAULT: &str = "Grava a ferramenta usada por `repols open <repo>`.";
 pub const HELP_OPEN_PATH: &str = "Grava o executável deste nome. Um nome novo vira uma ferramenta.";
+pub const HELP_OPEN_ADMIN: &str = "Executa o editor no modo elevado (como administrador).";
 pub const HELP_BROWSE: &str = "Abre a pasta do repositório numa nova janela do Explorer.";
 pub const HELP_NOTE: &str = "Grava a nota do usuário de um repositório gerenciado.";
 pub const HELP_NOTE_TEXT: &str = "Texto da nota. Sem ele, pergunta.";

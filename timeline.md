@@ -2,6 +2,21 @@
 
 Entrada nova no topo.
 
+## 2026-12-31 — repols open --admin (modo elevado)
+
+Implementado o parâmetro `--admin` (ou `-a`) no comando `repols open`:
+- `repols open <repo> --admin`: abre o editor padrão do repositório no modo elevado (como Administrador no Windows via PowerShell `Start-Process -Verb RunAs`, ou `sudo` no Linux).
+- Funciona com ferramenta explícita (`repols open code <repo> --admin`) ou na pasta atual (`repols open --admin`).
+- Coberto por testes unitários no parser da CLI e na preparação do comando.
+
+## 2026-12-31 — implementação da spec 21 (Template 1.8.0)
+
+A governança do Template sobe para a versão `1.8.0`:
+- `template::deliver` gera o arquivo flag `.repols/template-update-pending` ao entregar templates atualizados.
+- O template incorpora a seção `## Gatilho — Atualização de template` no `AGENTS.md`, orientando a IA a checar a existência do flag ou versão mais recente no início de cada turno e perguntar imediatamente ao usuário se deseja atualizar o template antes de atender o pedido.
+- Suporte ao campo opcional `target_os` (`windows`, `linux`, `both`, outro) no modelo `.managed-repo` e em `ManagedData`, permitindo que o repositório descarte scripts e guias da plataforma não utilizada (`.ps1`/`tools-windows.md` ou `.sh`/`tools-linux.md`) e ajuste `min-tree.txt`.
+- `template-changes.md` atualizado com o histórico da 1.8.0. Testes unitários atualizados. `cargo test --offline`: 205 testes.
+
 ## 2026-12-31 — acréscimos da spec 14: o script basta e prompt de release
 
 `repols release` passa a rodar quando o repositório é gerenciado e o script da plataforma existe em `core/scripts/`, mesmo se `template_version` estiver vazio. Quando o script não existe ou quando falha por ainda ser o esqueleto original não preenchido do template, o comando exibe a falha e imprime um prompt para a IA do repositório programar `core/scripts/release.*` com `--local-dest`, perguntar o que compilar/mover e sair 0 em caso de sucesso. `cargo test --offline`: 203 testes.
