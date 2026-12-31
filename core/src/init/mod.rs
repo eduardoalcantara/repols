@@ -50,8 +50,6 @@ pub fn init_with_category(path: &Path, config_path: &Path, category: &str) -> Re
     Ok(path)
 }
 
-const SKIP_DIRS: &[&str] = &[".git", "node_modules", "target"];
-
 fn newest_file_stamp(root: &Path, skip_files: &[PathBuf]) -> Option<String> {
     let mut best: Option<SystemTime> = None;
     let mut pending = vec![root.to_path_buf()];
@@ -71,7 +69,7 @@ fn newest_file_stamp(root: &Path, skip_files: &[PathBuf]) -> Option<String> {
                 let skip = path
                     .file_name()
                     .and_then(|name| name.to_str())
-                    .is_some_and(|name| SKIP_DIRS.contains(&name));
+                    .is_some_and(crate::scan::is_ignored_dir);
                 if !skip {
                     pending.push(path);
                 }

@@ -2190,6 +2190,78 @@ Perfeito! Confirmo e detalho as regras de parametrização da CLI:
   - `cargo test --offline`: 205 testes passando.
   - `release.ps1 --local-dest R:\cli`: executável e template atualizados com sucesso em `R:\cli`.
 
+## Turno 102 — 2026-12-31 19:30 (hpz2)
+
+### Prompt
+você consegue por aqui rodar o update de template de todos os repos registrados no repols?
+
+### Resposta
+Sim, o update foi executado com sucesso através do comando:
+
+```bash
+repols template update --all --quiet --force
+```
+
+### Resultados da Execução
+Todos os repositórios registrados que estavam com o template desatualizado (`T^`) receberam a versão `1.8.0` em `.repols/template/` e tiveram o arquivo flag `.repols/template-update-pending` gerado:
+
+- `R:\repos\tre-pa\guia`
+- `R:\repos\infra-local`
+- `R:\repos\infra-local\core\tools\table-cli`
+- `R:\repos\others\saude`
+- `R:\repos\others\mtg-decks`
+- `R:\repos\tre-pa\agents-gpo`
+- `R:\repos\tre-pa\guia\core\guia-go`
+- `R:\repos\games\core\blur-android`
+- `R:\repos\games\core\nfs-hp2`
+- `R:\repos\infra-local\core\devices\network\tl-wa850re-v1`
+- `R:\repos\infra-local\core\devices\network\vap11g-300`
+- `R:\repos\infra-local\core\devices\streaming\mitv-aesp0`
+- `R:\repos\infra-local\core\devices\streaming\mitv-box4k2`
+- `R:\repos\labs\auditoria`
+- `R:\repos\tre-pa\active-directory`
+
+Na listagem do `repols list`, todos transitaram de `T^` (desatualizado) para `T*` (não aplicado).
+
+### Comportamento nos Repositórios
+Assim que o agente de qualquer um desses repositórios for aberto, ele detectará o arquivo `.repols/template-update-pending` e acionará o novo gatilho do template 1.8.0:
+- Ele pausará imediatamente antes de qualquer outra tarefa;
+- Perguntará se você deseja aplicar as alterações do template 1.8.0;
+- Após sua confirmação, aplicará as mudanças, perguntará pelo `target_os` (caso não definido em `.managed-repo`), atualizará a versão do template para `1.8.0` e removerá o arquivo flag.
+
+## Turno 103 — 2026-12-31 19:32 (hpz2)
+
+### Prompt
+eu não sabia que nós gerenciávamos repos dentro da lixeira do windows.
+
+### Resposta
+Isso aconteceu por conta de uma brecha no mecanismo de varredura do `repols scan`!
+
+### Como esses repositórios foram parar na configuração:
+1. **Varredura de unidades**: Quando o `repols scan` percorre unidades de disco (como `R:\`), ele busca recursivamente repositórios git.
+2. **Falta de filtro de lixeira e pastas de sistema**: No código (`core/src/scan/mod.rs` e `core/src/init/mod.rs`), a lista de diretórios ignorados continha apenas:
+   ```rust
+   const SKIP: &[&str] = &[".git", "node_modules", "target"];
+   ```
+   A pasta especial do Windows `$RECYCLE.BIN` (assim como `System Volume Information`) não estava nessa lista de exclusão.
+3. **Detecção automática**: Antigos repositórios excluídos pelo Windows preservaram suas pastas `.git` e `.managed-repo` dentro de `R:\$RECYCLE.BIN\...`. Em uma execução anterior do `repols scan`, a ferramenta os identificou como repositórios gerenciados válidos e os registrou em `R:\cli\repols.json`.
+4. **Impacto no update**: Ao rodar `repols template update --all`, a CLI percorre todos os caminhos cadastrados no `repols.json`. Como as pastas na lixeira existiam fisicamente no disco e estavam com o template anterior, receberam a entrega da versão 1.8.0.
+
+### Ações Executadas:
+1. **Limpeza do `repols.json`**:
+   - Todas as 11 entradas apontando para `R:\$RECYCLE.BIN\...` foram removidas do arquivo de configuração `R:\cli\repols.json`.
+   - Na listagem do `repols list`, a lixeira não aparece mais.
+2. **Proteção no código (`core/src/scan/mod.rs` e `core/src/init/mod.rs`)**:
+   - Adicionada a função `is_ignored_dir` e `is_ignored_path` ignorando pastas de lixeira e sistema operacional: `$RECYCLE.BIN`, `System Volume Information`, `$WinREAgent`, `.Trash`, `.Trashes` e prefixos `.Trash-*`.
+   - A recursão do scanner ignora essas pastas na raiz e em qualquer nível hierárquico.
+   - Adicionado teste unitário `skips_recycle_bin_and_system_volume_information` (206 testes passando).
+3. **Release**:
+   - Compilado e gerado release atualizado em `R:\cli\repols.exe`.
+
+
+
+
+
 
 
 

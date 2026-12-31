@@ -8,6 +8,30 @@ use crate::init;
 
 const SKIP: &[&str] = &[".git", "node_modules", "target"];
 
+pub fn is_ignored_dir(name: &str) -> bool {
+    if SKIP.contains(&name) {
+        return true;
+    }
+    let lower = name.to_ascii_lowercase();
+    lower == "$recycle.bin"
+        || lower == "system volume information"
+        || lower == "$winreagent"
+        || lower == ".trash"
+        || lower == ".trashes"
+        || lower.starts_with(".trash-")
+}
+
+pub fn is_ignored_path(path: &Path) -> bool {
+    for component in path.components() {
+        if let Some(name) = component.as_os_str().to_str() {
+            if is_ignored_dir(name) {
+                return true;
+            }
+        }
+    }
+    false
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Discovery {
     pub managed: Vec<PathBuf>,
@@ -82,12 +106,10 @@ where
     Ok(())
 }
 
-fn visit(dir: &Path, found: &mut Discovery, is_root: bool) {
-    if !is_root {
-        if let Some(name) = dir.file_name().and_then(|name| name.to_str()) {
-            if SKIP.contains(&name) {
-                return;
-            }
+fn visit(dir: &Path, found: &mut Discovery, _is_root: bool) {
+    if let Some(name) = dir.file_name().and_then(|name| name.to_str()) {
+        if is_ignored_dir(name) {
+            return;
         }
     }
     if dir.join(".git").exists() {
@@ -159,6 +181,26 @@ mod tests {
         assert!(found.managed[0].ends_with("managed"));
         assert_eq!(found.outsiders.len(), 2);
         assert!(found.outsiders.iter().all(|path| !path.components().any(|c| c.as_os_str() == "node_modules" || c.as_os_str() == "target")));
+    }
+
+    #[test]
+    fn skips_recycle_bin_and_system_volume_information() {
+        let dir = tempfile::tempdir().unwrap();
+        let normal = dir.path().join("normal");
+        let recycle = dir.path().join("$RECYCLE.BIN").join("deleted-repo");
+        let sys_vol = dir.path().join("System Volume Information").join("repo");
+        let trash = dir.path().join(".Trash-1000").join("repo");
+        git_dir(&normal);
+        git_dir(&recycle);
+        git_dir(&sys_vol);
+        git_dir(&trash);
+        ManagedFile::create(&normal.join(".managed-repo"), "0.1.0").unwrap();
+        ManagedFile::create(&recycle.join(".managed-repo"), "0.1.0").unwrap();
+
+        let found = discover(dir.path()).unwrap();
+        assert_eq!(found.managed.len(), 1);
+        assert!(found.managed[0].ends_with("normal"));
+        assert_eq!(found.outsiders.len(), 0);
     }
 
     #[test]
